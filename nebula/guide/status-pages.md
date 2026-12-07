@@ -60,11 +60,126 @@ and monitor labels that you're comfortable exposing publicly — the page is mea
 for customers, not internal detail.
 :::
 
-## Branding & custom domain
+## Branding & settings
 
-Status page settings (name, homepage link, logos, favicon, primary color, and an
-optional custom domain) are managed in Ogoune under the status page settings. The
-public bundle is served as static assets, so you can also point a dedicated
-hostname like `status.yourdomain.com` at it.
+All status page settings live in the Ogoune admin UI under **Settings > Status page**.
+They are also available over the API (`/api/settings/statuspage`, authenticated). The
+fields below are the ones the server actually validates and stores.
+
+### General
+
+| Setting | Notes |
+| --- | --- |
+| Page name | Defaults to `Status Page` when left empty. |
+| Homepage URL | Where your brand logo links to. |
+
+### Logo and favicon
+
+Three image slots can be uploaded: `light` (logo for light mode), `dark` (logo for dark
+mode) and `favicon`.
+
+- Accepted types: PNG, JPEG, SVG and WebP.
+- Maximum size: **500 KB** per file. Larger files are rejected.
+- Uploading a new file into a slot replaces the previous URL; deleting a slot clears it
+  and removes the file from disk on a best-effort basis.
+- Files are written under `<STATIC_DIR>/uploads/statuspage/` (`static/uploads/statuspage/`
+  when `STATIC_DIR` is unset) and served at `/static/uploads/statuspage/<slot>-<id>.<ext>`.
+  Keep that directory on a persistent volume if you run in a container.
+
+The upload endpoint is `POST /api/settings/statuspage/logo?slot=light|dark|favicon`
+(multipart form, field name `file`); `DELETE` on the same path clears the slot.
+
+### Primary color
+
+`primary_color` is a six-digit hex color such as `#4f46e5` (`#RRGGBB`; three-digit
+shorthand and named colors are rejected). It defaults to `#4f46e5` when empty.
+
+### Theme overrides
+
+`theme_overrides` is a map of CSS variable names to values. Only the keys below are
+accepted; any other key is rejected with an "invalid theme override key" error.
+
+| Key | Controls | Accepted value |
+| --- | --- | --- |
+| `--status-bg` | Page background | `#RRGGBB` |
+| `--status-text` | Text color | `#RRGGBB` |
+| `--status-up` | "Operational" color | `#RRGGBB` |
+| `--status-degraded` | "Degraded" color | `#RRGGBB` |
+| `--status-down` | "Down" color | `#RRGGBB` |
+| `--status-radius` | Corner radius | An integer from `0` to `99`, optionally followed by `px`, `rem` or `em` (for example `0`, `8`, `12px`, `1rem`) |
+
+```json
+{
+  "primary_color": "#0ea5e9",
+  "theme_overrides": {
+    "--status-bg": "#0b1020",
+    "--status-up": "#16a34a",
+    "--status-radius": "12px"
+  }
+}
+```
+
+### Display options
+
+Four checkboxes under **Display options**, all enabled by default:
+
+- **Enable per-resource details page** (`enable_details_page`)
+- **Show uptime percentage** (`show_uptime_percentage`)
+- **Hide paused monitors** (`hide_paused_monitors`)
+- **Show incident history** (`show_incident_history`)
+
+### Analytics (Umami)
+
+Set the **Umami website ID** (the UUID from Umami > Settings > Websites) and, if you
+self-host Umami, the **Umami script URL**. The script URL defaults to
+`https://cloud.umami.is/script.js` when left empty. Both values are exposed to the public
+status page as part of its branding payload. Leave them empty to disable analytics.
+
+### Custom domain
+
+Enter a hostname such as `status.yourdomain.com` (lower-case, a valid fully-qualified
+name; anything else is rejected). Saving a new or changed hostname resets verification to
+`pending` and generates two DNS records for you to create:
+
+| Type | Host | Value |
+| --- | --- | --- |
+| `CNAME` | your hostname | `status.ogoune.app` |
+| `TXT` | `_ogoune-challenge.<your hostname>` | a random token shown in the UI |
+
+Then use **Verify domain** (`POST /api/settings/statuspage/verify-domain`). Ogoune
+resolves both records and reports each as `verified` or `failed` (with the error), and
+sets the overall domain status:
+
+| `custom_domain_status` | Meaning |
+| --- | --- |
+| `pending` | Hostname saved, not yet verified. |
+| `verified` | Both records resolved correctly. |
+| `failed` | At least one record is missing or mismatched. Fix DNS and verify again. |
+
+Once the status is `verified`, requests reaching Ogoune with that `Host` header are served
+the public status page. On that host only the status page, `/api/status/*`,
+`/api/config/runtime` and `/api/health` are reachable; every other `/api/` path returns
+404, so the admin API is not exposed on the public hostname.
+
+`custom_domain_ssl_status` is `none`, `provisioning` or `active`. It depends on the
+`SSL_PROVIDER` environment variable (`external` by default, or `letsencrypt` / `disabled`):
+
+- `external` or `disabled`: Ogoune does not manage a certificate; the status stays `none`.
+  Terminate TLS in front of Ogoune (reverse proxy, load balancer, CDN).
+- `letsencrypt`: after a successful verification the status moves to `provisioning`.
+  Automatic issuance is not completed by Ogoune today, so the status does not reach
+  `active` on its own. Plan to terminate TLS yourself.
+
+::: warning
+The CNAME target is fixed to `status.ogoune.app`. If you self-host, point your hostname at
+your own Ogoune instance with a CNAME/A record at your DNS provider as appropriate; the
+verification step compares against the record values shown in the UI.
+:::
+
+### "Powered by Ogoune" attribution
+
+The public status page shows a "Powered by Ogoune" footer. In the Community Edition it is
+always displayed and cannot be turned off from the settings. Removing it is an Enterprise
+Edition capability, enabled by an Enterprise license key.
 
 Next: [Incidents](/guide/incidents).

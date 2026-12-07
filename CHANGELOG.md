@@ -5,6 +5,10 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Documentation
+
+- **Status page branding guide.** The status pages guide now documents logo and favicon upload limits, primary color, every allowed `theme_overrides` key and value, custom domain DNS and SSL states, Umami analytics, display options, and the Community "Powered by Ogoune" attribution.
+
 ### Added
 
 - **Keep the encryption key in HashiCorp Vault (opt-in).** Set `VAULT_ADDR`, a token and the KV v2
