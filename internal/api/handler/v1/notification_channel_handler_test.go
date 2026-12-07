@@ -394,3 +394,109 @@ func TestChannelHandler_DisabledStateOnTheWire(t *testing.T) {
 	assert.Equal(t, http.StatusUnprocessableEntity, rr.Code, "a disabled channel is not tested")
 	assert.Contains(t, rr.Body.String(), "CHANNEL_DISABLED")
 }
+
+// Regression: the UI offers a webhook channel, but create used to answer 422
+// "must be smtp, slack, or sms" (sms has since been removed) because the type was not in the accepted list.
+func TestChannelHandler_Create_AcceptsEveryUIChannelType(t *testing.T) {
+	for _, typ := range []string{"smtp", "slack", "webhook"} {
+		t.Run(typ, func(t *testing.T) {
+			router := newChannelRouter(&mockChannelService{})
+			body := []byte(`{"name":"c","type":"` + typ + `","config":{}}`)
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/notification-channels", bytes.NewReader(body))
+			req = injectReadWriteScope(req)
+			rr := httptest.NewRecorder()
+			router.ServeHTTP(rr, req)
+			assert.Equal(t, http.StatusCreated, rr.Code, rr.Body.String())
+		})
+	}
+}
+
+func TestChannelHandler_Create_UnknownTypeListsTheAcceptedOnes(t *testing.T) {
+	router := newChannelRouter(&mockChannelService{})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/notification-channels",
+		bytes.NewReader([]byte(`{"name":"c","type":"carrier-pigeon","config":{}}`)))
+	req = injectReadWriteScope(req)
+	rr := httptest.NewRecorder()
+	router.ServeHTTP(rr, req)
+	assert.Equal(t, http.StatusUnprocessableEntity, rr.Code)
+	assert.Contains(t, rr.Body.String(), "webhook")
+}
+
+func getChannelConfig(t *testing.T, ch *domain.NotificationChannel) (map[string]any, string) {
+	t.Helper()
+	router := newChannelRouter(&mockChannelService{channel: ch})
+	rr := httptest.NewRecorder()
+	router.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, "/api/v1/notification-channels/"+ch.ID, nil))
+	require.Equal(t, http.StatusOK, rr.Code)
+	var out map[string]any
+	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &out))
+	cfg, _ := out["data"].(map[string]any)["config"].(map[string]any)
+	return cfg, rr.Body.String()
+}
+
+// A Slack/webhook URL carries its credential in the path, so the response must
+// give the host to recognise the channel by, never the URL.
+func TestChannelHandler_Response_MasksWebhookURLsAndGivesADestination(t *testing.T) {
+	cases := []struct {
+		name, typ, config, key, wantDest string
+	}{
+		{"slack", "slack", `{"webhook_url":"https://hooks.slack.com/services/T0/B0/TOPSECRETTOKEN","channel":"oncall"}`, "webhook_url", "https://hooks.slack.com"},
+		{"webhook", "webhook", `{"url":"https://ops.example.com:8443/hook/abc?key=TOPSECRETTOKEN"}`, "url", "https://ops.example.com:8443"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			cfg, body := getChannelConfig(t, &domain.NotificationChannel{
+				Base:   domain.Base{ID: "ch-1", CreatedAt: time.Now(), UpdatedAt: time.Now()},
+				Type:   domain.NotificationChannelType(c.typ),
+				Config: []byte(c.config),
+			})
+			assert.NotContains(t, body, "TOPSECRETTOKEN")
+			assert.NotContains(t, cfg, c.key)
+			assert.Equal(t, c.wantDest, cfg["destination"])
+		})
+	}
+}
+
+func TestChannelHandler_Response_NoDestinationWithoutAUsableURL(t *testing.T) {
+	cfg, _ := getChannelConfig(t, &domain.NotificationChannel{
+		Base:   domain.Base{ID: "ch-1", CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		Type:   domain.NotificationChannelTypeWebhook,
+		Config: []byte(`{"url":"not a url"}`),
+	})
+	assert.NotContains(t, cfg, "destination")
+	assert.NotContains(t, cfg, "url")
+}
+
+func patchChannelConfig(t *testing.T, stored, incoming string) map[string]any {
+	t.Helper()
+	svc := &mockChannelService{channel: &domain.NotificationChannel{
+		Base:   domain.Base{ID: "ch-1", CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		Type:   domain.NotificationChannelTypeSlack,
+		Config: []byte(stored),
+	}}
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/notification-channels/ch-1",
+		bytes.NewReader([]byte(`{"config":`+incoming+`}`)))
+	req = injectReadWriteScope(req)
+	rr := httptest.NewRecorder()
+	newChannelRouter(svc).ServeHTTP(rr, req)
+	require.Equal(t, http.StatusOK, rr.Code, rr.Body.String())
+	require.NotNil(t, svc.lastUpdate)
+	var merged map[string]any
+	require.NoError(t, json.Unmarshal(svc.lastUpdate.Config, &merged))
+	return merged
+}
+
+func TestChannelHandler_Update_KeepsStoredWebhookURLAndDropsDestination(t *testing.T) {
+	stored := `{"webhook_url":"https://hooks.slack.com/services/T/B/X","channel":"old"}`
+
+	// What the SPA re-sends after reading the masked response: no URL, plus the
+	// derived destination it was given.
+	merged := patchChannelConfig(t, stored, `{"channel":"new","destination":"https://hooks.slack.com"}`)
+	assert.Equal(t, "https://hooks.slack.com/services/T/B/X", merged["webhook_url"], "a blank URL keeps the stored one")
+	assert.Equal(t, "new", merged["channel"])
+	assert.NotContains(t, merged, "destination", "a derived field is never persisted")
+
+	// A newly typed URL wins.
+	replaced := patchChannelConfig(t, stored, `{"webhook_url":"https://hooks.slack.com/services/T/B/NEW"}`)
+	assert.Equal(t, "https://hooks.slack.com/services/T/B/NEW", replaced["webhook_url"])
+}

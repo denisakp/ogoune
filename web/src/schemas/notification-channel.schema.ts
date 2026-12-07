@@ -2,9 +2,8 @@ import { z } from 'zod'
 
 /**
  * Spec 059 US3 — discriminated channel schema.
- * Backend dispatch (internal/monitoring/incident_service.go) currently
- * handles `smtp` + `webhook`; `slack` is recognised by the domain enum but
- * not yet routed. Discord and Telegram are spec-idealised — deferred.
+ * Backend channel types: `smtp`, `slack`, `webhook` (pkg/notifier/factory.go).
+ * Discord, Google Chat and Teams are not native channels.
  *
  * Spec 086 US3 — the v1 `GET /notification-channels` endpoint MASKS config
  * secrets (they come back absent). On edit the operator therefore sees blank
@@ -12,13 +11,16 @@ import { z } from 'zod'
  * `edit` schema variant makes secrets optional (create stays strict). Blank
  * secrets are stripped from the update payload by `stripBlankSecretKeys` so the
  * backend preserves the stored credential.
+ *
+ * A Slack / webhook URL is such a secret (the credential sits in its path), so
+ * on edit it comes back absent and the list shows `config.destination` (scheme
+ * and host) instead.
  */
 
 /**
  * Config keys the backend masks in GET responses and preserves on update when
- * omitted or blank. Only `password` (SMTP) appears in the current form union;
- * the rest are listed so the strip/optional logic stays correct if SMS or other
- * secret-bearing channels are added.
+ * omitted or blank. Keep in step with `sensitiveConfigKeys` in
+ * internal/api/handler/v1/notification_channel_handler.go.
  */
 export const SECRET_CONFIG_KEYS = [
   'password',
@@ -26,6 +28,8 @@ export const SECRET_CONFIG_KEYS = [
   'token',
   'account_sid',
   'secret',
+  'webhook_url',
+  'url',
 ] as const
 
 export type SchemaMode = 'create' | 'edit'
@@ -52,46 +56,55 @@ const smtpChannelSchema = (mode: SchemaMode) =>
     }),
   })
 
-const slackChannelSchema = z.object({
-  type: z.literal('slack'),
-  ...baseFields,
-  config: z.object({
-    webhook_url: z
-      .string()
-      .url('Must be a valid URL')
-      .startsWith('https://hooks.slack.com/', 'Must be a Slack incoming-webhook URL'),
-    channel: z
-      .string()
-      .trim()
-      .regex(/^#?[a-z0-9-_]+$/, 'Lowercase letters, digits, dashes, underscores'),
-    display_name: z.string().max(80).optional(),
-  }),
-})
+// Slack — the incoming-webhook URL is required on create, optional on edit
+// (masked by GET: leave blank to keep the stored one) but validated if given.
+const slackWebhookUrl = z
+  .string()
+  .url('Must be a valid URL')
+  .startsWith('https://hooks.slack.com/', 'Must be a Slack incoming-webhook URL')
 
-const webhookChannelSchema = z.object({
-  type: z.literal('webhook'),
-  ...baseFields,
-  config: z.object({
-    url: z.string().url('Must be a valid URL'),
-    method: z.enum(['POST', 'PUT']).default('POST'),
-    headers: z
-      .array(
-        z.object({
-          name: z.string().trim().min(1).max(80),
-          value: z.string().min(1).max(1024),
-        }),
-      )
-      .max(20, 'At most 20 headers')
-      .default([]),
-  }),
-})
+const slackChannelSchema = (mode: SchemaMode) =>
+  z.object({
+    type: z.literal('slack'),
+    ...baseFields,
+    config: z.object({
+      webhook_url:
+        mode === 'edit'
+          ? z.union([z.literal(''), slackWebhookUrl]).optional()
+          : slackWebhookUrl,
+      channel: z
+        .string()
+        .trim()
+        .regex(/^#?[a-z0-9-_]+$/, 'Lowercase letters, digits, dashes, underscores'),
+      display_name: z.string().max(80).optional(),
+    }),
+  })
+
+// Generic webhook — Ogoune POSTs its own JSON. The backend reads only `url` and
+// an optional `secret` (HMAC-SHA256 signature header); it has never used a
+// method or custom headers, so the form no longer offers them.
+const webhookUrl = z.string().url('Must be a valid URL')
+
+const webhookChannelSchema = (mode: SchemaMode) =>
+  z.object({
+    type: z.literal('webhook'),
+    ...baseFields,
+    config: z.object({
+      url: mode === 'edit' ? z.union([z.literal(''), webhookUrl]).optional() : webhookUrl,
+      secret: z.string().max(200, 'At most 200 characters').optional(),
+    }),
+  })
 
 /**
  * Build the discriminated channel schema for the given mode. `create` keeps
  * secret fields required; `edit` relaxes them (masked secrets come back blank).
  */
 export const channelSchemaFor = (mode: SchemaMode = 'create') =>
-  z.discriminatedUnion('type', [smtpChannelSchema(mode), slackChannelSchema, webhookChannelSchema])
+  z.discriminatedUnion('type', [
+    smtpChannelSchema(mode),
+    slackChannelSchema(mode),
+    webhookChannelSchema(mode),
+  ])
 
 // Default (create) schema — kept as a named export for the strict-validation path.
 export const notificationChannelSchema = channelSchemaFor('create')
@@ -127,6 +140,6 @@ export function emptyConfigForType(type: ChannelType): NotificationChannelInput[
     case 'slack':
       return { webhook_url: '', channel: '', display_name: '' }
     case 'webhook':
-      return { url: '', method: 'POST', headers: [] }
+      return { url: '', secret: '' }
   }
 }

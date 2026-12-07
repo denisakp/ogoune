@@ -5,6 +5,46 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Slack channels now actually send alerts.** A Slack channel could be created and saved, but no
+  alert ever reached Slack (the dispatch had no Slack notifier, and the failure was only logged).
+  Down, up, reminder, flapping and expiry alerts are now posted to the incoming webhook, with the
+  monitor name, cause and target; names are escaped so a monitor cannot mention the whole channel.
+- **A generic Webhook channel can be created again.** The UI offered it, but the API refused the
+  type with "must be smtp, slack, or sms".
+- **Send test on Slack and Webhook channels now posts a message.** It only validated the form
+  before, so a mistyped URL looked fine until the first real incident. A refusal from Slack is
+  shown with its reason; the webhook URL is never echoed.
+- Webhook and Slack URLs must be absolute http(s) URLs; a typo is rejected when saving.
+
+### Security
+
+- **Slack and webhook URLs are no longer returned by the API.** An incoming-webhook URL carries
+  its credential in the path, so anyone able to read a channel could post as it. Responses now
+  carry `config.destination` (scheme and host only); the channel list shows that. Editing a
+  channel and leaving the URL blank keeps the stored one, like the SMTP password.
+
+### Changed
+
+- **The webhook form no longer offers a method and custom headers.** They were saved and never
+  used (Ogoune always POSTs, with no extra header), so a token put there was stored and never
+  sent. The form now has an optional **signing secret**: when set, requests carry an
+  `X-Ogoune-Signature` header (`sha256=` + HMAC-SHA256 of the body), a feature the backend already
+  had but the UI never exposed. Existing channels keep working; their old method and headers are
+  dropped the next time they are saved.
+- Alerts to every channel type are built through one shared factory, so a channel type that can
+  be saved can no longer be left without a notifier in one of the dispatch paths.
+- Documentation: Discord, Google Chat and Teams are not native channels (they expect their own
+  message format); the guides said a generic webhook worked for them.
+
+### Removed
+
+- **The `sms` notification channel type.** It could be created through the API but had no
+  sender behind it, so an SMS channel never notified anyone. API clients that sent `type: "sms"`
+  now get a validation error. An existing `sms` channel row is left in place and keeps failing to
+  send, as it always did; delete it.
+
 ## [1.0.0-beta.9] - 2026-10-02
 
 ### Added

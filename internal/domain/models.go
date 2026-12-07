@@ -570,14 +570,27 @@ type NotificationChannelType string
 const (
 	NotificationChannelTypeSMTP  NotificationChannelType = "smtp"
 	NotificationChannelTypeSlack NotificationChannelType = "slack"
-	NotificationChannelTypeSMS   NotificationChannelType = "sms"
+	// NotificationChannelTypeWebhook is a generic HTTP POST channel. Present in
+	// the UI and handled by every dispatch path, but until now rejected here.
+	NotificationChannelTypeWebhook NotificationChannelType = "webhook"
 )
+
+// NotificationChannelTypes lists every type a channel can be saved with. A
+// test asserts each one (bar the documented exceptions) has a notifier.
+func NotificationChannelTypes() []NotificationChannelType {
+	return []NotificationChannelType{
+		NotificationChannelTypeSMTP,
+		NotificationChannelTypeSlack,
+		NotificationChannelTypeWebhook,
+	}
+}
 
 // IsValid checks if the notification channel type is valid
 func (t NotificationChannelType) IsValid() bool {
-	switch t {
-	case NotificationChannelTypeSMTP, NotificationChannelTypeSlack, NotificationChannelTypeSMS:
-		return true
+	for _, known := range NotificationChannelTypes() {
+		if t == known {
+			return true
+		}
 	}
 	return false
 }

@@ -27,13 +27,10 @@ type SlackConfig struct {
 	Username   string `json:"username,omitempty"`
 }
 
-// SMSConfig represents SMS-specific configuration
-type SMSConfig struct {
-	Provider   string   `json:"provider"`
-	AccountSID string   `json:"account_sid,omitempty"`
-	AuthToken  string   `json:"auth_token,omitempty"`
-	FromNumber string   `json:"from_number"`
-	ToNumbers  []string `json:"to_numbers"`
+// WebhookConfig represents generic-webhook configuration
+type WebhookConfig struct {
+	URL    string `json:"url"`
+	Secret string `json:"secret,omitempty"`
 }
 
 // CreateNotificationChannelPayload contains fields for creating a notification channel

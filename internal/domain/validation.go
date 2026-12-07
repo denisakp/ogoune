@@ -161,11 +161,7 @@ func isValidHostnameLabel(label string) bool {
 
 // isValidNotificationChannelType checks if the provided channel type is valid.
 func isValidNotificationChannelType(channelType NotificationChannelType) bool {
-	switch channelType {
-	case NotificationChannelTypeSMTP, NotificationChannelTypeSlack, NotificationChannelTypeSMS:
-		return true
-	}
-	return false
+	return channelType.IsValid()
 }
 
 // ResolveConfirmationDefaults applies defaults when optional values are omitted.
