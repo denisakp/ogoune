@@ -34,7 +34,7 @@ function update<K extends keyof PagerDutyConfig>(key: K, value: PagerDutyConfig[
       label="Routing key"
       name="config.routing_key"
       :error="fieldErrors['config.routing_key']"
-      help="The integration key of an Events API v2 integration on your PagerDuty service."
+      help="The integration key of an Events API v2 integration on your PagerDuty service. Send test succeeding means PagerDuty accepted the event; check that the test alert appears in your service."
     >
       <UInput
         class="w-full"

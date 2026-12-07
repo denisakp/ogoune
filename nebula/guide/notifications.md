@@ -26,7 +26,9 @@ when it recovers.
 3. Choose the **region** of your PagerDuty account (US or EU) and the **severity** alerts are opened
    with (critical by default).
 4. Press **Send test**. A "Ogoune test - safe to ignore" alert is opened at `info` severity and closed
-   immediately. If PagerDuty refuses the key, the reason is shown.
+   immediately. If PagerDuty refuses the key, the reason is shown. A successful test means PagerDuty
+   accepted the event: PagerDuty also accepts a well-formed key that does not exist, so check that the
+   test alert actually appears in your service.
 
 How it behaves:
 
