@@ -32,6 +32,14 @@ type PendingNotificationRetryService struct {
 	claimOwner    string
 	staleAfter    time.Duration
 	now           func() time.Time
+	notifierOpts  []notifier.Option
+}
+
+// WithPublicBaseURL gives notifiers that link back to Ogoune the instance's
+// public address (APP_BASE_URL), so a retried alert reads like the first one.
+func (s *PendingNotificationRetryService) WithPublicBaseURL(u string) *PendingNotificationRetryService {
+	s.notifierOpts = append(s.notifierOpts, notifier.WithPublicBaseURL(u))
+	return s
 }
 
 // NewPendingNotificationRetryService creates a startup retry service.
@@ -181,7 +189,7 @@ func (s *PendingNotificationRetryService) dispatchNotification(ctx context.Conte
 			continue
 		}
 
-		n, err := notifier.NewFromChannel(string(channel.Type), channel.Config)
+		n, err := notifier.NewFromChannel(string(channel.Type), channel.Config, s.notifierOpts...)
 		if err != nil {
 			return err
 		}

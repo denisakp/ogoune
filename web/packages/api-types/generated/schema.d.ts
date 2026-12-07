@@ -5090,7 +5090,7 @@ export interface components {
             updated_at?: string;
         };
         /** @enum {string} */
-        "github_com_denisakp_ogoune_internal_domain.NotificationChannelType": "smtp" | "slack" | "webhook";
+        "github_com_denisakp_ogoune_internal_domain.NotificationChannelType": "smtp" | "slack" | "webhook" | "pagerduty";
         "github_com_denisakp_ogoune_internal_domain.Resource": {
             component?: components["schemas"]["github_com_denisakp_ogoune_internal_domain.Component"];
             component_id?: string;

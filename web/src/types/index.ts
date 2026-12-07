@@ -679,7 +679,7 @@ export interface PublicStatusResourceWindows {
 /**
  * Notification Channel Types
  */
-export type NotificationChannelType = 'smtp' | 'slack' | 'webhook'
+export type NotificationChannelType = 'smtp' | 'slack' | 'webhook' | 'pagerduty'
 
 /**
  * SMTP Configuration for notification channel

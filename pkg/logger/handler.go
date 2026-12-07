@@ -14,6 +14,7 @@ var blocklist = []string{
 	"authorization",
 	"credentials",
 	"private_key",
+	"routing_key",
 }
 
 // allowlist contains exact field names that override blocklist matches.

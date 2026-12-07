@@ -43,7 +43,7 @@ func NewNotificationChannelHandler(svc ChannelV1ServiceInterface) *NotificationC
 // webhook_url (Slack) and url (generic webhook) are in the list because an
 // incoming-webhook URL carries its credential in the path: whoever can read it
 // can post as the channel. Responses give a non-secret "destination" instead.
-var sensitiveConfigKeys = []string{"password", "auth_token", "token", "account_sid", "secret", "webhook_url", "url"}
+var sensitiveConfigKeys = []string{"password", "auth_token", "token", "account_sid", "secret", "webhook_url", "url", "routing_key"}
 
 // destinationOf is what a masked webhook URL is shown as: scheme and host,
 // never the path or query where the credential lives. Empty when there is no
@@ -237,7 +237,7 @@ func (h *NotificationChannelHandler) Create(w http.ResponseWriter, r *http.Reque
 	channelType := domain.NotificationChannelType(req.Type)
 	if !channelType.IsValid() {
 		respondError(w, r, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "invalid channel type",
-			dtoV1.FieldError{Field: "type", Message: "must be smtp, slack, or webhook"})
+			dtoV1.FieldError{Field: "type", Message: "must be smtp, slack, webhook, or pagerduty"})
 		return
 	}
 

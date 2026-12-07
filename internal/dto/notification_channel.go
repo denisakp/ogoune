@@ -27,6 +27,15 @@ type SlackConfig struct {
 	Username   string `json:"username,omitempty"`
 }
 
+// PagerDutyConfig represents PagerDuty-specific configuration (spec 096).
+// RoutingKey is the Events API v2 integration key and is a secret: it is
+// masked in every response.
+type PagerDutyConfig struct {
+	RoutingKey string `json:"routing_key"`
+	Region     string `json:"region,omitempty"`   // "us" (default) or "eu"
+	Severity   string `json:"severity,omitempty"` // critical (default), error, warning, info
+}
+
 // WebhookConfig represents generic-webhook configuration
 type WebhookConfig struct {
 	URL    string `json:"url"`

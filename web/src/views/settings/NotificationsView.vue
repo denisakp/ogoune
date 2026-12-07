@@ -95,6 +95,12 @@ const TYPE_META: Record<string, { label: string; icon: string; iconBg: string; b
     iconBg: 'bg-success/10 text-success',
     badge: 'success',
   },
+  pagerduty: {
+    label: 'PagerDuty',
+    icon: 'i-lucide-siren',
+    iconBg: 'bg-error/10 text-error',
+    badge: 'error',
+  },
   discord: {
     label: 'Discord',
     icon: 'i-lucide-message-circle',
@@ -123,6 +129,9 @@ function recipientPreview(c: NotificationChannel): string {
     if (typeof cfg.channel === 'string')
       return cfg.channel.startsWith('#') ? cfg.channel : `#${cfg.channel}`
     if (typeof cfg.destination === 'string') return truncateUrl(cfg.destination)
+  }
+  if (c.type === 'pagerduty') {
+    return typeof cfg.region === 'string' ? cfg.region.toUpperCase() : ''
   }
   if (c.type === 'discord') {
     if (typeof cfg.channel === 'string')

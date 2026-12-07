@@ -14,12 +14,14 @@ import {
 import ChannelFormEmail from './ChannelFormEmail.vue'
 import ChannelFormSlack from './ChannelFormSlack.vue'
 import ChannelFormWebhook from './ChannelFormWebhook.vue'
+import ChannelFormPagerDuty from './ChannelFormPagerDuty.vue'
 import { testChannel, type ChannelTestResult } from '@/services/notificationChannelService'
 
 const formComponents: Record<ChannelType, unknown> = {
   smtp: ChannelFormEmail,
   slack: ChannelFormSlack,
   webhook: ChannelFormWebhook,
+  pagerduty: ChannelFormPagerDuty,
 }
 
 interface Props {

@@ -190,3 +190,57 @@ describe('stripBlankSecretKeys', () => {
     expect(out).toEqual({ channel: '', display_name: 'Ogoune' })
   })
 })
+
+describe('pagerduty channel schema', () => {
+  const base = { type: 'pagerduty', name: 'pager', is_default: false, is_active: true }
+
+  it('requires a routing key on create', () => {
+    const r = channelSchemaFor('create').safeParse({
+      ...base,
+      config: { routing_key: '', region: 'us', severity: 'critical' },
+    })
+    expect(r.success).toBe(false)
+  })
+
+  it('accepts a blank routing key on edit', () => {
+    const r = channelSchemaFor('edit').safeParse({
+      ...base,
+      config: { routing_key: '', region: 'eu', severity: 'error' },
+    })
+    expect(r.success).toBe(true)
+  })
+
+  it('accepts a valid create payload', () => {
+    const r = channelSchemaFor('create').safeParse({
+      ...base,
+      config: { routing_key: 'abc123', region: 'eu', severity: 'warning' },
+    })
+    expect(r.success).toBe(true)
+  })
+
+  it('rejects a bad region or severity', () => {
+    expect(
+      channelSchemaFor('create').safeParse({
+        ...base,
+        config: { routing_key: 'k', region: 'ap', severity: 'critical' },
+      }).success,
+    ).toBe(false)
+    expect(
+      channelSchemaFor('create').safeParse({
+        ...base,
+        config: { routing_key: 'k', region: 'us', severity: 'fatal' },
+      }).success,
+    ).toBe(false)
+  })
+
+  it('has US / critical defaults and a blank key stripped on update', () => {
+    expect(emptyConfigForType('pagerduty')).toEqual({
+      routing_key: '',
+      region: 'us',
+      severity: 'critical',
+    })
+    expect(
+      stripBlankSecretKeys({ routing_key: '', region: 'eu', severity: 'critical' }),
+    ).toEqual({ region: 'eu', severity: 'critical' })
+  })
+})

@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -133,4 +134,23 @@ func TestPrivacyInventory_NonJSONConfigIsUnchecked(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, inv.Unchecked, 1)
 	assert.Equal(t, "ch-raw", inv.Unchecked[0].ChannelID)
+}
+
+// spec 096 (SC-004): the export reports where an address appears, never a
+// value, so a PagerDuty routing key cannot end up in it.
+func TestPrivacyInventory_NeverCarriesAPagerDutyRoutingKey(t *testing.T) {
+	ctx := context.Background()
+	f := newPrivacyFixture(t)
+	require.NoError(t, f.channels.Create(ctx, &domain.NotificationChannel{
+		Base: domain.Base{ID: "ch-pd"}, Name: "PagerDuty", Type: "pagerduty",
+		Config: []byte(`{"routing_key":"R0UT1NGKEY-NEVER-EXPORTED","region":"eu","severity":"critical"}`),
+	}))
+
+	inv, err := f.svc.Inventory(ctx, f.me)
+	require.NoError(t, err)
+
+	out, err := json.Marshal(inv)
+	require.NoError(t, err)
+	assert.NotContains(t, string(out), "R0UT1NGKEY-NEVER-EXPORTED")
+	assert.Empty(t, inv.Channels, "no address in the config, so the channel is not listed")
 }

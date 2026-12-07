@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 /**
  * Spec 059 US3 — discriminated channel schema.
- * Backend channel types: `smtp`, `slack`, `webhook` (pkg/notifier/factory.go).
+ * Backend channel types: `smtp`, `slack`, `webhook`, `pagerduty` (pkg/notifier/factory.go).
  * Discord, Google Chat and Teams are not native channels.
  *
  * Spec 086 US3 — the v1 `GET /notification-channels` endpoint MASKS config
@@ -30,6 +30,7 @@ export const SECRET_CONFIG_KEYS = [
   'secret',
   'webhook_url',
   'url',
+  'routing_key',
 ] as const
 
 export type SchemaMode = 'create' | 'edit'
@@ -95,6 +96,22 @@ const webhookChannelSchema = (mode: SchemaMode) =>
     }),
   })
 
+// PagerDuty — Events API v2. The routing (integration) key is a secret:
+// required on create, optional on edit (masked by GET, blank keeps the stored one).
+const pagerdutyChannelSchema = (mode: SchemaMode) =>
+  z.object({
+    type: z.literal('pagerduty'),
+    ...baseFields,
+    config: z.object({
+      routing_key:
+        mode === 'edit'
+          ? z.string().trim().optional()
+          : z.string().trim().min(1, 'Routing key required'),
+      region: z.enum(['us', 'eu']).default('us'),
+      severity: z.enum(['critical', 'error', 'warning', 'info']).default('critical'),
+    }),
+  })
+
 /**
  * Build the discriminated channel schema for the given mode. `create` keeps
  * secret fields required; `edit` relaxes them (masked secrets come back blank).
@@ -104,6 +121,7 @@ export const channelSchemaFor = (mode: SchemaMode = 'create') =>
     smtpChannelSchema(mode),
     slackChannelSchema(mode),
     webhookChannelSchema(mode),
+    pagerdutyChannelSchema(mode),
   ])
 
 // Default (create) schema — kept as a named export for the strict-validation path.
@@ -131,6 +149,7 @@ export const CHANNEL_TYPES: { value: ChannelType; label: string; icon: string }[
   { value: 'smtp', label: 'Email (SMTP)', icon: 'i-lucide-mail' },
   { value: 'slack', label: 'Slack', icon: 'i-lucide-message-square' },
   { value: 'webhook', label: 'Webhook', icon: 'i-lucide-webhook' },
+  { value: 'pagerduty', label: 'PagerDuty', icon: 'i-lucide-siren' },
 ]
 
 export function emptyConfigForType(type: ChannelType): NotificationChannelInput['config'] {
@@ -141,5 +160,7 @@ export function emptyConfigForType(type: ChannelType): NotificationChannelInput[
       return { webhook_url: '', channel: '', display_name: '' }
     case 'webhook':
       return { url: '', secret: '' }
+    case 'pagerduty':
+      return { routing_key: '', region: 'us', severity: 'critical' }
   }
 }
