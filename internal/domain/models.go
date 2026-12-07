@@ -573,6 +573,9 @@ const (
 	// NotificationChannelTypeWebhook is a generic HTTP POST channel. Present in
 	// the UI and handled by every dispatch path, but until now rejected here.
 	NotificationChannelTypeWebhook NotificationChannelType = "webhook"
+	// NotificationChannelTypePagerDuty pages an on-call team through the
+	// PagerDuty Events API v2 (spec 096).
+	NotificationChannelTypePagerDuty NotificationChannelType = "pagerduty"
 )
 
 // NotificationChannelTypes lists every type a channel can be saved with. A
@@ -582,6 +585,7 @@ func NotificationChannelTypes() []NotificationChannelType {
 		NotificationChannelTypeSMTP,
 		NotificationChannelTypeSlack,
 		NotificationChannelTypeWebhook,
+		NotificationChannelTypePagerDuty,
 	}
 }
 

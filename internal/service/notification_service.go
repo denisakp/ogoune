@@ -23,6 +23,13 @@ type NotificationService struct {
 	resources port.ResourceRepository
 	channels  port.NotificationChannelRepository
 	events    port.NotificationRepository
+	// notifierOpts tune the notifiers built for test sends (an endpoint override in tests).
+	notifierOpts []notifier.Option
+}
+
+// SetNotifierOptions adds raw notifier options for test sends; used by tests.
+func (s *NotificationService) SetNotifierOptions(opts ...notifier.Option) {
+	s.notifierOpts = append(s.notifierOpts, opts...)
 }
 
 // NewNotificationService creates a new NotificationService.
@@ -214,9 +221,9 @@ func (s *NotificationService) TestNotificationChannel(ctx context.Context, id st
 		return ErrChannelDisabled
 	}
 
-	// Slack and webhook channels are tested by posting a plain operator message.
+	// Slack and webhook channels are tested by posting a plain operator message; PagerDuty by opening and closing a labelled alert.
 	if sendsGenericTest(channel.Type) {
-		return sendGenericTest(ctx, channel.Type, channel.Config)
+		return s.sendGenericTest(ctx, channel.Type, channel.Config)
 	}
 
 	if channel.Type != domain.NotificationChannelTypeSMTP {
@@ -300,6 +307,8 @@ func ValidateChannelConfig(channelType domain.NotificationChannelType, configJSO
 		return validateSlackConfig(configJSON)
 	case domain.NotificationChannelTypeWebhook:
 		return validateWebhookConfig(configJSON)
+	case domain.NotificationChannelTypePagerDuty:
+		return validatePagerDutyConfig(configJSON)
 	default:
 		return fmt.Errorf("unsupported channel type: %s", channelType)
 	}
@@ -337,6 +346,16 @@ func validateSlackConfig(configJSON json.RawMessage) error {
 	return nil
 }
 
+// validatePagerDutyConfig delegates to the notifier's validator so the rules
+// exist in exactly one place.
+func validatePagerDutyConfig(configJSON json.RawMessage) error {
+	var config notifier.PagerDutyConfig
+	if err := json.Unmarshal(configJSON, &config); err != nil {
+		return fmt.Errorf("invalid PagerDuty config format: %w", err)
+	}
+	return notifier.ValidatePagerDutyConfig(config)
+}
+
 func validateWebhookConfig(configJSON json.RawMessage) error {
 	var config dto.WebhookConfig
 	if err := json.Unmarshal(configJSON, &config); err != nil {
@@ -364,15 +383,25 @@ func requireHTTPURL(raw string) error {
 // sendsGenericTest reports whether the type is tested through the shared
 // notifier path (a plain operator message) rather than SMTP's own test mail.
 func sendsGenericTest(t domain.NotificationChannelType) bool {
-	return t == domain.NotificationChannelTypeSlack || t == domain.NotificationChannelTypeWebhook
+	return t == domain.NotificationChannelTypeSlack || t == domain.NotificationChannelTypeWebhook ||
+		t == domain.NotificationChannelTypePagerDuty
 }
 
 // sendGenericTest delivers a clearly labelled test message through the same
 // notifier the channel uses for real alerts.
-func sendGenericTest(ctx context.Context, t domain.NotificationChannelType, configJSON []byte) error {
-	n, err := notifier.NewFromChannel(string(t), configJSON)
+func (s *NotificationService) sendGenericTest(ctx context.Context, t domain.NotificationChannelType, configJSON []byte) error {
+	n, err := notifier.NewFromChannel(string(t), configJSON, s.notifierOpts...)
 	if err != nil {
 		return fmt.Errorf("invalid %s configuration: %w", t, err)
+	}
+	// PagerDuty ignores the plain operator message below on purpose (it must
+	// never page for anything but an incident), so it has its own test: open a
+	// labelled alert, then close it.
+	if pd, ok := n.(*notifier.PagerDutyNotifier); ok {
+		if err := pd.SendTest(ctx); err != nil {
+			return fmt.Errorf("failed to send test notification: %w", err)
+		}
+		return nil
 	}
 	if err := n.Send(ctx, notifier.NotificationPayload{Operator: &notifier.OperatorNotification{
 		Title: "Ogoune test notification",
@@ -392,7 +421,7 @@ func (s *NotificationService) ValidateAndTestChannelConfig(ctx context.Context, 
 	}
 
 	if sendsGenericTest(channelType) {
-		return sendGenericTest(ctx, channelType, configJSON)
+		return s.sendGenericTest(ctx, channelType, configJSON)
 	}
 
 	if channelType != domain.NotificationChannelTypeSMTP {

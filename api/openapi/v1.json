@@ -461,13 +461,15 @@
                 "enum": [
                     "smtp",
                     "slack",
-                    "webhook"
+                    "webhook",
+                    "pagerduty"
                 ],
                 "type": "string",
                 "x-enum-varnames": [
                     "NotificationChannelTypeSMTP",
                     "NotificationChannelTypeSlack",
-                    "NotificationChannelTypeWebhook"
+                    "NotificationChannelTypeWebhook",
+                    "NotificationChannelTypePagerDuty"
                 ]
             },
             "github_com_denisakp_ogoune_internal_domain.Resource": {

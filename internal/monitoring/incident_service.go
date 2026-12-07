@@ -46,6 +46,10 @@ type IncidentService struct {
 	// declaration onto the incident (spec 093). Optional: nil means every
 	// incident records "not known", which is also what a lookup failure yields.
 	hosts port.HostRepository
+	// notifierOpts tune every notifier this service builds: the public base URL
+	// (so PagerDuty can link back to the incident, spec 096) and, in tests, an
+	// endpoint override.
+	notifierOpts []notifier.Option
 }
 
 // NotificationEmitter is the optional in-app notification-feed producer.
@@ -71,6 +75,19 @@ func NewIncidentService(
 		diagnostics:          diagnostics,
 		client:               client,
 	}
+}
+
+// WithPublicBaseURL gives notifiers that link back to Ogoune the instance's
+// public address (APP_BASE_URL). Same two-site rule as WithCorrelator.
+func (s *IncidentService) WithPublicBaseURL(u string) *IncidentService {
+	s.notifierOpts = append(s.notifierOpts, notifier.WithPublicBaseURL(u))
+	return s
+}
+
+// WithNotifierOptions adds raw notifier options; used by tests.
+func (s *IncidentService) WithNotifierOptions(opts ...notifier.Option) *IncidentService {
+	s.notifierOpts = append(s.notifierOpts, opts...)
+	return s
 }
 
 // WithCorrelator wires the optional causal-narrative correlator (spec 091).
@@ -654,7 +671,7 @@ func findSubstring(s, substr string) bool {
 // dispatchNotification sends notifications via the given notification channel.
 // It unmarshals the channel config and instantiates the appropriate notifier.
 func (s *IncidentService) dispatchNotification(ctx context.Context, payload notifier.NotificationPayload, channel *domain.NotificationChannel) error {
-	n, err := notifier.NewFromChannel(string(channel.Type), channel.Config)
+	n, err := notifier.NewFromChannel(string(channel.Type), channel.Config, s.notifierOpts...)
 	if err != nil {
 		return err
 	}

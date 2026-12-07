@@ -132,9 +132,10 @@ func TestNewSlackNotifierFromConfig(t *testing.T) {
 // alerts silently never went out.
 func TestNewFromChannel_EverySavableTypeHasANotifier(t *testing.T) {
 	valid := map[domain.NotificationChannelType]string{
-		domain.NotificationChannelTypeSMTP:    `{"recipient":"a@b.c","sender":"s@b.c","host":"h","port":"25","user":"u","password":"p"}`,
-		domain.NotificationChannelTypeSlack:   `{"webhook_url":"https://hooks.slack.com/x"}`,
-		domain.NotificationChannelTypeWebhook: `{"url":"https://example.com/hook"}`,
+		domain.NotificationChannelTypeSMTP:      `{"recipient":"a@b.c","sender":"s@b.c","host":"h","port":"25","user":"u","password":"p"}`,
+		domain.NotificationChannelTypeSlack:     `{"webhook_url":"https://hooks.slack.com/x"}`,
+		domain.NotificationChannelTypeWebhook:   `{"url":"https://example.com/hook"}`,
+		domain.NotificationChannelTypePagerDuty: `{"routing_key":"R0UT1NGKEY"}`,
 	}
 	for _, typ := range domain.NotificationChannelTypes() {
 		t.Run(string(typ), func(t *testing.T) {

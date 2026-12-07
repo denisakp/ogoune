@@ -398,7 +398,7 @@ func TestChannelHandler_DisabledStateOnTheWire(t *testing.T) {
 // Regression: the UI offers a webhook channel, but create used to answer 422
 // "must be smtp, slack, or sms" (sms has since been removed) because the type was not in the accepted list.
 func TestChannelHandler_Create_AcceptsEveryUIChannelType(t *testing.T) {
-	for _, typ := range []string{"smtp", "slack", "webhook"} {
+	for _, typ := range []string{"smtp", "slack", "webhook", "pagerduty"} {
 		t.Run(typ, func(t *testing.T) {
 			router := newChannelRouter(&mockChannelService{})
 			body := []byte(`{"name":"c","type":"` + typ + `","config":{}}`)
@@ -499,4 +499,50 @@ func TestChannelHandler_Update_KeepsStoredWebhookURLAndDropsDestination(t *testi
 	// A newly typed URL wins.
 	replaced := patchChannelConfig(t, stored, `{"webhook_url":"https://hooks.slack.com/services/T/B/NEW"}`)
 	assert.Equal(t, "https://hooks.slack.com/services/T/B/NEW", replaced["webhook_url"])
+}
+
+// spec 096: the PagerDuty routing key is a secret like the SMTP password.
+func TestChannelHandler_PagerDuty_KeyIsNeverReturned(t *testing.T) {
+	cfg, body := getChannelConfig(t, &domain.NotificationChannel{
+		Base:   domain.Base{ID: "ch-1", CreatedAt: time.Now(), UpdatedAt: time.Now()},
+		Type:   domain.NotificationChannelTypePagerDuty,
+		Config: []byte(`{"routing_key":"R0UT1NGKEY","region":"eu","severity":"warning"}`),
+	})
+	assert.NotContains(t, body, "R0UT1NGKEY")
+	assert.NotContains(t, cfg, "routing_key")
+	assert.Equal(t, "eu", cfg["region"], "region is not a secret and is shown")
+	assert.Equal(t, "warning", cfg["severity"])
+	assert.NotContains(t, cfg, "destination", "a PagerDuty channel has no URL")
+}
+
+func TestChannelHandler_PagerDuty_UpdateKeepsOrReplacesTheKey(t *testing.T) {
+	svc := func() *mockChannelService {
+		return &mockChannelService{channel: &domain.NotificationChannel{
+			Base:   domain.Base{ID: "ch-1", CreatedAt: time.Now(), UpdatedAt: time.Now()},
+			Type:   domain.NotificationChannelTypePagerDuty,
+			Config: []byte(`{"routing_key":"STORED","region":"us","severity":"critical"}`),
+		}}
+	}
+	patch := func(incoming string) map[string]any {
+		s := svc()
+		req := httptest.NewRequest(http.MethodPatch, "/api/v1/notification-channels/ch-1",
+			bytes.NewReader([]byte(`{"config":`+incoming+`}`)))
+		req = injectReadWriteScope(req)
+		rr := httptest.NewRecorder()
+		newChannelRouter(s).ServeHTTP(rr, req)
+		require.Equal(t, http.StatusOK, rr.Code, rr.Body.String())
+		var merged map[string]any
+		require.NoError(t, json.Unmarshal(s.lastUpdate.Config, &merged))
+		return merged
+	}
+
+	kept := patch(`{"region":"eu","severity":"error"}`)
+	assert.Equal(t, "STORED", kept["routing_key"], "an update without a key keeps the stored one")
+	assert.Equal(t, "eu", kept["region"])
+
+	blank := patch(`{"routing_key":"","region":"eu"}`)
+	assert.Equal(t, "STORED", blank["routing_key"], "a blank key keeps the stored one")
+
+	replaced := patch(`{"routing_key":"NEWKEY"}`)
+	assert.Equal(t, "NEWKEY", replaced["routing_key"], "a new key replaces it")
 }

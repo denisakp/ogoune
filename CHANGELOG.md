@@ -5,6 +5,16 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **PagerDuty notification channel (Events API v2).** Opens a PagerDuty alert when an incident is
+  confirmed and resolves that same alert on recovery, using the incident ID as the de-duplication
+  key. The alert carries the monitor name, type, target, start time and a link back to the incident.
+  Per-channel severity (default critical) and region (US or EU); **Send test** opens and closes a
+  labelled alert. Failures are retried for at most about 20 seconds, then recorded on the channel.
+  Flapping, expiry, component and report notifications never page. The integration key is
+  encrypted and never returned by the API. Available in the Community Edition.
+
 ### Fixed
 
 - **Slack channels now actually send alerts.** A Slack channel could be created and saved, but no

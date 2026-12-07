@@ -257,9 +257,10 @@ the managed service itself live here. Everything else is in CE.
 
 ### Alerting (Enterprise)
 
-- [ ] **PagerDuty / OpsGenie** — integration channels on the existing webhook pattern. Enterprise
-  integration, **built on the first real customer request** — no internal owner, no date. Escalation
-  policies (Community) already cover the on-call ladder without either.
+- [x] **PagerDuty channel — Community** — Events API v2: opens an alert when an incident is confirmed,
+  resolves the same alert on recovery (the incident ID is the de-duplication key). Delivered in Community,
+  not Enterprise. OpsGenie is dropped: Atlassian ends it on 2027-04-05. Still future, separate items:
+  acknowledgement sync from PagerDuty back to Ogoune, and on-call schedules.
 - [ ] **Escalation policies — advanced** — on-call rotation schedules, override windows, complex routing
   rules with conditions. Builds on CE basic escalation. **Multi-user dependency.**
 

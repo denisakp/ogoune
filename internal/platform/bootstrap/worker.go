@@ -28,7 +28,7 @@ func InitWorker(app *App) {
 		app.ComponentRepo,
 		"",
 		24*time.Hour,
-	)
+	).WithPublicBaseURL(app.Cfg.AppBaseURL)
 
 	if err := app.RuntimeScheduler.Start(context.Background(), NewResourceRepositoryAdapter(app.ResourceRepo)); err != nil {
 		slog.Error("failed to start scheduler runtime", "error", err)
@@ -115,7 +115,8 @@ func initTimingWheelWorker(app *App, enrichmentService *service.EnrichmentServic
 	// service construction sites in this file: wiring one would give the
 	// timing-wheel and Asynq runtimes different alert content.
 	incidentService = incidentService.WithCorrelator(correlation.New(app.HostEventRepo, app.HostRepo)).
-		WithHosts(app.HostRepo) // spec 093: freeze the declaration at creation, same two-site rule
+		WithHosts(app.HostRepo).              // spec 093: freeze the declaration at creation, same two-site rule
+		WithPublicBaseURL(app.Cfg.AppBaseURL) // spec 096: PagerDuty links back to the incident, same two-site rule
 	if app.IncidentUpdateService != nil {
 		incidentService.SetUpdateSeeder(app.IncidentUpdateService)
 	}
@@ -328,7 +329,8 @@ func initAsynqProcessor(app *App, enrichmentService *service.EnrichmentService) 
 	// service construction sites in this file: wiring one would give the
 	// timing-wheel and Asynq runtimes different alert content.
 	incidentService = incidentService.WithCorrelator(correlation.New(app.HostEventRepo, app.HostRepo)).
-		WithHosts(app.HostRepo) // spec 093: freeze the declaration at creation, same two-site rule
+		WithHosts(app.HostRepo).              // spec 093: freeze the declaration at creation, same two-site rule
+		WithPublicBaseURL(app.Cfg.AppBaseURL) // spec 096: PagerDuty links back to the incident, same two-site rule
 	if app.IncidentUpdateService != nil {
 		incidentService.SetUpdateSeeder(app.IncidentUpdateService)
 	}
