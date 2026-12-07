@@ -12,12 +12,12 @@ Self-hosted monitoring tools sit on infrastructure data that users will never kn
 
 The OSS market has been burned repeatedly by tools that started "telemetry-free" and added "anonymous analytics" later (search Hashicorp/Audacity/Aurora outrage cycles). Each event corrodes community trust in OSS broadly.
 
-`BUSINESS-MODEL.md` §3 commits publicly: **"The Community Edition sends no data to our servers. No phone-home, no third-party analytics, no tracking. Even update checks can be disabled."** This ADR records that commitment as a hard engineering rule.
+`docs/business-model.md` §3 commits publicly: **"The Community Edition sends no data to our servers. No phone-home, no third-party analytics, no tracking. Even update checks can be disabled."** This ADR records that commitment as a hard engineering rule.
 
 ## Decision drivers
 
 - Self-hosted infra users have explicit privacy expectations — violating them is an existential reputation hit
-- Public commitment in `BUSINESS-MODEL.md` is a contract with the community
+- Public commitment in `docs/business-model.md` is a contract with the community
 - A solo-dev project cannot afford a Hashicorp-scale backlash recovery
 - Aggregate adoption metrics from telemetry are nice-to-have, not load-bearing for the business
 - Future EE/Cloud has legitimate telemetry needs — they belong there, not in CE
@@ -31,7 +31,7 @@ The OSS market has been burned repeatedly by tools that started "telemetry-free"
 - Industry-common pattern
 
 **Cons**
-- Violates public `BUSINESS-MODEL.md` commitment
+- Violates public `docs/business-model.md` commitment
 - "Anonymous" is rarely truly anonymous (IP, install fingerprint, hostnames in HTTP headers)
 - Trust cost outweighs metric value at our stage
 
@@ -78,7 +78,7 @@ EE self-hosted (not Cloud) is also expected to be telemetry-free unless the oper
 
 ### Positive
 - CE users trust the binary without source audit
-- Public commitment in `BUSINESS-MODEL.md` is mechanically true
+- Public commitment in `docs/business-model.md` is mechanically true
 - No third-party SDK in CE = smaller binary, fewer CVEs, no supply-chain blast radius from analytics vendors
 - A future "open core washed" accusation has no foothold
 
@@ -88,27 +88,27 @@ EE self-hosted (not Cloud) is also expected to be telemetry-free unless the oper
 - Future business pressure may push toward telemetry — this ADR is the public commitment against it
 
 ### Neutral / to watch
-- If a future maintainer disagrees, they must write a successor ADR and amend `BUSINESS-MODEL.md` — the friction is intentional
+- If a future maintainer disagrees, they must write a successor ADR and amend `docs/business-model.md` — the friction is intentional
 - EE Cloud telemetry, when shipped, gets its own ADR documenting exactly what is collected and why
 
 ## Compatibility, migration & rollout
 
 - **API/DB**: no impact
 - **Code**: any existing outbound HTTP from CE paths (notification dispatchers, update check) must be reviewed against this rule. Update check defaults to off
-- **Doc drift**: `BUSINESS-MODEL.md` §3 is the canonical statement; `README.md` mentions `UPDATE_CHECK=false`
+- **Doc drift**: `docs/business-model.md` §3 is the canonical statement; `README.md` mentions `UPDATE_CHECK=false`
 - **Rollout**: hard rule from this ADR forward; backfill audit performed at decision time, none found
 
 ## Implementation checklist
 
 - [x] Audit CE code paths for outbound HTTP — none found beyond user-configured notifications
 - [x] `UPDATE_CHECK=false` togglable in `.env.example` (default off in CE, see env docs)
-- [x] `BUSINESS-MODEL.md` §3 public commitment
+- [x] `docs/business-model.md` §3 public commitment
 - [ ] CI step: dependency scan flags analytics SDK additions
 - [ ] PR template line: "Does this introduce outbound HTTP from CE code? If yes, justify."
 
 ## References
 
-- Public: `BUSINESS-MODEL.md` §3 "Zero telemetry CE"
+- Public: `docs/business-model.md` §3 "Zero telemetry CE"
 - Private: `.private/STRATEGY.md` §7 (telemetry-free promise as differentiator)
 - Related: ADR-0001 (open-core boundary), ADR-0006 (license check — also no-phone-home)
 - Prior art: SQLite's "no telemetry ever" posture, PostgreSQL community norm

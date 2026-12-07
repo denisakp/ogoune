@@ -342,7 +342,7 @@ You don't need to write code. Detailed feedback about real-world usage is worth 
 
 ### What needs documenting
 
-- `QUICKSTART.md` — the detailed setup guide (currently sparse)
+- `docs/quickstart.md` — the detailed setup guide (currently sparse)
 - `docs/architecture/ARCHITECTURE.md` — how the backend is designed
 - Inline code comments — especially in `handler_monitoring.go` and `incident_service.go`
 - API reference — the endpoints, request/response shapes

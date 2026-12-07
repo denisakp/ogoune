@@ -4,7 +4,7 @@
 # Contract: specs/040-relicense-apache-ee/contracts/docs-drift.contract.md
 #
 # Disallowed patterns (case-insensitive) on README.md, CONTRIBUTING.md,
-# roadmap.md, and web/src/**/*.{vue,ts}. Lines containing any allowlist
+# docs/roadmap.md, and web/src/**/*.{vue,ts}. Lines containing any allowlist
 # phrase from docs-allowlist.txt are exempt (historical / explanatory mentions).
 
 set -euo pipefail
@@ -33,7 +33,7 @@ patterns=(
 scan_targets=(
   README.md
   CONTRIBUTING.md
-  roadmap.md
+  docs/roadmap.md
 )
 
 # Web file set — Vue + TS only.

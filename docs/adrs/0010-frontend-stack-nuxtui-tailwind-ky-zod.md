@@ -36,7 +36,7 @@ A Vue-3-native UI library (Nuxt UI v3 in standalone mode via `@nuxt/ui/vite`) bu
 **Pros**
 - Tokens declared once in CSS via `@theme`; both bundles share them automatically.
 - `useColorMode()` and `useToast()` ship natively; no custom composables to maintain.
-- `unplugin-vue-components` resolver chain lets local `U*` wrappers shadow stock NuxtUI components by name — the shadowing pattern documented in `DESIGN-SYSTEM.md §2`.
+- `unplugin-vue-components` resolver chain lets local `U*` wrappers shadow stock NuxtUI components by name — the shadowing pattern documented in `docs/design-system.md §2`.
 - Ky is ~4KB gzipped; hooks API maps cleanly onto the existing Axios interceptor semantics (401 redirect, success/error toasts, 204 handling).
 - Zod schemas compose (`base.merge(extra)`), exposing typed inputs via `z.infer`.
 - Iconify is a single source for icons across lucide and heroicons collections; static names tree-shake.
@@ -105,7 +105,7 @@ Ogoune adopts **Nuxt UI v3 + Tailwind v4 + Iconify (lucide + heroicons) + Ky + Z
 - **Dual-dialect impact**: none — pure frontend.
 - **CE ↔ EE impact**: none — both editions render the same bundles; `useLicence()` (PR-3) gates EE-flagged UI but does not touch backend.
 - **Spec drift**: `specs/053-slice-nuxtui-foundation/{spec,plan,tasks,research,data-model,quickstart}.md` and `contracts/*` capture the PR-1 surface. PRDs 002–009 frontend remain authoritative for the rest of the slice.
-- **Doc drift**: `DESIGN-SYSTEM.md` is the visual ↔ code bridge; `CLAUDE.md` is updated when AppLayout lands (PR-3).
+- **Doc drift**: `docs/design-system.md` is the visual ↔ code bridge; `CLAUDE.md` is updated when AppLayout lands (PR-3).
 - **User-visible**: no API change; no CLI/env change; no DB migration. Visual changes are dev-only in Slice 1; user-facing visuals start at Slice 2.
 - **Rollout**: slice-based, six steps, ~17–23 weeks total per strategy.
 
@@ -133,7 +133,7 @@ Ogoune adopts **Nuxt UI v3 + Tailwind v4 + Iconify (lucide + heroicons) + Ky + Z
 - Related ADRs: ADR-0001 (open-core relicense), ADR-0007 (zero-telemetry CE) — neither affected by this decision
 - Strategy: `.private/STRATEGY.md §10` (slice sequencing)
 - PRDs: `.prds/frontend/001-foundation.md`, `.prds/frontend/002-http-ky.md`, `.prds/frontend/003-shared-components.md`, `.prds/frontend/009-cleanup-adr.md`
-- Design system: `DESIGN-SYSTEM.md`
+- Design system: `docs/design-system.md`
 - Backend impact analysis: `.prds/backend/000-design-driven-impact.md` (Slice 1 = 0 backend)
 - Upstream: Nuxt UI v3 docs (https://ui.nuxt.com), Tailwind CSS v4, Ky, Zod
 - [x] **Migration closed (spec 073, branch `073-frontend-cleanup`)**: removed the last dangling dependency `@ant-design/icons-vue` (no source imports remained) and the dev-only `/_dev/nuxtui-demo` view/route/spec (its companion EE-gating example spec went with it). Added a permanent `no-restricted-imports` guard in `web/eslint.config.ts` forbidding `ant-design-vue`, `@ant-design/*`, and `axios` (runs in `make lint` / `ci-local`). Authored `web/src/components/ui/README.md`; refreshed the stale `CLAUDE.md` Frontend section. `package.json` now carries zero Ant Design / Axios dependencies. Bundle net-neutral (measured at spec-073 close-out). The AntDV→NuxtUI / Axios→Ky migration (specs 057–073) is complete.
