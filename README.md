@@ -196,6 +196,14 @@ and scrape config: [`docs/observability/prometheus.md`](./docs/observability/pro
 
 ---
 
+## How it's built
+
+Ogoune is developed with AI assistance: most of the code is written by [Claude Code](https://claude.com/claude-code) following a spec-driven workflow ([spec-kit](https://github.com/github/spec-kit)). The maintainer sets the direction, owns the architecture decisions ([ADRs](./docs/adrs/)), reviews and merges every change, and is accountable for each release.
+
+What keeps it trustworthy is the process, not the author: every feature starts from a written spec, and every change must pass the race-detector test suite, dual-dialect (SQLite + Postgres) contract tests, linting, SonarQube and a license audit before merge. Details in [CONTRIBUTING.md](./CONTRIBUTING.md#ai-assisted-development).
+
+---
+
 ## Contributing
 
 Ogoune welcomes contributions. See [CONTRIBUTING.md](./CONTRIBUTING.md).
