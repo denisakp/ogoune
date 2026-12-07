@@ -96,7 +96,7 @@ Handlers never run checks or query DB directly. Scheduling goes through the Sche
 - **Workers**: `internal/worker/` — `handler_monitoring.go` (check execution + incident triggering), `handler_expiry.go`, `handler_notification.go`, `handler_report.go` (spec 076: monthly report catch-up scan — daily tick generates the previous completed month if absent, idempotent per `period`; delivery via the oldest `smtp` notification channel with the report's recipient; failed send → `report_history.status=failed`, never aborts the job)
 - **Check strategies**: `internal/monitoring/strategy/` — HTTP, TCP, DNS, ICMP, Keyword, Protocol
 - **Incident logic**: `internal/monitoring/incident_service.go` — confirmation window, flap detection, alert grouping
-- **Notifications**: `pkg/notifier/` — SMTP, Slack, Discord, Google Chat, Teams, webhooks
+- **Notifications**: `pkg/notifier/` — SMTP, Slack (incoming webhook), generic webhook. `notifier.NewFromChannel` is the single type→notifier mapping used by every dispatch path; SMS is an accepted type with no notifier yet (listed as an exception in `factory`'s guard test). Discord / Google Chat / Teams have no dedicated notifier
 - **Encryption**: `pkg/crypto/` — AES-256-GCM for notification channel credentials
 - **Feature plans**: `specs/NNN-name/` — speckit-driven plan/spec/tasks for each feature. Read the relevant `plan.md` before touching a feature area
 - **Edition detection**: `internal/ee/license/` — `License.Get()` returns `community` or `enterprise` based on `ENTERPRISE_LICENSE_KEY` prefix (`pg_ent_` → enterprise). Gates exactly one user-visible behavior today: `PoweredByRequired()` — the "Powered by Ogoune" attribution on the public status page (`GET /api/config/runtime` → `PublicPageFooter.vue`) plus the `x-ogoune-license` meta tag in the static status build. Everything else is runtime metadata
@@ -161,9 +161,9 @@ constitution's Delivery Workflow (`.specify/memory/constitution.md`).
 
 1. Implement `port.Notifier` in `pkg/notifier/yournotifier.go`
 2. Add compile-time check in `pkg/notifier/verify.go`: `var _ Notifier = (*YourNotifier)(nil)`
-3. Add constant to `internal/domain/models.go`
-4. Add dispatch case in `internal/monitoring/incident_service.go`
-5. Add config validation in `internal/service/notification_service.go`
+3. Add the constant to `internal/domain/models.go` and to `NotificationChannelTypes()` (that list drives `IsValid`)
+4. Add the type case in `notifier.NewFromChannel` (`pkg/notifier/factory.go`) — the only mapping; the guard test in `pkg/notifier/slack_test.go` fails if a type in `domain.NotificationChannelTypes()` has no notifier
+5. Add config validation in `ValidateChannelConfig` (`internal/service/notification_service.go`)
 
 ### Adding a new repository
 

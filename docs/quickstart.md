@@ -452,7 +452,7 @@ Set the grace period to roughly 10–20% of the interval. For a job that runs ev
 
 ## Step 2 — Configure notifications
 
-Ogoune supports two notification channels out of the box: **SMTP (email)** and **Webhook** (Slack, Google Chat, Teams, Discord, or any HTTP endpoint).
+Ogoune supports three notification channels out of the box: **SMTP (email)**, **Slack** (incoming webhook) and a generic **Webhook** (any HTTP endpoint that accepts Ogoune's JSON).
 
 ### 2.1 Navigate to notification settings
 
@@ -504,9 +504,9 @@ Click **Test** before saving. Ogoune sends a test email immediately. If it arriv
 
 ---
 
-### Webhook — Slack, Google Chat, Teams, Discord
+### Slack, and other chat tools
 
-Webhooks work by sending an HTTP POST to a URL when an incident occurs. Every service listed below provides a webhook URL you paste into Ogoune.
+Slack has its own channel type. Google Chat, Teams and Discord have none yet: they expect their own message format and Ogoune's generic **Webhook** sends its own JSON, so those three need a small relay in between until they get native support. The sections below for them only explain where to find the webhook URL.
 
 #### Slack
 
@@ -521,8 +521,8 @@ In Ogoune:
 | Field | Value |
 |---|---|
 | **Name** | `Slack — #alerts` |
-| **Type** | `Webhook` |
-| **URL** | the URL copied from Slack |
+| **Type** | `Slack` |
+| **Webhook URL** | the URL copied from Slack |
 | **Enabled by default** | ✅ Toggle on |
 
 #### Google Chat

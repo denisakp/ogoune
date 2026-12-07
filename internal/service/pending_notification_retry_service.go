@@ -181,22 +181,9 @@ func (s *PendingNotificationRetryService) dispatchNotification(ctx context.Conte
 			continue
 		}
 
-		var n notifier.Notifier
-		var err error
-
-		switch channel.Type {
-		case "smtp":
-			n, err = notifier.NewSMTPNotifierFromConfig(string(channel.Config))
-			if err != nil {
-				return fmt.Errorf("failed to build SMTP notifier: %w", err)
-			}
-		case "webhook":
-			n, err = notifier.NewWebhookNotifierFromConfig(string(channel.Config))
-			if err != nil {
-				return fmt.Errorf("failed to build webhook notifier: %w", err)
-			}
-		default:
-			return fmt.Errorf("unknown notification channel type: %s", channel.Type)
+		n, err := notifier.NewFromChannel(string(channel.Type), channel.Config)
+		if err != nil {
+			return err
 		}
 
 		if err := n.Send(ctx, payload); err != nil {

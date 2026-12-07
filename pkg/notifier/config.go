@@ -114,3 +114,28 @@ func NewWebhookNotifierFromConfig(configJSON string) (*WebHookNotifier, error) {
 
 	return NewWebHookNotifier(cfg.URL, secret), nil
 }
+
+// SlackConfig represents the JSON configuration for a Slack notification channel.
+// The web form sends display_name, the API DTO documents username; both are read.
+type SlackConfig struct {
+	WebhookURL  string `json:"webhook_url"`
+	Channel     string `json:"channel,omitempty"`
+	Username    string `json:"username,omitempty"`
+	DisplayName string `json:"display_name,omitempty"`
+}
+
+// NewSlackNotifierFromConfig deserializes a JSON config string and creates a Slack notifier.
+func NewSlackNotifierFromConfig(configJSON string) (*SlackNotifier, error) {
+	var cfg SlackConfig
+	if err := json.Unmarshal([]byte(configJSON), &cfg); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal Slack config: %w", err)
+	}
+	if cfg.WebhookURL == "" {
+		return nil, fmt.Errorf("slack config missing webhook_url")
+	}
+	username := cfg.Username
+	if username == "" {
+		username = cfg.DisplayName
+	}
+	return NewSlackNotifier(cfg.WebhookURL, cfg.Channel, username), nil
+}

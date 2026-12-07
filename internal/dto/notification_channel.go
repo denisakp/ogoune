@@ -27,6 +27,12 @@ type SlackConfig struct {
 	Username   string `json:"username,omitempty"`
 }
 
+// WebhookConfig represents generic-webhook configuration
+type WebhookConfig struct {
+	URL    string `json:"url"`
+	Secret string `json:"secret,omitempty"`
+}
+
 // SMSConfig represents SMS-specific configuration
 type SMSConfig struct {
 	Provider   string   `json:"provider"`

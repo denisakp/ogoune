@@ -394,3 +394,30 @@ func TestChannelHandler_DisabledStateOnTheWire(t *testing.T) {
 	assert.Equal(t, http.StatusUnprocessableEntity, rr.Code, "a disabled channel is not tested")
 	assert.Contains(t, rr.Body.String(), "CHANNEL_DISABLED")
 }
+
+// Regression: the UI offers a webhook channel, but create used to answer 422
+// "must be smtp, slack, or sms" because the type was not in the accepted list.
+func TestChannelHandler_Create_AcceptsEveryUIChannelType(t *testing.T) {
+	for _, typ := range []string{"smtp", "slack", "webhook"} {
+		t.Run(typ, func(t *testing.T) {
+			router := newChannelRouter(&mockChannelService{})
+			body := []byte(`{"name":"c","type":"` + typ + `","config":{}}`)
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/notification-channels", bytes.NewReader(body))
+			req = injectReadWriteScope(req)
+			rr := httptest.NewRecorder()
+			router.ServeHTTP(rr, req)
+			assert.Equal(t, http.StatusCreated, rr.Code, rr.Body.String())
+		})
+	}
+}
+
+func TestChannelHandler_Create_UnknownTypeListsTheAcceptedOnes(t *testing.T) {
+	router := newChannelRouter(&mockChannelService{})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/notification-channels",
+		bytes.NewReader([]byte(`{"name":"c","type":"carrier-pigeon","config":{}}`)))
+	req = injectReadWriteScope(req)
+	rr := httptest.NewRecorder()
+	router.ServeHTTP(rr, req)
+	assert.Equal(t, http.StatusUnprocessableEntity, rr.Code)
+	assert.Contains(t, rr.Body.String(), "webhook")
+}
