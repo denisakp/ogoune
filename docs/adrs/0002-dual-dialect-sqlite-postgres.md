@@ -41,7 +41,7 @@ The repository follows hexagonal layering (`internal/port/`, `internal/repositor
 **Cons**
 - Kills CE zero-deps promise — sysadmins must install and operate Postgres
 - Container/embedded use cases (Raspberry Pi, edge boxes) become impractical
-- Direct contradiction of `BUSINESS-MODEL.md` CE commitment
+- Direct contradiction of `docs/business-model.md` CE commitment
 
 ### Option B — Single engine, force SQLite everywhere
 

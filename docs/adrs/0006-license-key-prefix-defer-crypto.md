@@ -31,7 +31,7 @@ Question: ship the cryptographic system now, or defer until the first paying cus
 ## Decision drivers
 
 - No paying customer exists at decision time — premature optimization risk
-- The `BUSINESS-MODEL.md` commitment is "license validation works offline", not "we ship Ed25519 today"
+- The `docs/business-model.md` commitment is "license validation works offline", not "we ship Ed25519 today"
 - A solo dev should not build invoice/key-issuance infrastructure speculatively
 - The current prefix check is enough to power UI badges ("Enterprise Edition") and detect intent
 - Replacing prefix check with Ed25519 later is a localized refactor — `License.Get()` is the only call site
@@ -75,7 +75,7 @@ Question: ship the cryptographic system now, or defer until the first paying cus
 
 Ogoune **ships the prefix-based check now** as runtime metadata only, and **defers cryptographic enforcement to the moment a paying EE customer exists**.
 
-Marketing materials and `BUSINESS-MODEL.md` describe the **target** license model (Ed25519 offline JWT). The code section that performs the check is one file, isolated, and will be replaced when crypto is required.
+Marketing materials and `docs/business-model.md` describe the **target** license model (Ed25519 offline JWT). The code section that performs the check is one file, isolated, and will be replaced when crypto is required.
 
 No feature is gated by `IsEnterprise()` at decision time. EE features that exist (or will be added) are isolated by code location (`internal/ee/`) and licence (`LicenseRef-Ogoune-EE`), not by runtime check.
 
@@ -98,7 +98,7 @@ No feature is gated by `IsEnterprise()` at decision time. EE features that exist
 
 - **API/DB**: no impact
 - **Env**: `ENTERPRISE_LICENSE_KEY` documented in `.env.example`, default empty (CE)
-- **Doc drift**: `BUSINESS-MODEL.md` describes target (Ed25519); current ADR explains the gap honestly
+- **Doc drift**: `docs/business-model.md` describes target (Ed25519); current ADR explains the gap honestly
 - **Future migration**: when Ed25519 lands, existing `pg_ent_*` strings become invalid — paying customers will get reissued keys, no public users affected
 
 ## Implementation checklist
@@ -111,6 +111,6 @@ No feature is gated by `IsEnterprise()` at decision time. EE features that exist
 ## References
 
 - Code: `internal/ee/license/license.go`
-- Public: `BUSINESS-MODEL.md` (target license model), `README.md` (env var)
+- Public: `docs/business-model.md` (target license model), `README.md` (env var)
 - Private: `.private/STRATEGY.md` §7 (license-key strategy, offline JWT plan)
 - Related: ADR-0001 (open-core boundary), ADR-0007 (zero-telemetry CE — informs no-phone-home design)

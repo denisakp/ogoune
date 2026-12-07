@@ -1,5 +1,5 @@
 <div align="right">
-  <img src="./static/logo.png" width="40" alt="Ogoune" />
+  <img src="./docs/assets/logo.png" width="40" alt="Ogoune" />
 </div>
 
 # Ogoune
@@ -21,7 +21,7 @@ alerting you. No more 3am pages for a 2-second network blip.
 > Most monitoring tools alert on the first failed check. Ogoune confirms failures before creating an incident.
 > Every alert is real.
 
-<img src="./static/dashboard.png" alt="Ogoune Dashboard" width="100%" style="border-radius: 8px; margin-top: 16px;" />
+<img src="./docs/assets/dashboard.png" alt="Ogoune Dashboard" width="100%" style="border-radius: 8px; margin-top: 16px;" />
 
 📚 **Documentation:** [docs.ogoune.com](https://docs.ogoune.com) — guides, self-hosting, Enterprise, and the API reference. Source in [`nebula/`](./nebula/) (VitePress).
 
@@ -173,7 +173,7 @@ Everything is configured through environment variables — start from
 
 Full setup walkthrough (Community, full stack, source), the env-var reference,
 ICMP opt-in, heartbeat integration, and troubleshooting live in
-**[QUICKSTART.md](./QUICKSTART.md)**. For the `SSL_PROVIDER` matrix, magic-link
+**[docs/quickstart.md](./docs/quickstart.md)**. For the `SSL_PROVIDER` matrix, magic-link
 reset flow, and session-revocation semantics see
 [`docs/runbooks/settings-env.md`](./docs/runbooks/settings-env.md).
 

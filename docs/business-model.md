@@ -100,9 +100,9 @@ EE doesn't add arbitrary features for the sake of selling. It addresses **archit
 
 ## Contributing to Ogoune
 
-We accept community contributions. See [CONTRIBUTING.md](./CONTRIBUTING.md).
+We accept community contributions. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-**CLA (Contributor License Agreement)**: every contributor signs our CLA v1.1 (see [`cla.md`](./cla.md)). The CLA bot automates signing on your first PR.
+**CLA (Contributor License Agreement)**: every contributor signs our CLA v1.1 (see [`cla.md`](../cla.md)). The CLA bot automates signing on your first PR.
 
 The CLA allows Ogoune to relicense contributions under any OSI-approved license (currently Apache 2.0 for the core) and under our commercial license (LicenseRef-Ogoune-EE for `internal/ee/`). This is what makes the project financially sustainable via EE.
 
@@ -120,7 +120,7 @@ Ogoune's core was previously licensed under **AGPL v3**. The relicensing to Apac
 
 - Community: [GitHub Discussions](https://github.com/denisakp/ogoune/discussions)
 - EE sales: `hello@ogoune.com`
-- Security: see [SECURITY.md](./SECURITY.md)
+- Security: see [SECURITY.md](../SECURITY.md)
 
 ---
 
