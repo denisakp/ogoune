@@ -54,6 +54,7 @@ type App struct {
 	ReportSettingsRepo        port.ReportSettingsRepository
 	ReportHistoryRepo         port.ReportHistoryRepository
 	ErasureRepo               port.ErasureRepository
+	RekeyRepo                 port.RekeyRepository
 	AnnouncementRepo          port.AnnouncementRepository
 	// Spec 079 — Agent device monitoring
 	HostRepo           port.HostRepository

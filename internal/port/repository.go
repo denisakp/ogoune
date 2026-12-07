@@ -447,4 +447,38 @@ type IncidentUpdateRepository interface {
 type ErasureRepository interface {
 	Apply(ctx context.Context, plan domain.ErasurePlan) error
 	FindRecordsByFingerprint(ctx context.Context, fingerprint string) ([]domain.ErasureRecord, error)
+	// AnyRecords reports whether at least one erasure record exists (spec 097:
+	// start-up guard on the fingerprint key).
+	AnyRecords(ctx context.Context) (bool, error)
+}
+
+// RekeyTarget names one encrypted column handled by `ogoune rekey` (spec 097).
+type RekeyTarget string
+
+const (
+	RekeyChannelConfig     RekeyTarget = "notification_channels.config"
+	RekeyCredentialPasswd  RekeyTarget = "resource_credentials.password"
+	RekeyCredentialOptions RekeyTarget = "resource_credentials.options"
+)
+
+// RekeyTargets lists every encrypted column, in processing order.
+func RekeyTargets() []RekeyTarget {
+	return []RekeyTarget{RekeyChannelConfig, RekeyCredentialPasswd, RekeyCredentialOptions}
+}
+
+// RekeyValue is one stored (still encrypted) value.
+type RekeyValue struct {
+	ID    string
+	Value []byte
+}
+
+// RekeyRepository gives raw access to encrypted columns, bypassing the
+// decrypting wrappers. Writes are compare-and-swap.
+type RekeyRepository interface {
+	// ListEncrypted returns up to limit values with id > afterID, ordered by id.
+	// Empty/NULL values are returned too; callers skip them.
+	ListEncrypted(ctx context.Context, target RekeyTarget, afterID string, limit int) ([]RekeyValue, error)
+	// SwapEncrypted sets the column to newValue only if it still equals
+	// oldValue; swapped=false means a concurrent change.
+	SwapEncrypted(ctx context.Context, target RekeyTarget, id string, oldValue, newValue []byte) (swapped bool, err error)
 }

@@ -78,6 +78,11 @@ func InitDatabase(app *App) {
 	app.ReportSettingsRepo = store.NewReportSettingsRepositorySQLC(rt)
 	app.ReportHistoryRepo = store.NewReportHistoryRepositorySQLC(rt)
 	app.ErasureRepo = store.NewErasureRepositorySQLC(rt)
+	app.RekeyRepo = store.NewRekeyRepositorySQLC(rt)
+	if err := CheckFingerprintKey(context.Background(), app.ErasureRepo); err != nil {
+		slog.Error("erasure fingerprint key check failed", "error", err)
+		os.Exit(1)
+	}
 	app.ReportService = service.NewReportService(
 		app.ReportSettingsRepo,
 		app.ReportHistoryRepo,

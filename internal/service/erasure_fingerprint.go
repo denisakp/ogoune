@@ -16,10 +16,11 @@ const erasureFingerprintDomain = "ogoune-erasure-v1:"
 
 // ErasureFingerprint is the keyed one-way fingerprint of an address kept in
 // erasure records (spec 095, FR-012): it lets a later preview recognise an
-// address already erased without storing it. Whoever holds the install's
+// address already erased without storing it. The key is the dedicated
+// fingerprint key (spec 097), independent of the data key. Whoever holds the install's
 // secret key can test a guess against it -- an accepted, documented limit.
 func ErasureFingerprint(email string) (string, error) {
-	key, err := crypto.GlobalProvider().GetEncryptionKey()
+	key, err := crypto.FingerprintKey()
 	if err != nil {
 		return "", fmt.Errorf("erasure fingerprint: %w", err)
 	}

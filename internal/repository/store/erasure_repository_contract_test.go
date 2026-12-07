@@ -71,7 +71,13 @@ func TestErasureRepository_ApplyAddress(t *testing.T) {
 		require.NoError(t, err)
 
 		erasure := store.NewErasureRepositorySQLC(fx.Runtime)
+		any0, err := erasure.AnyRecords(ctx)
+		require.NoError(t, err)
+		assert.False(t, any0, "no erasure record yet")
 		require.NoError(t, erasure.Apply(ctx, addressPlan()))
+		any1, err := erasure.AnyRecords(ctx)
+		require.NoError(t, err)
+		assert.True(t, any1, "a record exists after Apply")
 
 		shared, err := f.channels.FindByID(ctx, "ch-shared")
 		require.NoError(t, err)

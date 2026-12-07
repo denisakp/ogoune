@@ -1,131 +1,40 @@
 package crypto
 
-import (
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/rand"
-	"encoding/base64"
-	"encoding/hex"
-	"errors"
-	"fmt"
-	"io"
-	"os"
-)
+import "fmt"
 
-// KeyProvider abstracts the source of the master encryption key.
-// Community Edition ships with EnvKeyProvider.
-// Enterprise Edition plugs in VaultKeyProvider without modifying this package.
-type KeyProvider interface {
-	GetEncryptionKey() ([]byte, error)
-}
-
-// EnvKeyProvider reads the encryption key from the APP_SECRET_KEY environment variable.
-type EnvKeyProvider struct{}
-
-// GetEncryptionKey returns the 32-byte key decoded from APP_SECRET_KEY (64-char hex).
-func (p *EnvKeyProvider) GetEncryptionKey() ([]byte, error) {
-	hexKey := os.Getenv("APP_SECRET_KEY")
-	if hexKey == "" {
-		return nil, errors.New("APP_SECRET_KEY is required")
-	}
-	if len(hexKey) != 64 {
-		return nil, fmt.Errorf("APP_SECRET_KEY must be a 64-character hex string")
-	}
-	key, err := hex.DecodeString(hexKey)
-	if err != nil {
-		return nil, fmt.Errorf("APP_SECRET_KEY must be valid hex: %w", err)
-	}
-	return key, nil
-}
-
-var globalProvider KeyProvider = &EnvKeyProvider{}
-
-// SetGlobalProvider replaces the active KeyProvider. Call before Encrypt/Decrypt.
-func SetGlobalProvider(p KeyProvider) {
-	globalProvider = p
-}
-
-// GlobalProvider returns the active KeyProvider.
-func GlobalProvider() KeyProvider {
-	return globalProvider
-}
-
-// ValidateKey calls GlobalProvider().GetEncryptionKey() and discards the result.
-// Used at startup to fail-fast before serving traffic.
-func ValidateKey() error {
-	_, err := globalProvider.GetEncryptionKey()
-	return err
-}
-
+// Encrypt seals plaintext under the keyring's current key in the versioned
+// form "ogv1:<keyid>:<base64>". Empty input stays empty.
 func Encrypt(plaintext string) (string, error) {
 	if plaintext == "" {
 		return "", nil
 	}
-
-	key, err := loadKey()
+	id, key, err := GlobalKeyring().Current()
 	if err != nil {
 		return "", err
 	}
-
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return "", err
-	}
-
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-
-	nonce := make([]byte, gcm.NonceSize())
-	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
-		return "", err
-	}
-
-	ciphertext := gcm.Seal(nil, nonce, []byte(plaintext), nil)
-	payload := append(nonce, ciphertext...)
-	return base64.StdEncoding.EncodeToString(payload), nil
+	return sealV1(id, key, plaintext)
 }
 
+// Decrypt opens a value in either the versioned or the legacy form.
 func Decrypt(ciphertext string) (string, error) {
 	if ciphertext == "" {
 		return "", nil
 	}
-
-	key, err := loadKey()
+	p, err := ParseValue(ciphertext)
 	if err != nil {
 		return "", err
 	}
-
-	payload, err := base64.StdEncoding.DecodeString(ciphertext)
+	kr := GlobalKeyring()
+	if !p.Versioned {
+		key, err := kr.Legacy()
+		if err != nil {
+			return "", err
+		}
+		return open(key, p.Payload, nil)
+	}
+	key, err := kr.ByID(p.KeyID)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %s", ErrKeyNotAvailable, p.KeyID)
 	}
-
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return "", err
-	}
-
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-
-	nonceSize := gcm.NonceSize()
-	if len(payload) < nonceSize {
-		return "", errors.New("ciphertext payload too short")
-	}
-
-	nonce, encrypted := payload[:nonceSize], payload[nonceSize:]
-	plaintext, err := gcm.Open(nil, nonce, encrypted, nil)
-	if err != nil {
-		return "", err
-	}
-
-	return string(plaintext), nil
-}
-
-func loadKey() ([]byte, error) {
-	return globalProvider.GetEncryptionKey()
+	return open(key, p.Payload, []byte(envelopePrefix+p.KeyID))
 }

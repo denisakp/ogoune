@@ -44,3 +44,9 @@ func (f *ErasureFake) FindRecordsByFingerprint(_ context.Context, fp string) ([]
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
 	return out, nil
 }
+
+func (f *ErasureFake) AnyRecords(_ context.Context) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.records) > 0, nil
+}

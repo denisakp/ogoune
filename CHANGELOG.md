@@ -7,6 +7,17 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Keep the encryption key in HashiCorp Vault (opt-in).** Set `VAULT_ADDR`, a token and the KV v2
+  path of a secret holding `data_key`, and Ogoune reads its key from Vault instead of
+  `APP_SECRET_KEY`. The key is cached; if Vault is down the cached key keeps serving for a bounded
+  time (`VAULT_KEY_STALE_MAX`, one hour by default) with warnings in the logs, then encryption
+  operations stop rather than use a wrong key. Startup fails within 10 seconds, naming the faulty
+  setting. New command `ogoune rekey` (`--dry-run`, `--verify`) moves existing encrypted values
+  under the new key while Ogoune keeps running, and `--verify` proves none is left under the old
+  one. The privacy erasure fingerprint now has its own key (`ERASURE_FINGERPRINT_KEY`), so changing
+  the data key never makes erased people unrecognised. See
+  [Encryption keys & Vault](nebula/self-host/encryption-keys.md).
+
 - **PagerDuty notification channel (Events API v2).** Opens a PagerDuty alert when an incident is
   confirmed and resolves that same alert on recovery, using the incident ID as the de-duplication
   key. The alert carries the monitor name, type, target, start time and a link back to the incident.
@@ -14,6 +25,12 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
   labelled alert. Failures are retried for at most about 20 seconds, then recorded on the channel.
   Flapping, expiry, component and report notifications never page. The integration key is
   encrypted and never returned by the API. Available in the Community Edition.
+
+### Changed
+
+- **Encrypted values are now written in a versioned form** (`ogv1:<key id>:…`), also on a default
+  install. Everything written by earlier releases is still read. **Older releases cannot read the
+  new form:** back up the database before upgrading, upgrade every instance, and do not roll back.
 
 ### Fixed
 
