@@ -461,14 +461,12 @@
                 "enum": [
                     "smtp",
                     "slack",
-                    "sms",
                     "webhook"
                 ],
                 "type": "string",
                 "x-enum-varnames": [
                     "NotificationChannelTypeSMTP",
                     "NotificationChannelTypeSlack",
-                    "NotificationChannelTypeSMS",
                     "NotificationChannelTypeWebhook"
                 ]
             },

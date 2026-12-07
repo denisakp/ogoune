@@ -207,7 +207,7 @@ func (h *NotificationChannelHandler) Create(w http.ResponseWriter, r *http.Reque
 	channelType := domain.NotificationChannelType(req.Type)
 	if !channelType.IsValid() {
 		respondError(w, r, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "invalid channel type",
-			dtoV1.FieldError{Field: "type", Message: "must be smtp, slack, webhook, or sms"})
+			dtoV1.FieldError{Field: "type", Message: "must be smtp, slack, or webhook"})
 		return
 	}
 

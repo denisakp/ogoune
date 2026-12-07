@@ -300,8 +300,6 @@ func ValidateChannelConfig(channelType domain.NotificationChannelType, configJSO
 		return validateSlackConfig(configJSON)
 	case domain.NotificationChannelTypeWebhook:
 		return validateWebhookConfig(configJSON)
-	case domain.NotificationChannelTypeSMS:
-		return validateSMSConfig(configJSON)
 	default:
 		return fmt.Errorf("unsupported channel type: %s", channelType)
 	}
@@ -363,22 +361,6 @@ func requireHTTPURL(raw string) error {
 	return nil
 }
 
-func validateSMSConfig(configJSON json.RawMessage) error {
-	var config dto.SMSConfig
-	if err := json.Unmarshal(configJSON, &config); err != nil {
-		return fmt.Errorf("invalid SMS config format: %w", err)
-	}
-	switch {
-	case config.Provider == "":
-		return errors.New("SMS provider is required")
-	case config.FromNumber == "":
-		return errors.New("SMS from number is required")
-	case len(config.ToNumbers) == 0:
-		return errors.New("at least one SMS recipient is required")
-	}
-	return nil
-}
-
 // sendsGenericTest reports whether the type is tested through the shared
 // notifier path (a plain operator message) rather than SMTP's own test mail.
 func sendsGenericTest(t domain.NotificationChannelType) bool {
@@ -414,7 +396,6 @@ func (s *NotificationService) ValidateAndTestChannelConfig(ctx context.Context, 
 	}
 
 	if channelType != domain.NotificationChannelTypeSMTP {
-		// No way to test this type (SMS): validated above, nothing is sent.
 		return nil
 	}
 

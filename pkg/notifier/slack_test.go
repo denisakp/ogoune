@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
@@ -137,19 +136,9 @@ func TestNewFromChannel_EverySavableTypeHasANotifier(t *testing.T) {
 		domain.NotificationChannelTypeSlack:   `{"webhook_url":"https://hooks.slack.com/x"}`,
 		domain.NotificationChannelTypeWebhook: `{"url":"https://example.com/hook"}`,
 	}
-	// SMS is accepted by the API but has no notifier yet. Listed here on purpose:
-	// removing it from this map when it gets one is the point of the test.
-	knownWithoutNotifier := map[domain.NotificationChannelType]bool{domain.NotificationChannelTypeSMS: true}
-
 	for _, typ := range domain.NotificationChannelTypes() {
 		t.Run(string(typ), func(t *testing.T) {
 			cfg, ok := valid[typ]
-			if knownWithoutNotifier[typ] {
-				_, err := NewFromChannel(string(typ), []byte(`{}`))
-				require.Error(t, err)
-				assert.True(t, strings.Contains(err.Error(), "unknown notification channel type"))
-				return
-			}
 			require.True(t, ok, "add a minimal valid config for the new type %q", typ)
 			n, err := NewFromChannel(string(typ), []byte(cfg))
 			require.NoError(t, err)

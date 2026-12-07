@@ -570,7 +570,6 @@ type NotificationChannelType string
 const (
 	NotificationChannelTypeSMTP  NotificationChannelType = "smtp"
 	NotificationChannelTypeSlack NotificationChannelType = "slack"
-	NotificationChannelTypeSMS   NotificationChannelType = "sms"
 	// NotificationChannelTypeWebhook is a generic HTTP POST channel. Present in
 	// the UI and handled by every dispatch path, but until now rejected here.
 	NotificationChannelTypeWebhook NotificationChannelType = "webhook"
@@ -582,7 +581,6 @@ func NotificationChannelTypes() []NotificationChannelType {
 	return []NotificationChannelType{
 		NotificationChannelTypeSMTP,
 		NotificationChannelTypeSlack,
-		NotificationChannelTypeSMS,
 		NotificationChannelTypeWebhook,
 	}
 }

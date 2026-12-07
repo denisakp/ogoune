@@ -18,6 +18,13 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
   shown with its reason; the webhook URL is never echoed.
 - Webhook and Slack URLs must be absolute http(s) URLs; a typo is rejected when saving.
 
+### Removed
+
+- **The `sms` notification channel type.** It could be created through the API but had no
+  sender behind it, so an SMS channel never notified anyone. API clients that sent `type: "sms"`
+  now get a validation error. An existing `sms` channel row is left in place and keeps failing to
+  send, as it always did; delete it.
+
 ### Changed
 
 - Alerts to every channel type are built through one shared factory, so a channel type that can

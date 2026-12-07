@@ -396,7 +396,7 @@ func TestChannelHandler_DisabledStateOnTheWire(t *testing.T) {
 }
 
 // Regression: the UI offers a webhook channel, but create used to answer 422
-// "must be smtp, slack, or sms" because the type was not in the accepted list.
+// "must be smtp, slack, or sms" (sms has since been removed) because the type was not in the accepted list.
 func TestChannelHandler_Create_AcceptsEveryUIChannelType(t *testing.T) {
 	for _, typ := range []string{"smtp", "slack", "webhook"} {
 		t.Run(typ, func(t *testing.T) {

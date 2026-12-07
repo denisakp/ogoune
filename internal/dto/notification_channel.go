@@ -33,15 +33,6 @@ type WebhookConfig struct {
 	Secret string `json:"secret,omitempty"`
 }
 
-// SMSConfig represents SMS-specific configuration
-type SMSConfig struct {
-	Provider   string   `json:"provider"`
-	AccountSID string   `json:"account_sid,omitempty"`
-	AuthToken  string   `json:"auth_token,omitempty"`
-	FromNumber string   `json:"from_number"`
-	ToNumbers  []string `json:"to_numbers"`
-}
-
 // CreateNotificationChannelPayload contains fields for creating a notification channel
 type CreateNotificationChannelPayload struct {
 	Name             string                         `json:"name" binding:"required"`

@@ -17,7 +17,7 @@ import { z } from 'zod'
 /**
  * Config keys the backend masks in GET responses and preserves on update when
  * omitted or blank. Only `password` (SMTP) appears in the current form union;
- * the rest are listed so the strip/optional logic stays correct if SMS or other
+ * the rest are listed so the strip/optional logic stays correct if other
  * secret-bearing channels are added.
  */
 export const SECRET_CONFIG_KEYS = [
