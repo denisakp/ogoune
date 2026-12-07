@@ -1,14 +1,7 @@
 <script setup lang="ts">
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-// @ts-nocheck — spec 059 polish debt: NuxtUI v4 template-emit types
-interface Header {
-  name: string
-  value: string
-}
 interface WebhookConfig {
   url: string
-  method: 'POST' | 'PUT'
-  headers: Header[]
+  secret?: string
 }
 
 interface Props {
@@ -21,24 +14,6 @@ const emit = defineEmits<{ (e: 'update:modelValue', v: WebhookConfig): void }>()
 function update<K extends keyof WebhookConfig>(key: K, value: WebhookConfig[K]) {
   emit('update:modelValue', { ...props.modelValue, [key]: value })
 }
-
-function addHeader() {
-  update('headers', [...props.modelValue.headers, { name: '', value: '' }])
-}
-
-function removeHeader(i: number) {
-  update(
-    'headers',
-    props.modelValue.headers.filter((_, idx) => idx !== i),
-  )
-}
-
-function updateHeader(i: number, k: keyof Header, v: string) {
-  update(
-    'headers',
-    props.modelValue.headers.map((h, idx) => (idx === i ? { ...h, [k]: v } : h)),
-  )
-}
 </script>
 
 <template>
@@ -48,49 +23,23 @@ function updateHeader(i: number, k: keyof Header, v: string) {
         class="w-full"
         :model-value="modelValue.url"
         placeholder="https://events.example.com/hook"
-        @update:model-value="(v) => update('url', String(v))"
+        @update:model-value="(v: unknown) => update('url', String(v))"
       />
     </UFormField>
-    <UFormField label="Method" name="config.method" :error="fieldErrors['config.method']">
-      <USelect
+    <UFormField
+      label="Signing secret (optional)"
+      name="config.secret"
+      :error="fieldErrors['config.secret']"
+      help="When set, every request carries an X-Ogoune-Signature header: sha256= followed by the HMAC-SHA256 of the body."
+    >
+      <UInput
         class="w-full"
-        :model-value="modelValue.method"
-        :items="['POST', 'PUT']"
-        @update:model-value="(v) => update('method', v as 'POST' | 'PUT')"
+        type="password"
+        autocomplete="new-password"
+        :model-value="modelValue.secret ?? ''"
+        @update:model-value="(v: unknown) => update('secret', String(v))"
       />
     </UFormField>
-
-    <div>
-      <div class="flex items-center justify-between mb-2">
-        <label class="text-sm font-medium text-default">Headers</label>
-        <UButton size="xs" variant="ghost" icon="i-lucide-plus" @click="addHeader">Add</UButton>
-      </div>
-      <div v-if="modelValue.headers.length === 0" class="text-xs text-muted">
-        No custom headers.
-      </div>
-      <ul v-else class="space-y-2">
-        <li v-for="(h, i) in modelValue.headers" :key="i" class="flex items-center gap-2">
-          <UInput
-            class="flex-1"
-            placeholder="Name"
-            :model-value="h.name"
-            @update:model-value="(v) => updateHeader(i, 'name', String(v))"
-          />
-          <UInput
-            class="flex-1"
-            placeholder="Value"
-            :model-value="h.value"
-            @update:model-value="(v) => updateHeader(i, 'value', String(v))"
-          />
-          <UButton
-            size="xs"
-            color="error"
-            variant="ghost"
-            icon="i-lucide-trash-2"
-            @click="removeHeader(i)"
-          />
-        </li>
-      </ul>
-    </div>
+    <p class="text-xs text-muted">Ogoune sends a POST with a JSON body.</p>
   </div>
 </template>

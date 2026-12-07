@@ -110,7 +110,7 @@ describe('ChannelModal', () => {
           id: 'c1',
           type: 'webhook',
           name: 'pd',
-          config: { url: 'https://example.com', method: 'POST', headers: [] },
+          config: { url: 'https://example.com' },
         },
       },
     })
@@ -127,7 +127,7 @@ describe('ChannelModal', () => {
       id: 'c1',
       type: 'webhook' as const,
       name: 'pd',
-      config: { url: 'https://example.com', method: 'POST' as const, headers: [] },
+      config: { url: 'https://example.com' },
     }
     const off = mount(ChannelModal, {
       props: { open: true, initial: { ...initial, disabled_at: '2026-10-02T08:00:00Z' } },
