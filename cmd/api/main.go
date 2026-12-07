@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"time"
 
 	"github.com/denisakp/ogoune/internal/platform/bootstrap"
@@ -18,6 +19,10 @@ import (
 // @in header
 // @name Authorization
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "rekey" {
+		os.Exit(runRekey(os.Args[2:]))
+	}
+
 	app := &bootstrap.App{}
 
 	bootstrap.InitConfig(app)

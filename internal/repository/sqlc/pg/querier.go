@@ -27,6 +27,7 @@ type Querier interface {
 	// Spec 095: an erasure removes the address from report history; period,
 	// status and figures are kept. The caller passes the address normalised.
 	AnonymizeReportHistoryRecipient(ctx context.Context, email string) (int64, error)
+	AnyErasureRecord(ctx context.Context) ([]string, error)
 	AvgResponseTimeByResourceInWindow(ctx context.Context, arg AvgResponseTimeByResourceInWindowParams) (float64, error)
 	// One round-trip bulk avg grouped by resource. Used by the list path to
 	// enrich each resource with its avg response time over a sliding window (30d).
@@ -192,12 +193,18 @@ type Querier interface {
 	ListActiveAnnouncements(ctx context.Context, active bool) ([]Announcement, error)
 	ListActiveResources(ctx context.Context, arg ListActiveResourcesParams) ([]Resource, error)
 	ListActiveSessionsByUser(ctx context.Context, userID string) ([]Session, error)
+	// Spec 097: raw (still encrypted) values for the `ogoune rekey` command.
+	// These queries deliberately bypass the decrypting repository wrappers.
+	// Updates are compare-and-swap: they only apply when the column still holds
+	// the value that was read, so a concurrent user edit is never overwritten.
+	ListChannelConfigsForRekey(ctx context.Context, arg ListChannelConfigsForRekeyParams) ([]ListChannelConfigsForRekeyRow, error)
 	ListChannelIDsByResourceID(ctx context.Context, resourceID string) ([]string, error)
 	ListChannelsByResourceIDs(ctx context.Context, dollar_1 []string) ([]ListChannelsByResourceIDsRow, error)
 	ListComponents(ctx context.Context, arg ListComponentsParams) ([]Component, error)
 	// 1-to-1 preloads ------------------------------------------------------------
 	ListComponentsByIDs(ctx context.Context, dollar_1 []string) ([]Component, error)
 	ListCredentialsByResourceIDs(ctx context.Context, dollar_1 []string) ([]ResourceCredential, error)
+	ListCredentialsForRekey(ctx context.Context, arg ListCredentialsForRekeyParams) ([]ListCredentialsForRekeyRow, error)
 	ListDashboards(ctx context.Context, arg ListDashboardsParams) ([]ListDashboardsRow, error)
 	ListErasureRecordsByFingerprint(ctx context.Context, subjectFingerprint string) ([]ErasureRecord, error)
 	ListEscalationPolicies(ctx context.Context) ([]EscalationPolicy, error)
@@ -263,6 +270,9 @@ type Querier interface {
 	// One round-trip bulk aggregation grouped by resource. Used by the list path
 	// to enrich each resource with its uptime ratio over a sliding window (30d).
 	SumUptimeAggByResourcesSince(ctx context.Context, arg SumUptimeAggByResourcesSinceParams) ([]SumUptimeAggByResourcesSinceRow, error)
+	SwapChannelConfigForRekey(ctx context.Context, arg SwapChannelConfigForRekeyParams) (int64, error)
+	SwapCredentialOptionsForRekey(ctx context.Context, arg SwapCredentialOptionsForRekeyParams) (int64, error)
+	SwapCredentialPasswordForRekey(ctx context.Context, arg SwapCredentialPasswordForRekeyParams) (int64, error)
 	// Compare-and-swap: only writes when the stored set is still the one the
 	// caller read, so a backup code cannot be consumed twice concurrently.
 	SwapUserTwoFactorBackupCodes(ctx context.Context, arg SwapUserTwoFactorBackupCodesParams) (int64, error)

@@ -338,3 +338,16 @@ func (w sqliteErasureWriter) createRecord(ctx context.Context, rec domain.Erasur
 		ManualReview:       int64(rec.ManualReview),
 	})
 }
+
+// AnyRecords reports whether at least one erasure record exists.
+func (r *ErasureRepositorySQLC) AnyRecords(ctx context.Context) (bool, error) {
+	switch {
+	case r.pgQ != nil:
+		ids, err := r.pgQ.AnyErasureRecord(ctx)
+		return len(ids) > 0, err
+	case r.sqliteQ != nil:
+		ids, err := r.sqliteQ.AnyErasureRecord(ctx)
+		return len(ids) > 0, err
+	}
+	return false, r.unconfigured()
+}

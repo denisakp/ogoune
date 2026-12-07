@@ -84,6 +84,7 @@ export default withMermaid(defineConfig({
             { text: 'Community (SQLite)', link: '/self-host/community' },
             { text: 'Production (Postgres + Redis)', link: '/self-host/production' },
             { text: 'Configuration', link: '/self-host/configuration' },
+            { text: 'Encryption keys & Vault', link: '/self-host/encryption-keys' },
             { text: 'Host agent', link: '/self-host/agent' },
             { text: 'Observability (Prometheus)', link: '/self-host/observability' },
             { text: 'Upgrading', link: '/self-host/upgrading' },

@@ -97,7 +97,7 @@ Handlers never run checks or query DB directly. Scheduling goes through the Sche
 - **Check strategies**: `internal/monitoring/strategy/` — HTTP, TCP, DNS, ICMP, Keyword, Protocol
 - **Incident logic**: `internal/monitoring/incident_service.go` — confirmation window, flap detection, alert grouping
 - **Notifications**: `pkg/notifier/` — SMTP, Slack (incoming webhook), generic webhook, PagerDuty (Events API v2, ignores everything but incident open/resolve/reminder; has its own `SendTest`). `notifier.NewFromChannel` is the single type→notifier mapping used by every dispatch path (there is no SMS channel). Discord / Google Chat / Teams have no dedicated notifier
-- **Encryption**: `pkg/crypto/` — AES-256-GCM for notification channel credentials
+- **Encryption**: `pkg/crypto/` — AES-256-GCM for notification channel credentials and monitor credentials. Values are written as `ogv1:<keyid>:base64(nonce‖sealed)` (key id as AAD); legacy unversioned base64 is still read. A `Keyring` (current key for writes, any known key for reads) comes from `LoadKeyringFromEnv`: `APP_SECRET_KEY` by default, HashiCorp Vault KV v2 when `VAULT_ADDR` is set (stdlib HTTP, cached, bounded stale-while-error). `ogoune rekey [--dry-run|--verify]` re-encrypts existing rows explicitly (never at startup). The erasure fingerprint uses `crypto.FingerprintKey()`, independent of the data key. Plan: `specs/097-vault-key-provider/`
 - **Feature plans**: `specs/NNN-name/` — speckit-driven plan/spec/tasks for each feature. Read the relevant `plan.md` before touching a feature area
 - **Edition detection**: `internal/ee/license/` — `License.Get()` returns `community` or `enterprise` based on `ENTERPRISE_LICENSE_KEY` prefix (`pg_ent_` → enterprise). Gates exactly one user-visible behavior today: `PoweredByRequired()` — the "Powered by Ogoune" attribution on the public status page (`GET /api/config/runtime` → `PublicPageFooter.vue`) plus the `x-ogoune-license` meta tag in the static status build. Everything else is runtime metadata
 - **Migrations**: `internal/database/migrations/sqlite/` and `postgres/` — dual trees, keep in sync
@@ -223,7 +223,7 @@ Dashboard: http://localhost:9009 (project `ogoune`). Block on CRITICAL/BLOCKER i
 
 ## Gotchas
 
-- `APP_SECRET_KEY` env var is mandatory — app refuses to start without it
+- `APP_SECRET_KEY` env var is mandatory unless Vault is the key source (`VAULT_ADDR` + token + `VAULT_KV_PATH`) — app refuses to start without a usable key source
 - `.private/` is gitignored — drop personal scratch / strategy docs there. `specs/` is also gitignored per the chantier convention.
 - Two docs trees, don't confuse: `docs/` = internal engineering docs (adrs/architecture/runbooks); `nebula/` = public VitePress site (docs.ogoune.com, auto-deployed on Vercel). Public-facing changes go in `nebula/`
 - Repository errors: map `repository.ErrNotFound` to service-level errors, handlers map those to HTTP status
@@ -238,5 +238,5 @@ Dashboard: http://localhost:9009 (project `ogoune`). Block on CRITICAL/BLOCKER i
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure, shell
 commands, and other important information, read the current plan:
-`specs/096-pagerduty-channel/plan.md`
+`specs/097-vault-key-provider/plan.md`
 <!-- SPECKIT END -->

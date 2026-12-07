@@ -6,7 +6,6 @@ import (
 
 	"github.com/denisakp/ogoune/internal/config"
 	icmppkg "github.com/denisakp/ogoune/internal/icmp"
-	"github.com/denisakp/ogoune/pkg/crypto"
 	"github.com/denisakp/ogoune/pkg/logger"
 	"github.com/denisakp/ogoune/pkg/safenet"
 )
@@ -26,13 +25,11 @@ func InitConfig(app *App) {
 	slog.Info("starting Ogoune application")
 	LogStartupEdition()
 
-	// Fail fast if APP_SECRET_KEY is missing or malformed
-	crypto.SetGlobalProvider(&crypto.EnvKeyProvider{})
-	if err := crypto.ValidateKey(); err != nil {
+	// Fail fast if the key source (APP_SECRET_KEY or Vault) is missing or malformed
+	if err := InitKeySource(); err != nil {
 		slog.Error("crypto key validation failed", "error", err)
 		os.Exit(1)
 	}
-	slog.Info("encryption key validated")
 
 	// Detect ICMP capability at startup
 	icmpCapability := icmppkg.Detect()
