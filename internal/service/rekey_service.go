@@ -37,6 +37,19 @@ type RekeyReport struct {
 	Conflicts    int // changed concurrently; picked up by the next run
 	Leftover     int // verify: values not under the current key
 	Failed       []RekeyFailure
+	// PerTarget breaks the totals down by column, in processing order (spec 098).
+	PerTarget []RekeyTargetCounts
+}
+
+// RekeyTargetCounts is the outcome for one target.
+type RekeyTargetCounts struct {
+	Target    port.RekeyTarget
+	Converted int
+	AlreadyOK int
+	Empty     int
+	Conflicts int
+	Leftover  int
+	Failed    int
 }
 
 // ExitCode maps a report to the command's exit status: 0 clean, 1 when work
@@ -71,6 +84,7 @@ func (s *RekeyService) Run(ctx context.Context, mode RekeyMode) (RekeyReport, er
 	rep.CurrentKeyID = currentID
 
 	for _, target := range port.RekeyTargets() {
+		before := rep
 		after := ""
 		for {
 			page, err := s.repo.ListEncrypted(ctx, target, after, s.batchSize)
@@ -90,6 +104,15 @@ func (s *RekeyService) Run(ctx context.Context, mode RekeyMode) (RekeyReport, er
 			}
 			after = page[len(page)-1].ID
 		}
+		rep.PerTarget = append(rep.PerTarget, RekeyTargetCounts{
+			Target:    target,
+			Converted: rep.Converted - before.Converted,
+			AlreadyOK: rep.AlreadyOK - before.AlreadyOK,
+			Empty:     rep.Empty - before.Empty,
+			Conflicts: rep.Conflicts - before.Conflicts,
+			Leftover:  rep.Leftover - before.Leftover,
+			Failed:    len(rep.Failed) - len(before.Failed),
+		})
 	}
 	return rep, nil
 }
@@ -100,6 +123,12 @@ func (s *RekeyService) handle(ctx context.Context, mode RekeyMode, currentID str
 		return nil
 	}
 	raw := string(row.Value)
+	// The two-factor secret was stored in clear before spec 098. A clear base32
+	// string is also valid base64, so KeyIDOf would take it for legacy
+	// ciphertext: tell the two forms apart by the versioned prefix instead.
+	if target == port.RekeyTwoFactorSecret && !crypto.IsVersioned(raw) {
+		return s.convert(ctx, mode, target, row, raw, rep)
+	}
 	keyID, err := crypto.KeyIDOf(raw)
 	if err != nil {
 		rep.Failed = append(rep.Failed, RekeyFailure{target, row.ID, "unreadable value"})
@@ -121,6 +150,12 @@ func (s *RekeyService) handle(ctx context.Context, mode RekeyMode, currentID str
 		rep.Failed = append(rep.Failed, RekeyFailure{target, row.ID, "cannot decrypt with any known key"})
 		return nil
 	}
+	return s.convert(ctx, mode, target, row, plain, rep)
+}
+
+// convert applies the mode to a value that is not under the current key and
+// whose plaintext is known.
+func (s *RekeyService) convert(ctx context.Context, mode RekeyMode, target port.RekeyTarget, row port.RekeyValue, plain string, rep *RekeyReport) error {
 	switch mode {
 	case RekeyVerify:
 		rep.Leftover++

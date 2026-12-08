@@ -30,5 +30,17 @@ UPDATE resource_credentials
 SET options = sqlc.arg('new_value')
 WHERE id = sqlc.arg('id') AND options = sqlc.arg('old_value');
 
+-- Spec 098: the two-factor secret. Pre-098 values are clear base32.
+-- name: ListUsersTwoFactorSecretForRekey :many
+SELECT id, two_factor_secret FROM users
+WHERE id > sqlc.arg('after_id')
+ORDER BY id
+LIMIT sqlc.arg('page_size');
+
+-- name: SwapUserTwoFactorSecretForRekey :execrows
+UPDATE users
+SET two_factor_secret = sqlc.arg('new_value')
+WHERE id = sqlc.arg('id') AND two_factor_secret = sqlc.arg('old_value');
+
 -- name: AnyErasureRecord :many
 SELECT id FROM erasure_records LIMIT 1;

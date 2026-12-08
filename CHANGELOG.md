@@ -11,6 +11,14 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Two-factor (TOTP) secrets are now encrypted at rest.** New enrolments are stored under the
+  instance key (`APP_SECRET_KEY` or Vault) in the same versioned form as other secrets. Nothing
+  breaks on upgrade: secrets stored by earlier releases keep working until `ogoune rekey` converts
+  them, and `ogoune rekey --verify` proves none is left. If the key is unavailable, sign-in with an
+  authenticator code is refused and the log says why (backup codes still work). Rolling back to an
+  older release after conversion is not supported. See
+  [Encryption keys & Vault](nebula/self-host/encryption-keys.md).
+
 - **Keep the encryption key in HashiCorp Vault (opt-in).** Set `VAULT_ADDR`, a token and the KV v2
   path of a secret holding `data_key`, and Ogoune reads its key from Vault instead of
   `APP_SECRET_KEY`. The key is cached; if Vault is down the cached key keeps serving for a bounded

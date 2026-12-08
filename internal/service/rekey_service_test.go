@@ -184,3 +184,115 @@ func TestRekey_FailsWhenCurrentKeyUnavailable(t *testing.T) {
 	_, err := NewRekeyService(fake.NewRekeyFake()).Run(context.Background(), RekeyMigrate)
 	require.Error(t, err)
 }
+
+// Spec 098: the two-factor secret was clear base32 before; rekey must treat any
+// value without the versioned prefix as clear (a clear base32 string is also
+// valid base64 and must never be taken for legacy ciphertext).
+func seedTwoFactor(t *testing.T) *fake.RekeyFake {
+	t.Helper()
+	t.Setenv("APP_SECRET_KEY", rekeyOldKey)
+	crypto.SetGlobalKeyring(crypto.EnvKeyring())
+	t.Cleanup(func() { crypto.SetGlobalKeyring(crypto.EnvKeyring()) })
+	f := fake.NewRekeyFake()
+	f.Put(port.RekeyTwoFactorSecret, "u16", []byte("JBSWY3DPEHPK3PXP"))                 // 16 chars, valid base64
+	f.Put(port.RekeyTwoFactorSecret, "u32", []byte("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP")) // 32 chars, valid base64
+	f.Put(port.RekeyTwoFactorSecret, "uempty", nil)                                     // 2FA off
+	done, err := crypto.Encrypt("ALREADYPROTECTED234567")
+	require.NoError(t, err)
+	f.Put(port.RekeyTwoFactorSecret, "udone", []byte(done))
+	return f
+}
+
+func TestRekey_TwoFactorSecretConvertsClearAndVerifies(t *testing.T) {
+	f := seedTwoFactor(t)
+	svc := NewRekeyService(f)
+	ctx := context.Background()
+
+	rep, err := svc.Run(ctx, RekeyDryRun)
+	require.NoError(t, err)
+	assert.Equal(t, 2, rep.Converted)
+	assert.Empty(t, rep.Failed, "clear base32 must not be reported unreadable")
+	assert.Equal(t, 0, f.Swaps)
+
+	rep, err = svc.Run(ctx, RekeyVerify)
+	require.NoError(t, err)
+	assert.Equal(t, 2, rep.Leftover, "clear values count as not under the current key")
+	assert.Equal(t, 1, rep.ExitCode())
+
+	rep, err = svc.Run(ctx, RekeyMigrate)
+	require.NoError(t, err)
+	assert.Equal(t, 2, rep.Converted)
+	assert.Equal(t, 1, rep.AlreadyOK)
+	assert.Equal(t, 1, rep.Empty)
+	assert.Empty(t, rep.Failed)
+
+	var tf RekeyTargetCounts
+	for _, c := range rep.PerTarget {
+		if c.Target == port.RekeyTwoFactorSecret {
+			tf = c
+		}
+	}
+	assert.Equal(t, 2, tf.Converted)
+	assert.Equal(t, 1, tf.Empty)
+
+	for id, want := range map[string]string{"u16": "JBSWY3DPEHPK3PXP", "u32": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"} {
+		stored := string(f.Get(port.RekeyTwoFactorSecret, id))
+		assert.True(t, crypto.IsVersioned(stored), id)
+		got, err := crypto.Decrypt(stored)
+		require.NoError(t, err)
+		assert.Equal(t, want, got)
+	}
+
+	rep, err = svc.Run(ctx, RekeyVerify)
+	require.NoError(t, err)
+	assert.Equal(t, 0, rep.Leftover)
+	assert.Equal(t, 0, rep.ExitCode())
+
+	// A backup restored from before the conversion brings clear values back:
+	// the next run converts them again.
+	f.Put(port.RekeyTwoFactorSecret, "u16", []byte("JBSWY3DPEHPK3PXP"))
+	rep, _ = svc.Run(ctx, RekeyMigrate)
+	assert.Equal(t, 1, rep.Converted)
+}
+
+func TestRekey_TwoFactorSecretConcurrentChangeNotOverwritten(t *testing.T) {
+	f := seedTwoFactor(t)
+	edited, _ := crypto.Encrypt("REENROLLEDSECRET234567")
+	f.BeforeSwap = func(target port.RekeyTarget, id string) error {
+		if target == port.RekeyTwoFactorSecret && id == "u16" {
+			f.Put(target, id, []byte(edited))
+		}
+		return nil
+	}
+	rep, err := NewRekeyService(f).Run(context.Background(), RekeyMigrate)
+	require.NoError(t, err)
+	assert.Equal(t, 1, rep.Conflicts)
+	assert.Equal(t, 1, rep.ExitCode())
+	assert.Equal(t, edited, string(f.Get(port.RekeyTwoFactorSecret, "u16")), "the user's new secret is kept")
+}
+
+func TestRekey_TwoFactorSecretUnreadableReportedByID(t *testing.T) {
+	f := seedTwoFactor(t)
+	f.Put(port.RekeyTwoFactorSecret, "ubad", []byte("ogv1:env:!!!"))
+	before := f.Get(port.RekeyTwoFactorSecret, "ubad")
+	rep, err := NewRekeyService(f).Run(context.Background(), RekeyMigrate)
+	require.NoError(t, err)
+	require.Len(t, rep.Failed, 1)
+	assert.Equal(t, port.RekeyTwoFactorSecret, rep.Failed[0].Target)
+	assert.Equal(t, "ubad", rep.Failed[0].ID)
+	assert.Equal(t, before, f.Get(port.RekeyTwoFactorSecret, "ubad"))
+	assert.Equal(t, 2, rep.Converted, "the rest continues")
+}
+
+func TestRekey_TwoFactorSecretMovesToNewKey(t *testing.T) {
+	f := seedTwoFactor(t)
+	crypto.SetGlobalKeyring(crypto.LayeredKeyring{Primary: testRing{id: "v2"}, Old: &crypto.EnvKeyProvider{}})
+	rep, err := NewRekeyService(f).Run(context.Background(), RekeyMigrate)
+	require.NoError(t, err)
+	assert.Equal(t, 3, rep.Converted, "two clear + one under the old key")
+	for _, id := range []string{"u16", "u32", "udone"} {
+		kid, err := crypto.KeyIDOf(string(f.Get(port.RekeyTwoFactorSecret, id)))
+		require.NoError(t, err)
+		assert.Equal(t, "v2", kid, id)
+	}
+}

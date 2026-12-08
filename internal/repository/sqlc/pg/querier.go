@@ -249,6 +249,8 @@ type Querier interface {
 	ListTagsByResourceIDs(ctx context.Context, dollar_1 []string) ([]ListTagsByResourceIDsRow, error)
 	ListUnreadForEscalation(ctx context.Context, arg ListUnreadForEscalationParams) ([]Notification, error)
 	ListUsers(ctx context.Context) ([]User, error)
+	// Spec 098: the two-factor secret. Pre-098 values are clear base32.
+	ListUsersTwoFactorSecretForRekey(ctx context.Context, arg ListUsersTwoFactorSecretForRekeyParams) ([]ListUsersTwoFactorSecretForRekeyRow, error)
 	MarkAllNotificationsReadForUser(ctx context.Context, arg MarkAllNotificationsReadForUserParams) (int64, error)
 	MarkNotificationChannelFailure(ctx context.Context, arg MarkNotificationChannelFailureParams) error
 	MarkNotificationChannelSent(ctx context.Context, arg MarkNotificationChannelSentParams) error
@@ -276,6 +278,7 @@ type Querier interface {
 	// Compare-and-swap: only writes when the stored set is still the one the
 	// caller read, so a backup code cannot be consumed twice concurrently.
 	SwapUserTwoFactorBackupCodes(ctx context.Context, arg SwapUserTwoFactorBackupCodesParams) (int64, error)
+	SwapUserTwoFactorSecretForRekey(ctx context.Context, arg SwapUserTwoFactorSecretForRekeyParams) (int64, error)
 	TouchHostCredentialLastUsed(ctx context.Context, arg TouchHostCredentialLastUsedParams) error
 	// Spec 095: an erased account's updates stay published, without an author.
 	UnlinkIncidentUpdatesAuthor(ctx context.Context, userID string) (int64, error)

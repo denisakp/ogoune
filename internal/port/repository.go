@@ -459,11 +459,14 @@ const (
 	RekeyChannelConfig     RekeyTarget = "notification_channels.config"
 	RekeyCredentialPasswd  RekeyTarget = "resource_credentials.password"
 	RekeyCredentialOptions RekeyTarget = "resource_credentials.options"
+	// RekeyTwoFactorSecret is users.two_factor_secret (spec 098). Unlike the
+	// other targets its pre-098 form is clear text, not legacy ciphertext.
+	RekeyTwoFactorSecret RekeyTarget = "users.two_factor_secret"
 )
 
 // RekeyTargets lists every encrypted column, in processing order.
 func RekeyTargets() []RekeyTarget {
-	return []RekeyTarget{RekeyChannelConfig, RekeyCredentialPasswd, RekeyCredentialOptions}
+	return []RekeyTarget{RekeyChannelConfig, RekeyCredentialPasswd, RekeyCredentialOptions, RekeyTwoFactorSecret}
 }
 
 // RekeyValue is one stored (still encrypted) value.
