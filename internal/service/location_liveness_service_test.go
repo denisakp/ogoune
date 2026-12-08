@@ -45,3 +45,21 @@ func TestLocationLiveness_OfflineOnceThenRecovery(t *testing.T) {
 	require.Len(t, feed.got, 2)
 	assert.Equal(t, domain.NotificationSeveritySuccess, feed.got[1].Severity)
 }
+
+// With external delivery on but no SMTP channel, the feed is still written and
+// nothing fails: delivery is best-effort and never blocks a scan.
+func TestLocationLiveness_ExternalDeliveryWithoutSMTPChannel(t *testing.T) {
+	ctx := context.Background()
+	rig := newLocRig(t, domain.ResourceHTTP)
+	l := rig.connect(t, "eu", "http")
+	require.NoError(t, rig.locs.TouchSeen(ctx, l.ID, time.Now(), []string{"http"}))
+
+	feed := &captureFeed{}
+	live := NewLocationLivenessService(rig.locs, fake.NewResourceFake(), feed).
+		WithExternalDelivery(fake.NewNotificationChannelFake(), true)
+	now := time.Now().Add(10 * time.Minute)
+	live.SetNow(func() time.Time { return now })
+
+	require.NoError(t, live.Detect(ctx))
+	require.Len(t, feed.got, 1)
+}

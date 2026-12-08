@@ -44,7 +44,7 @@ A probe that is offline, slow or has lost a capability is **not** counted as a f
 - If enough other locations still say "down", the round fails.
 - If the answer cannot be decided (for example 1 down, 1 not reporting, 2 required), the round is **undecided**: no failure and no success is recorded, and the confirmation check is retried.
 - The monitor shows **Checks impaired** when a location is not reporting, and **Not being checked** when none is.
-- A probe that stops reporting raises a notification in the in-app feed, once, with a recovery notice when it returns. A location outage alone never opens an incident.
+- A probe that stops reporting raises a notification in the in-app feed, once, with a recovery notice when it returns. Set `AGENT_DOWN_EXTERNAL_DELIVERY=true` (the same setting as host offline alerts) to also send these notices by email through your oldest SMTP channel. A location outage alone never opens an incident.
 
 ## Rotate, disable, delete
 
