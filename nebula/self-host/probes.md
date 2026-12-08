@@ -58,4 +58,4 @@ The incident timeline records which locations were failing, passing or not repor
 
 ## Limits
 
-Probes run the standard check strategies, so the same private-address protections apply. The `probe` mode adds the database drivers used by protocol checks to the binary (about 17 MB instead of 11 MB); protocol checks are not run by probes.
+Probes run the standard check strategies, so the same private-address protections apply. Protocol checks (databases, brokers) run from the main instance only, and the release agent is built without them (`-tags probe`), which keeps it small.

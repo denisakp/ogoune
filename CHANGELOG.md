@@ -5,6 +5,10 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The release agent binary is smaller.** It is built without the protocol strategies and their database and broker drivers, which a probe never runs. `make check-agent-deps` (part of `make ci-local`) fails if a driver creeps back into the agent.
+
 ## [1.0.0-beta.10] - 2026-12-08
 
 ### Fixed
