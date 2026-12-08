@@ -4,7 +4,7 @@ This document is public and intentionally transparent. It shows what we have bui
 we are going.
 
 > **Last updated:** September 2026 — v1.0.0-beta.4 · H3 observability track re-ordered per the Execution Directive
-> **Strategic context:** see [`BUSINESS-MODEL.md`](./BUSINESS-MODEL.md) for our open-core philosophy.
+> **Strategic context:** see [`business-model.md`](./business-model.md) for our open-core philosophy.
 
 ---
 
@@ -23,8 +23,8 @@ Ogoune follows an **Open Core** model:
 
 | Edition | Licence | Code location |
 |---|---|---|
-| Community Edition | **Apache License 2.0** (see [`LICENSE`](./LICENSE)) | All files except `internal/ee/` |
-| Enterprise Edition | **Commercial source-available** — `LicenseRef-Ogoune-EE` (see [`LICENSE.ee`](./LICENSE.ee)) | `internal/ee/` and any file carrying the SPDX identifier `LicenseRef-Ogoune-EE` |
+| Community Edition | **Apache License 2.0** (see [`LICENSE`](../LICENSE)) | All files except `internal/ee/` |
+| Enterprise Edition | **Commercial source-available** — `LicenseRef-Ogoune-EE` (see [`LICENSE.ee`](../LICENSE.ee)) | `internal/ee/` and any file carrying the SPDX identifier `LicenseRef-Ogoune-EE` |
 
 The Apache 2.0 licence on the core lets you use, modify, deploy, and fork Ogoune Community Edition under standard permissive terms — no copyleft obligation. For Enterprise features in production, contact us for a commercial licence (`hello@ogoune.com`).
 
@@ -32,7 +32,7 @@ The Apache 2.0 licence on the core lets you use, modify, deploy, and fork Ogoune
 
 ### Contributing
 
-All contributors must sign our **CLA (Contributor Licence Agreement)** before their pull request can be merged. The current version is v1.1 (see [`cla.md`](./cla.md)). The CLA authorises us to licence contributions under any OSI-approved open source licence (currently Apache 2.0 on the core) and under any proprietary or commercial licence (currently `LicenseRef-Ogoune-EE` on `internal/ee/`). The CLA bot handles signature automatically on your first PR.
+All contributors must sign our **CLA (Contributor Licence Agreement)** before their pull request can be merged. The current version is v1.1 (see [`cla.md`](../cla.md)). The CLA authorises us to licence contributions under any OSI-approved open source licence (currently Apache 2.0 on the core) and under any proprietary or commercial licence (currently `LicenseRef-Ogoune-EE` on `internal/ee/`). The CLA bot handles signature automatically on your first PR.
 
 ---
 
@@ -257,9 +257,10 @@ the managed service itself live here. Everything else is in CE.
 
 ### Alerting (Enterprise)
 
-- [ ] **PagerDuty / OpsGenie** — integration channels on the existing webhook pattern. Enterprise
-  integration, **built on the first real customer request** — no internal owner, no date. Escalation
-  policies (Community) already cover the on-call ladder without either.
+- [x] **PagerDuty channel — Community** — Events API v2: opens an alert when an incident is confirmed,
+  resolves the same alert on recovery (the incident ID is the de-duplication key). Delivered in Community,
+  not Enterprise. OpsGenie is dropped: Atlassian ends it on 2027-04-05. Still future, separate items:
+  acknowledgement sync from PagerDuty back to Ogoune, and on-call schedules.
 - [ ] **Escalation policies — advanced** — on-call rotation schedules, override windows, complex routing
   rules with conditions. Builds on CE basic escalation. **Multi-user dependency.**
 
@@ -354,11 +355,11 @@ Three features were explicitly cut to avoid scope creep: RUM, Synthetic transact
 - **[GitHub Discussions](https://github.com/denisakp/ogoune/discussions)** — propose features, explain why they matter
 - **[GitHub Issues](https://github.com/denisakp/ogoune/issues)** — bugs and well-defined requests
 - **Upvote** existing issues to signal demand
-- **Open a PR** — see [CONTRIBUTING.md](./CONTRIBUTING.md)
+- **Open a PR** — see [CONTRIBUTING.md](../CONTRIBUTING.md)
 - **Talk to us** — `hello@ogoune.com` for commercial / EE conversations
 
 We read everything. We always explain when we decline something.
 
 ---
 
-*Built by [@denisakp](https://github.com/denisakp). See [BUSINESS-MODEL.md](./BUSINESS-MODEL.md) for our open-core philosophy.*
+*Built by [@denisakp](https://github.com/denisakp). See [business-model.md](./business-model.md) for our open-core philosophy.*

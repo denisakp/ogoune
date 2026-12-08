@@ -110,7 +110,7 @@ describe('ChannelModal', () => {
           id: 'c1',
           type: 'webhook',
           name: 'pd',
-          config: { url: 'https://example.com', method: 'POST', headers: [] },
+          config: { url: 'https://example.com' },
         },
       },
     })
@@ -127,7 +127,7 @@ describe('ChannelModal', () => {
       id: 'c1',
       type: 'webhook' as const,
       name: 'pd',
-      config: { url: 'https://example.com', method: 'POST' as const, headers: [] },
+      config: { url: 'https://example.com' },
     }
     const off = mount(ChannelModal, {
       props: { open: true, initial: { ...initial, disabled_at: '2026-10-02T08:00:00Z' } },
@@ -139,5 +139,36 @@ describe('ChannelModal', () => {
     const on = mount(ChannelModal, { props: { open: true, initial } })
     await flushPromises()
     expect(document.body.innerHTML + on.html()).not.toContain('This channel is disabled')
+  })
+
+  it('offers a PagerDuty tab with US / critical defaults', async () => {
+    const w = mount(ChannelModal, { props: { open: true } })
+    const vm = w.vm as unknown as Vm
+    await flushPromises()
+    expect(document.body.innerHTML + w.html()).toContain('PagerDuty')
+    vm.type = 'pagerduty'
+    await flushPromises()
+    expect(vm.config).toEqual({ routing_key: '', region: 'us', severity: 'critical' })
+  })
+
+  it('PagerDuty edit leaves the key blank and still saves', async () => {
+    const w = mount(ChannelModal, {
+      props: {
+        open: true,
+        initial: {
+          id: 'c9',
+          type: 'pagerduty' as const,
+          name: 'pager',
+          config: { region: 'eu', severity: 'error' } as never,
+        },
+      },
+    })
+    const vm = w.vm as unknown as Vm
+    await vm.onSubmit()
+    await flushPromises()
+    expect(vm.fieldError['config.routing_key']).toBeUndefined()
+    const emitted = w.emitted('submit')?.[0]?.[0] as { type: string; config: { region: string } }
+    expect(emitted.type).toBe('pagerduty')
+    expect(emitted.config.region).toBe('eu')
   })
 })

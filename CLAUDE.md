@@ -96,8 +96,9 @@ Handlers never run checks or query DB directly. Scheduling goes through the Sche
 - **Workers**: `internal/worker/` — `handler_monitoring.go` (check execution + incident triggering), `handler_expiry.go`, `handler_notification.go`, `handler_report.go` (spec 076: monthly report catch-up scan — daily tick generates the previous completed month if absent, idempotent per `period`; delivery via the oldest `smtp` notification channel with the report's recipient; failed send → `report_history.status=failed`, never aborts the job)
 - **Check strategies**: `internal/monitoring/strategy/` — HTTP, TCP, DNS, ICMP, Keyword, Protocol
 - **Incident logic**: `internal/monitoring/incident_service.go` — confirmation window, flap detection, alert grouping
-- **Notifications**: `pkg/notifier/` — SMTP, Slack, Discord, Google Chat, Teams, webhooks
-- **Encryption**: `pkg/crypto/` — AES-256-GCM for notification channel credentials
+- **Notifications**: `pkg/notifier/` — SMTP, Slack (incoming webhook), generic webhook, PagerDuty (Events API v2, ignores everything but incident open/resolve/reminder; has its own `SendTest`). `notifier.NewFromChannel` is the single type→notifier mapping used by every dispatch path (there is no SMS channel). Discord / Google Chat / Teams have no dedicated notifier
+- **Encryption**: `pkg/crypto/` — AES-256-GCM for notification channel credentials and monitor credentials. Values are written as `ogv1:<keyid>:base64(nonce‖sealed)` (key id as AAD); legacy unversioned base64 is still read. A `Keyring` (current key for writes, any known key for reads) comes from `LoadKeyringFromEnv`: `APP_SECRET_KEY` by default, HashiCorp Vault KV v2 when `VAULT_ADDR` is set (stdlib HTTP, cached, bounded stale-while-error). `ogoune rekey [--dry-run|--verify]` re-encrypts existing rows explicitly (never at startup); its fourth target is `users.two_factor_secret` (spec 098: encrypted on every repository write, read opaque and opened by `openTwoFactorSecret`, which fails closed; clear secrets are recognised by the missing `ogv1:` prefix). The erasure fingerprint uses `crypto.FingerprintKey()`, independent of the data key. Plan: `specs/097-vault-key-provider/`
+- **Multi-location checks** (spec 099): `internal/monitoring/round_runner.go` replaces the single `ExecuteCheck` call in `ProcessTask`; a monitor with no remote location takes the unchanged path and writes nothing. `quorum.go` `Decide` is the pure N-of-M rule (silent is neither failure nor success; undecided rounds change nothing). Probes are `ogoune-agent probe` (`lc_live_` credential, pull model: `GET /api/v1/probe/work` long-poll over the `location_check_requests` table, `POST /api/v1/probe/results`). Plan: `specs/099-multi-location-checks/`
 - **Feature plans**: `specs/NNN-name/` — speckit-driven plan/spec/tasks for each feature. Read the relevant `plan.md` before touching a feature area
 - **Edition detection**: `internal/ee/license/` — `License.Get()` returns `community` or `enterprise` based on `ENTERPRISE_LICENSE_KEY` prefix (`pg_ent_` → enterprise). Gates exactly one user-visible behavior today: `PoweredByRequired()` — the "Powered by Ogoune" attribution on the public status page (`GET /api/config/runtime` → `PublicPageFooter.vue`) plus the `x-ogoune-license` meta tag in the static status build. Everything else is runtime metadata
 - **Migrations**: `internal/database/migrations/sqlite/` and `postgres/` — dual trees, keep in sync
@@ -161,9 +162,9 @@ constitution's Delivery Workflow (`.specify/memory/constitution.md`).
 
 1. Implement `port.Notifier` in `pkg/notifier/yournotifier.go`
 2. Add compile-time check in `pkg/notifier/verify.go`: `var _ Notifier = (*YourNotifier)(nil)`
-3. Add constant to `internal/domain/models.go`
-4. Add dispatch case in `internal/monitoring/incident_service.go`
-5. Add config validation in `internal/service/notification_service.go`
+3. Add the constant to `internal/domain/models.go` and to `NotificationChannelTypes()` (that list drives `IsValid`)
+4. Add the type case in `notifier.NewFromChannel` (`pkg/notifier/factory.go`) — the only mapping; the guard test in `pkg/notifier/slack_test.go` fails if a type in `domain.NotificationChannelTypes()` has no notifier
+5. Add config validation in `ValidateChannelConfig` (`internal/service/notification_service.go`)
 
 ### Adding a new repository
 
@@ -223,7 +224,7 @@ Dashboard: http://localhost:9009 (project `ogoune`). Block on CRITICAL/BLOCKER i
 
 ## Gotchas
 
-- `APP_SECRET_KEY` env var is mandatory — app refuses to start without it
+- `APP_SECRET_KEY` env var is mandatory unless Vault is the key source (`VAULT_ADDR` + token + `VAULT_KV_PATH`) — app refuses to start without a usable key source
 - `.private/` is gitignored — drop personal scratch / strategy docs there. `specs/` is also gitignored per the chantier convention.
 - Two docs trees, don't confuse: `docs/` = internal engineering docs (adrs/architecture/runbooks); `nebula/` = public VitePress site (docs.ogoune.com, auto-deployed on Vercel). Public-facing changes go in `nebula/`
 - Repository errors: map `repository.ErrNotFound` to service-level errors, handlers map those to HTTP status
@@ -238,5 +239,5 @@ Dashboard: http://localhost:9009 (project `ogoune`). Block on CRITICAL/BLOCKER i
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure, shell
 commands, and other important information, read the current plan:
-`specs/095-gdpr-erasure/plan.md`
+`specs/099-multi-location-checks/plan.md`
 <!-- SPECKIT END -->

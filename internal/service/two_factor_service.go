@@ -15,7 +15,6 @@ import (
 	"github.com/denisakp/ogoune/internal/domain"
 	"github.com/denisakp/ogoune/internal/port"
 	"github.com/denisakp/ogoune/internal/repository"
-	"github.com/pquerna/otp/totp"
 )
 
 // Spec 059 FR-010..FR-012a · contracts/twofactor-api.md.
@@ -116,7 +115,7 @@ func (s *TwoFactorService) Verify(ctx context.Context, userID, code string) ([]s
 	if user.TwoFactorSecret == "" {
 		return nil, ErrTwoFactorNotEnabled
 	}
-	if !totp.Validate(strings.TrimSpace(code), user.TwoFactorSecret) {
+	if !validateTwoFactorCode(user.ID, code, user.TwoFactorSecret) {
 		return nil, ErrTwoFactorBadCode
 	}
 	if err := s.userRepo.UpdateTwoFactorSecret(ctx, user.ID, user.TwoFactorSecret, true); err != nil {
@@ -136,7 +135,7 @@ func (s *TwoFactorService) Disable(ctx context.Context, userID, code string) err
 	if !user.TwoFactorEnabled || user.TwoFactorSecret == "" {
 		return ErrTwoFactorNotEnabled
 	}
-	if !totp.Validate(strings.TrimSpace(code), user.TwoFactorSecret) {
+	if !validateTwoFactorCode(user.ID, code, user.TwoFactorSecret) {
 		return ErrTwoFactorBadCode
 	}
 	return disableTwoFactor(ctx, s.userRepo, user.ID)

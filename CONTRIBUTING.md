@@ -20,6 +20,7 @@ This document tells you everything you need to know to go from "I want to help" 
 - [For technical writers](#for-technical-writers)
 - [Issue labels explained](#issue-labels-explained)
 - [Code of conduct](#code-of-conduct)
+- [AI-assisted development](#ai-assisted-development)
 - [Outbound licensing of your contributions](#outbound-licensing-of-your-contributions)
 
 ---
@@ -342,7 +343,7 @@ You don't need to write code. Detailed feedback about real-world usage is worth 
 
 ### What needs documenting
 
-- `QUICKSTART.md` — the detailed setup guide (currently sparse)
+- `docs/quickstart.md` — the detailed setup guide (currently sparse)
 - `docs/architecture/ARCHITECTURE.md` — how the backend is designed
 - Inline code comments — especially in `handler_monitoring.go` and `incident_service.go`
 - API reference — the endpoints, request/response shapes
@@ -458,6 +459,31 @@ All endpoints under `/api/v1/` form the stable public API surface. Changes to th
 - `GET /api/v1/openapi.json` always serves the spec (no auth required).
 - The Swagger UI at `GET /api/v1/docs/*` is gated by `ENABLE_SWAGGER=true` (default: false in production).
 - Always commit the generated `api/openapi/v1.{yaml,json}` after running `make openapi`. Run `make lint-openapi` (Spectral) before pushing.
+
+---
+
+## AI-assisted development
+
+Ogoune is built with AI assistance, and we say so openly.
+
+**How the project is developed**
+
+- Most of the code is written by [Claude Code](https://claude.com/claude-code) following the [spec-kit](https://github.com/github/spec-kit) cycle: specify → clarify → plan → tasks → analyze → implement. Specs live under `specs/` (local only); architecture decisions are recorded in [`docs/adrs/`](./docs/adrs/).
+- The maintainer defines the scope, makes the architecture decisions, reviews and merges every change, and is accountable for every release. AI is a tool; it is not an author with its own authority.
+- Agent configuration is part of the repo on purpose (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.specify/`), so the workflow is inspectable.
+
+**Quality gates (the same for AI-written and human-written code)**
+
+`make ci-local` runs the sqlc and migration drift checks, linting, type-checking, the backend tests with the race detector, the frontend tests, and the license audit. Repository code is covered by dual-dialect contract tests (SQLite + Postgres), and the SonarQube quality gate must pass before merge.
+
+**If you contribute with AI tools**
+
+You are welcome to. The rules are the same as for any contribution:
+
+- **You are the author of record.** Read, understand and test what you submit. "The AI wrote it" is not an answer to a review comment.
+- **Disclose significant use** in the PR description (a short note is enough). It helps reviewers know where to look closely.
+- **You must have the right to submit it.** Do not submit output that reproduces code you cannot license under the terms in [Outbound licensing](#outbound-licensing-of-your-contributions), and the CLA applies as usual.
+- Unreviewed, bulk-generated PRs will be closed.
 
 ---
 

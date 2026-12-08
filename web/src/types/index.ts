@@ -679,7 +679,7 @@ export interface PublicStatusResourceWindows {
 /**
  * Notification Channel Types
  */
-export type NotificationChannelType = 'smtp' | 'slack' | 'sms' | 'webhook'
+export type NotificationChannelType = 'smtp' | 'slack' | 'webhook' | 'pagerduty'
 
 /**
  * SMTP Configuration for notification channel
@@ -706,20 +706,9 @@ export interface SlackConfig {
 }
 
 /**
- * SMS Configuration for notification channel
- */
-export interface SMSConfig {
-  provider: string // e.g., twilio, nexmo
-  account_sid?: string
-  auth_token?: string
-  from_number: string
-  to_numbers: string[]
-}
-
-/**
  * Generic notification configuration
  */
-export type NotificationConfig = SMTPConfig | SlackConfig | SMSConfig
+export type NotificationConfig = SMTPConfig | SlackConfig
 
 /**
  * Notification Channel

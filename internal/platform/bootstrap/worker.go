@@ -28,7 +28,7 @@ func InitWorker(app *App) {
 		app.ComponentRepo,
 		"",
 		24*time.Hour,
-	)
+	).WithPublicBaseURL(app.Cfg.AppBaseURL)
 
 	if err := app.RuntimeScheduler.Start(context.Background(), NewResourceRepositoryAdapter(app.ResourceRepo)); err != nil {
 		slog.Error("failed to start scheduler runtime", "error", err)
@@ -62,6 +62,14 @@ func InitWorker(app *App) {
 		}
 		slog.Info("host liveness scanner started", "interval", app.Cfg.AgentDownScanInterval.String(),
 			"external_delivery", app.Cfg.AgentDownExternalDelivery)
+	}
+
+	// Probe location liveness (spec 099). Cheap scan; no-op without locations.
+	if app.NotificationFeedService != nil {
+		locLiveness := service.NewLocationLivenessService(app.LocationRepo, app.ResourceRepo, app.NotificationFeedService)
+		if err := locLiveness.Start(context.Background(), 30*time.Second); err != nil {
+			slog.Error("failed to start location liveness scanner", "error", err)
+		}
 	}
 
 	// Unread-notification escalation (spec 083 US2). Edition-agnostic; guarded by config.
@@ -115,7 +123,8 @@ func initTimingWheelWorker(app *App, enrichmentService *service.EnrichmentServic
 	// service construction sites in this file: wiring one would give the
 	// timing-wheel and Asynq runtimes different alert content.
 	incidentService = incidentService.WithCorrelator(correlation.New(app.HostEventRepo, app.HostRepo)).
-		WithHosts(app.HostRepo) // spec 093: freeze the declaration at creation, same two-site rule
+		WithHosts(app.HostRepo).              // spec 093: freeze the declaration at creation, same two-site rule
+		WithPublicBaseURL(app.Cfg.AppBaseURL) // spec 096: PagerDuty links back to the incident, same two-site rule
 	if app.IncidentUpdateService != nil {
 		incidentService.SetUpdateSeeder(app.IncidentUpdateService)
 	}
@@ -125,7 +134,8 @@ func initTimingWheelWorker(app *App, enrichmentService *service.EnrichmentServic
 	app.DetectorIncidentSvc = incidentService
 
 	monitoringHandler := worker.NewMonitoringTaskHandler(app.ResourceRepo, app.MonitoringActivityRepo, app.MaintenanceRepo, app.IncidentDiagnosticsRepo, executor, incidentService, app.ComponentService, app.ConfirmationScheduler).
-		WithResourceHealth(app.ResourceHealthRepo)
+		WithResourceHealth(app.ResourceHealthRepo).
+		WithRounds(newRoundRunner(app, executor))
 
 	startTimingWheelDispatcher(tw, monitoringHandler, app.SchedulerCfg.TimingWheel.MaxWorkers)
 	startTimingWheelExpiryCheck(app, enrichmentService)
@@ -328,7 +338,8 @@ func initAsynqProcessor(app *App, enrichmentService *service.EnrichmentService) 
 	// service construction sites in this file: wiring one would give the
 	// timing-wheel and Asynq runtimes different alert content.
 	incidentService = incidentService.WithCorrelator(correlation.New(app.HostEventRepo, app.HostRepo)).
-		WithHosts(app.HostRepo) // spec 093: freeze the declaration at creation, same two-site rule
+		WithHosts(app.HostRepo).              // spec 093: freeze the declaration at creation, same two-site rule
+		WithPublicBaseURL(app.Cfg.AppBaseURL) // spec 096: PagerDuty links back to the incident, same two-site rule
 	if app.IncidentUpdateService != nil {
 		incidentService.SetUpdateSeeder(app.IncidentUpdateService)
 	}
@@ -338,7 +349,8 @@ func initAsynqProcessor(app *App, enrichmentService *service.EnrichmentService) 
 	app.DetectorIncidentSvc = incidentService
 
 	monitoringHandler := worker.NewMonitoringTaskHandler(app.ResourceRepo, app.MonitoringActivityRepo, app.MaintenanceRepo, app.IncidentDiagnosticsRepo, executor, incidentService, app.ComponentService, app.ConfirmationScheduler).
-		WithResourceHealth(app.ResourceHealthRepo)
+		WithResourceHealth(app.ResourceHealthRepo).
+		WithRounds(newRoundRunner(app, executor))
 	maintenanceTaskHandler := maintenance.NewTaskHandler(app.MaintenanceRepo, &maintenance.AsynqClientAdapter{Client: app.AsynqClient})
 
 	expiryNotificationLogRepo := app.ExpiryNotificationLogRepo
@@ -394,4 +406,20 @@ func initAsynqProcessor(app *App, enrichmentService *service.EnrichmentService) 
 	slog.Info("waiting for worker to start", "delay", "10s")
 	time.Sleep(10 * time.Second)
 	slog.Info("background worker started")
+}
+
+// newRoundRunner builds the multi-location round runner (spec 099). Wired at
+// BOTH monitoring construction sites: a monitor with no remote location takes
+// the unchanged single-check path in either runtime.
+func newRoundRunner(app *App, executor monitoring.Executor) *monitoring.RoundRunner {
+	rr := monitoring.NewRoundRunner(executor, app.LocationRepo)
+	if app.LocationService != nil {
+		app.LocationService.OnAssignmentChange = rr.Invalidate
+	}
+	if app.NotificationFeedService != nil {
+		live := service.NewLocationLivenessService(app.LocationRepo, app.ResourceRepo, app.NotificationFeedService)
+		rr.OnUnsupported = live.OnUnsupported
+	}
+	app.RoundRunner = rr
+	return rr
 }

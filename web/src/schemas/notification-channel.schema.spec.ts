@@ -65,24 +65,31 @@ describe('notificationChannelSchema', () => {
     expect(r.success).toBe(false)
   })
 
-  it('accepts a valid webhook channel with custom headers', () => {
+  it('accepts a valid webhook channel, with or without a signing secret', () => {
+    for (const config of [
+      { url: 'https://ops.example.com/hook' },
+      { url: 'https://ops.example.com/hook', secret: 's3cret' },
+    ]) {
+      const r = notificationChannelSchema.safeParse({ type: 'webhook', name: 'Ops', config })
+      expect(r.success).toBe(true)
+    }
+  })
+
+  it('drops the method and headers a webhook never used', () => {
     const r = notificationChannelSchema.safeParse({
       type: 'webhook',
-      name: 'PagerDuty',
-      config: {
-        url: 'https://events.pagerduty.com/v2/enqueue',
-        method: 'POST',
-        headers: [{ name: 'X-Routing-Key', value: 'abc' }],
-      },
+      name: 'Ops',
+      config: { url: 'https://ops.example.com/hook', method: 'PUT', headers: [{ name: 'X', value: 'y' }] },
     })
     expect(r.success).toBe(true)
+    if (r.success) expect(r.data.config).toEqual({ url: 'https://ops.example.com/hook' })
   })
 
   it('rejects webhook with invalid URL', () => {
     const r = notificationChannelSchema.safeParse({
       type: 'webhook',
       name: 'bad',
-      config: { url: 'not-a-url', method: 'POST', headers: [] },
+      config: { url: 'not-a-url' },
     })
     expect(r.success).toBe(false)
   })
@@ -124,9 +131,33 @@ describe('notificationChannelSchema', () => {
     expect(s.port).toBe(587)
     const sl = emptyConfigForType('slack') as { channel: string }
     expect(sl.channel).toBe('')
-    const w = emptyConfigForType('webhook') as { method: string; headers: unknown[] }
-    expect(w.method).toBe('POST')
-    expect(w.headers).toEqual([])
+    expect(emptyConfigForType('webhook')).toEqual({ url: '', secret: '' })
+  })
+
+  it.each([
+    ['slack', { webhook_url: 'https://hooks.slack.com/services/T/B/X', channel: 'oncall' }],
+    ['webhook', { url: 'https://ops.example.com/hook' }],
+  ] as const)('%s: the URL is required on create, optional on edit', (type, full) => {
+    const blank = Object.fromEntries(Object.entries(full).map(([k, v]) => [k, k === 'channel' ? v : '']))
+    const create = channelSchemaFor('create').safeParse({ type, name: 'c', config: blank })
+    expect(create.success).toBe(false)
+
+    // GET masks the URL: it comes back absent, or blank, and must not block saving.
+    const { webhook_url: _w, url: _u, ...rest } = full as Record<string, string>
+    for (const config of [blank, rest]) {
+      expect(channelSchemaFor('edit').safeParse({ type, name: 'c', config }).success).toBe(true)
+    }
+  })
+
+  it('edit mode still validates a URL that is typed', () => {
+    const slack = channelSchemaFor('edit').safeParse({
+      type: 'slack',
+      name: 'c',
+      config: { webhook_url: 'https://example.com/not-slack', channel: 'oncall' },
+    })
+    expect(slack.success).toBe(false)
+    const hook = channelSchemaFor('edit').safeParse({ type: 'webhook', name: 'c', config: { url: 'nope' } })
+    expect(hook.success).toBe(false)
   })
 })
 
@@ -148,9 +179,68 @@ describe('stripBlankSecretKeys', () => {
     expect(out.password).toBe('n3w')
   })
 
+  it('treats a blank Slack / webhook URL as a masked secret to keep', () => {
+    expect(stripBlankSecretKeys({ webhook_url: '', channel: 'oncall' })).toEqual({ channel: 'oncall' })
+    expect(stripBlankSecretKeys({ url: '', secret: '' })).toEqual({})
+    expect(stripBlankSecretKeys({ url: 'https://ops.example.com/h' })).toEqual({ url: 'https://ops.example.com/h' })
+  })
+
   it('leaves non-secret keys untouched', () => {
-    const out = stripBlankSecretKeys({ webhook_url: '', channel: 'oncall' })
-    // webhook_url is NOT a masked secret, so an empty value is preserved
-    expect(out).toEqual({ webhook_url: '', channel: 'oncall' })
+    const out = stripBlankSecretKeys({ channel: '', display_name: 'Ogoune' })
+    expect(out).toEqual({ channel: '', display_name: 'Ogoune' })
+  })
+})
+
+describe('pagerduty channel schema', () => {
+  const base = { type: 'pagerduty', name: 'pager', is_default: false, is_active: true }
+
+  it('requires a routing key on create', () => {
+    const r = channelSchemaFor('create').safeParse({
+      ...base,
+      config: { routing_key: '', region: 'us', severity: 'critical' },
+    })
+    expect(r.success).toBe(false)
+  })
+
+  it('accepts a blank routing key on edit', () => {
+    const r = channelSchemaFor('edit').safeParse({
+      ...base,
+      config: { routing_key: '', region: 'eu', severity: 'error' },
+    })
+    expect(r.success).toBe(true)
+  })
+
+  it('accepts a valid create payload', () => {
+    const r = channelSchemaFor('create').safeParse({
+      ...base,
+      config: { routing_key: 'abc123', region: 'eu', severity: 'warning' },
+    })
+    expect(r.success).toBe(true)
+  })
+
+  it('rejects a bad region or severity', () => {
+    expect(
+      channelSchemaFor('create').safeParse({
+        ...base,
+        config: { routing_key: 'k', region: 'ap', severity: 'critical' },
+      }).success,
+    ).toBe(false)
+    expect(
+      channelSchemaFor('create').safeParse({
+        ...base,
+        config: { routing_key: 'k', region: 'us', severity: 'fatal' },
+      }).success,
+    ).toBe(false)
+  })
+
+  it('has US / critical defaults and a blank key stripped on update', () => {
+    expect(emptyConfigForType('pagerduty')).toEqual({
+      routing_key: '',
+      region: 'us',
+      severity: 'critical',
+    })
+    expect(
+      stripBlankSecretKeys({ routing_key: '', region: 'eu', severity: 'critical' }),
+    ).toEqual({ region: 'eu', severity: 'critical' })
   })
 })

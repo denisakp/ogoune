@@ -28,7 +28,7 @@ Runtime components:
 - PostgreSQL or SQLite runtime
 - Asynq + Redis for hosted/compatibility lane
 - Timingwheel scheduler for SQLite community lane
-- Notifier providers: SMTP, Slack, Webhook, SMS (via channel config)
+- Notifier providers: SMTP, Slack, Webhook (via channel config)
 
 ## 3) Project Layout (Key Paths)
 

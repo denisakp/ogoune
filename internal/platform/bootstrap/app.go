@@ -3,6 +3,7 @@
 package bootstrap
 
 import (
+	"github.com/denisakp/ogoune/internal/monitoring"
 	"log/slog"
 	"net/http"
 
@@ -54,6 +55,7 @@ type App struct {
 	ReportSettingsRepo        port.ReportSettingsRepository
 	ReportHistoryRepo         port.ReportHistoryRepository
 	ErasureRepo               port.ErasureRepository
+	RekeyRepo                 port.RekeyRepository
 	AnnouncementRepo          port.AnnouncementRepository
 	// Spec 079 — Agent device monitoring
 	HostRepo           port.HostRepository
@@ -64,6 +66,7 @@ type App struct {
 	// Spec 083 — agent-down alert state + unread-notification escalation state
 	HostAlertStateRepo              port.HostAlertStateRepository
 	NotificationEscalationStateRepo port.NotificationEscalationStateRepository
+	LocationRepo                    port.LocationRepository
 
 	// Metrics phase
 	MetricsRecorder       domain.MetricsRecorder
@@ -102,6 +105,8 @@ type App struct {
 	// Spec 079 — Agent device monitoring
 	HostService           *service.HostService
 	HostCredentialService *service.HostCredentialService
+	LocationService       *service.LocationService
+	RoundRunner           *monitoring.RoundRunner
 	HostMetricsService    *service.HostMetricsService
 
 	// Spec 060 — Public status page

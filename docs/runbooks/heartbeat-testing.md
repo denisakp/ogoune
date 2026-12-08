@@ -104,5 +104,5 @@ A per-slug rate limit of **100 requests/min** applies. The simulator script abov
 ## Related
 
 - [Heartbeat monitoring — README](../../README.md#heartbeat--push-monitoring)
-- [QUICKSTART.md](../../QUICKSTART.md)
+- [quickstart.md](../quickstart.md)
 

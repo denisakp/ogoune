@@ -81,7 +81,7 @@ func (h *NotificationFeedHandler) List(w http.ResponseWriter, r *http.Request) {
 	var category *string
 	if c := r.URL.Query().Get("category"); c != "" {
 		switch c {
-		case domain.NotificationCategoryIncident, domain.NotificationCategorySystem, domain.NotificationCategoryGeneral:
+		case domain.NotificationCategoryIncident, domain.NotificationCategorySystem, domain.NotificationCategoryGeneral, domain.NotificationCategoryLocation:
 			category = &c
 		default:
 			respondError(w, r, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "invalid category",

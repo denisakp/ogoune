@@ -95,6 +95,12 @@ const TYPE_META: Record<string, { label: string; icon: string; iconBg: string; b
     iconBg: 'bg-success/10 text-success',
     badge: 'success',
   },
+  pagerduty: {
+    label: 'PagerDuty',
+    icon: 'i-lucide-siren',
+    iconBg: 'bg-error/10 text-error',
+    badge: 'error',
+  },
   discord: {
     label: 'Discord',
     icon: 'i-lucide-message-circle',
@@ -122,7 +128,10 @@ function recipientPreview(c: NotificationChannel): string {
   if (c.type === 'slack') {
     if (typeof cfg.channel === 'string')
       return cfg.channel.startsWith('#') ? cfg.channel : `#${cfg.channel}`
-    if (typeof cfg.webhook_url === 'string') return truncateUrl(cfg.webhook_url)
+    if (typeof cfg.destination === 'string') return truncateUrl(cfg.destination)
+  }
+  if (c.type === 'pagerduty') {
+    return typeof cfg.region === 'string' ? cfg.region.toUpperCase() : ''
   }
   if (c.type === 'discord') {
     if (typeof cfg.channel === 'string')
@@ -133,7 +142,7 @@ function recipientPreview(c: NotificationChannel): string {
     if (typeof cfg.channel === 'string') return String(cfg.channel)
     if (typeof cfg.webhook_url === 'string') return truncateUrl(cfg.webhook_url)
   }
-  if (c.type === 'webhook' && typeof cfg.url === 'string') return truncateUrl(cfg.url)
+  if (c.type === 'webhook' && typeof cfg.destination === 'string') return truncateUrl(cfg.destination)
   return ''
 }
 

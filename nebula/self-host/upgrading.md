@@ -35,6 +35,11 @@ Stop the new version, restore the backup, start the previous version. The previo
 
 Only what changes for an operator. Full detail is in the [release notes](https://github.com/denisakp/ogoune/releases).
 
+### v1.0.0-beta.10
+- One migration, additive (`0038`): tables for probe locations and check rounds. Nothing to configure; monitors with no extra location write nothing new.
+- **Encrypted values are now written in a versioned form** (`ogv1:…`) that earlier releases cannot read. Back up before upgrading, upgrade every instance, and do not roll back after. Everything written earlier is still read; `ogoune rekey --verify` shows what is left to convert.
+- The agent gains a `probe` mode (about 17 MB instead of 11 MB). Host-mode agents from beta.7 keep working unchanged.
+
 ### v1.0.0-beta.9
 - One migration, additive: notification channels can be disabled, and erasures are recorded. Existing channels stay enabled; nothing to configure.
 - **Do not go back to an earlier version after erasing someone's data.** Earlier versions do not know about disabled channels and would send to them again. Before any erasure, rolling back is the usual restore.

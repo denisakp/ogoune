@@ -5,6 +5,98 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0-beta.10] - 2026-12-08
+
+### Documentation
+
+- **Status page branding guide.** The status pages guide now documents logo and favicon upload limits, primary color, every allowed `theme_overrides` key and value, custom domain DNS and SSL states, Umami analytics, display options, and the Community "Powered by Ogoune" attribution.
+
+### Fixed
+
+- **Probes could not be reached through a long poll or check private targets.** An empty probe poll was cut by the server's 15 s write timeout, so probes looked silent; the poll now outlives it. A probe can also check private targets with `OGOUNE_ALLOW_PRIVATE_TARGETS=true`.
+
+### Added
+
+- **Check a monitor from several locations.** Register probes (the `ogoune-agent probe` mode, outbound
+  HTTPS only), pick per monitor which locations check it and how many must fail ("N of M"), and an
+  incident opens only when enough locations agree. Silent or offline probes are never counted as
+  failures and never hide one; you see "checks impaired" and get a feed notification. One incident
+  and one alert per monitor, with the failing locations recorded in the timeline. Monitors you do not
+  change behave exactly as before. See [Probes](nebula/self-host/probes.md).
+
+- **Two-factor (TOTP) secrets are now encrypted at rest.** New enrolments are stored under the
+  instance key (`APP_SECRET_KEY` or Vault) in the same versioned form as other secrets. Nothing
+  breaks on upgrade: secrets stored by earlier releases keep working until `ogoune rekey` converts
+  them, and `ogoune rekey --verify` proves none is left. If the key is unavailable, sign-in with an
+  authenticator code is refused and the log says why (backup codes still work). Rolling back to an
+  older release after conversion is not supported. See
+  [Encryption keys & Vault](nebula/self-host/encryption-keys.md).
+
+- **Keep the encryption key in HashiCorp Vault (opt-in).** Set `VAULT_ADDR`, a token and the KV v2
+  path of a secret holding `data_key`, and Ogoune reads its key from Vault instead of
+  `APP_SECRET_KEY`. The key is cached; if Vault is down the cached key keeps serving for a bounded
+  time (`VAULT_KEY_STALE_MAX`, one hour by default) with warnings in the logs, then encryption
+  operations stop rather than use a wrong key. Startup fails within 10 seconds, naming the faulty
+  setting. New command `ogoune rekey` (`--dry-run`, `--verify`) moves existing encrypted values
+  under the new key while Ogoune keeps running, and `--verify` proves none is left under the old
+  one. The privacy erasure fingerprint now has its own key (`ERASURE_FINGERPRINT_KEY`), so changing
+  the data key never makes erased people unrecognised. See
+  [Encryption keys & Vault](nebula/self-host/encryption-keys.md).
+
+- **PagerDuty notification channel (Events API v2).** Opens a PagerDuty alert when an incident is
+  confirmed and resolves that same alert on recovery, using the incident ID as the de-duplication
+  key. The alert carries the monitor name, type, target, start time and a link back to the incident.
+  Per-channel severity (default critical) and region (US or EU); **Send test** opens and closes a
+  labelled alert. Failures are retried for at most about 20 seconds, then recorded on the channel.
+  Flapping, expiry, component and report notifications never page. The integration key is
+  encrypted and never returned by the API. Available in the Community Edition.
+
+### Changed
+
+- **Encrypted values are now written in a versioned form** (`ogv1:<key id>:…`), also on a default
+  install. Everything written by earlier releases is still read. **Older releases cannot read the
+  new form:** back up the database before upgrading, upgrade every instance, and do not roll back.
+
+### Fixed
+
+- **Slack channels now actually send alerts.** A Slack channel could be created and saved, but no
+  alert ever reached Slack (the dispatch had no Slack notifier, and the failure was only logged).
+  Down, up, reminder, flapping and expiry alerts are now posted to the incoming webhook, with the
+  monitor name, cause and target; names are escaped so a monitor cannot mention the whole channel.
+- **A generic Webhook channel can be created again.** The UI offered it, but the API refused the
+  type with "must be smtp, slack, or sms".
+- **Send test on Slack and Webhook channels now posts a message.** It only validated the form
+  before, so a mistyped URL looked fine until the first real incident. A refusal from Slack is
+  shown with its reason; the webhook URL is never echoed.
+- Webhook and Slack URLs must be absolute http(s) URLs; a typo is rejected when saving.
+
+### Security
+
+- **Slack and webhook URLs are no longer returned by the API.** An incoming-webhook URL carries
+  its credential in the path, so anyone able to read a channel could post as it. Responses now
+  carry `config.destination` (scheme and host only); the channel list shows that. Editing a
+  channel and leaving the URL blank keeps the stored one, like the SMTP password.
+
+### Changed
+
+- **The webhook form no longer offers a method and custom headers.** They were saved and never
+  used (Ogoune always POSTs, with no extra header), so a token put there was stored and never
+  sent. The form now has an optional **signing secret**: when set, requests carry an
+  `X-Ogoune-Signature` header (`sha256=` + HMAC-SHA256 of the body), a feature the backend already
+  had but the UI never exposed. Existing channels keep working; their old method and headers are
+  dropped the next time they are saved.
+- Alerts to every channel type are built through one shared factory, so a channel type that can
+  be saved can no longer be left without a notifier in one of the dispatch paths.
+- Documentation: Discord, Google Chat and Teams are not native channels (they expect their own
+  message format); the guides said a generic webhook worked for them.
+
+### Removed
+
+- **The `sms` notification channel type.** It could be created through the API but had no
+  sender behind it, so an SMS channel never notified anyone. API clients that sent `type: "sms"`
+  now get a validation error. An existing `sms` channel row is left in place and keeps failing to
+  send, as it always did; delete it.
+
 ## [1.0.0-beta.9] - 2026-10-02
 
 ### Added

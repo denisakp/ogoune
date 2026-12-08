@@ -144,17 +144,7 @@ func (s *ComponentService) sendWithRetry(ctx context.Context, payload notifier.N
 }
 
 func (s *ComponentService) sendNotification(ctx context.Context, payload notifier.NotificationPayload, channel *domain.NotificationChannel) error {
-	var n notifier.Notifier
-	var err error
-
-	switch channel.Type {
-	case "smtp":
-		n, err = notifier.NewSMTPNotifierFromConfig(string(channel.Config))
-	case "webhook":
-		n, err = notifier.NewWebhookNotifierFromConfig(string(channel.Config))
-	default:
-		err = fmt.Errorf("unknown notification channel type: %s", channel.Type)
-	}
+	n, err := notifier.NewFromChannel(string(channel.Type), channel.Config)
 	if err != nil {
 		return err
 	}

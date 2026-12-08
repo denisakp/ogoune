@@ -447,4 +447,92 @@ type IncidentUpdateRepository interface {
 type ErasureRepository interface {
 	Apply(ctx context.Context, plan domain.ErasurePlan) error
 	FindRecordsByFingerprint(ctx context.Context, fingerprint string) ([]domain.ErasureRecord, error)
+	// AnyRecords reports whether at least one erasure record exists (spec 097:
+	// start-up guard on the fingerprint key).
+	AnyRecords(ctx context.Context) (bool, error)
+}
+
+// RekeyTarget names one encrypted column handled by `ogoune rekey` (spec 097).
+type RekeyTarget string
+
+const (
+	RekeyChannelConfig     RekeyTarget = "notification_channels.config"
+	RekeyCredentialPasswd  RekeyTarget = "resource_credentials.password"
+	RekeyCredentialOptions RekeyTarget = "resource_credentials.options"
+	// RekeyTwoFactorSecret is users.two_factor_secret (spec 098). Unlike the
+	// other targets its pre-098 form is clear text, not legacy ciphertext.
+	RekeyTwoFactorSecret RekeyTarget = "users.two_factor_secret"
+)
+
+// RekeyTargets lists every encrypted column, in processing order.
+func RekeyTargets() []RekeyTarget {
+	return []RekeyTarget{RekeyChannelConfig, RekeyCredentialPasswd, RekeyCredentialOptions, RekeyTwoFactorSecret}
+}
+
+// RekeyValue is one stored (still encrypted) value.
+type RekeyValue struct {
+	ID    string
+	Value []byte
+}
+
+// RekeyRepository gives raw access to encrypted columns, bypassing the
+// decrypting wrappers. Writes are compare-and-swap.
+type RekeyRepository interface {
+	// ListEncrypted returns up to limit values with id > afterID, ordered by id.
+	// Empty/NULL values are returned too; callers skip them.
+	ListEncrypted(ctx context.Context, target RekeyTarget, afterID string, limit int) ([]RekeyValue, error)
+	// SwapEncrypted sets the column to newValue only if it still equals
+	// oldValue; swapped=false means a concurrent change.
+	SwapEncrypted(ctx context.Context, target RekeyTarget, id string, oldValue, newValue []byte) (swapped bool, err error)
+}
+
+// LocationRepository stores probe locations, their assignment to monitors, the
+// per-round results and the work queue probes pull from (spec 099).
+type LocationRepository interface {
+	// Locations.
+	Create(ctx context.Context, l *domain.Location) error
+	FindByID(ctx context.Context, id string) (*domain.Location, error)
+	// FindActiveByCredentialHash returns the active location owning the hash.
+	FindActiveByCredentialHash(ctx context.Context, hash string) (*domain.Location, error)
+	List(ctx context.Context) ([]*domain.Location, error)
+	Update(ctx context.Context, l *domain.Location) error // name, is_active
+	UpdateCredential(ctx context.Context, id, hash, prefix string) error
+	Delete(ctx context.Context, id string) error
+	// TouchSeen records a poll: last seen, declared capabilities, state=online.
+	TouchSeen(ctx context.Context, id string, at time.Time, capabilities []string) error
+	UpdateLiveness(ctx context.Context, id, state string, offlineSince *time.Time, alerted bool) error
+
+	// Assignments.
+	ListAssignments(ctx context.Context, resourceID string) ([]domain.ResourceLocation, error)
+	// ReplaceAssignments swaps a monitor's assignments and its required number
+	// (nil removes the rule, meaning a majority) atomically.
+	ReplaceAssignments(ctx context.Context, resourceID string, assignments []domain.ResourceLocation, required *int) error
+	GetRequired(ctx context.Context, resourceID string) (*int, error)
+	ListResourcesForLocation(ctx context.Context, locationID string) ([]string, error)
+	// RemoveLocationAssignments deletes every assignment of a location and
+	// returns the monitors that had it.
+	RemoveLocationAssignments(ctx context.Context, locationID string) ([]string, error)
+	HasRemote(ctx context.Context, resourceID string) (bool, error)
+	MarkUnsupportedAlerted(ctx context.Context, resourceID, locationID string) error
+
+	// Rounds.
+	CreateRound(ctx context.Context, r *domain.CheckRound) error
+	CloseRound(ctx context.Context, id string, outcome domain.RoundOutcome, at time.Time) error
+	// InsertResult stores one location's result; inserted=false when that
+	// (round, location) already has one (duplicate ignored).
+	InsertResult(ctx context.Context, r *domain.RoundResult) (inserted bool, err error)
+	ListResults(ctx context.Context, roundID string) ([]domain.RoundResult, error)
+	// LatestResults returns, for a monitor, each location's most recent result.
+	LatestResults(ctx context.Context, resourceID string) ([]domain.RoundResult, error)
+	// RoundOf returns the round a request belongs to and whether it is closed.
+	FindRound(ctx context.Context, id string) (*domain.CheckRound, error)
+	DeleteRoundsBefore(ctx context.Context, before time.Time) error
+
+	// Work queue.
+	EnqueueRequest(ctx context.Context, q *domain.LocationRequest) error
+	// ClaimPending claims up to limit unexpired, unclaimed requests for a
+	// location; each request is claimed exactly once.
+	ClaimPending(ctx context.Context, locationID string, now time.Time, limit int) ([]domain.LocationRequest, error)
+	FindRequest(ctx context.Context, id string) (*domain.LocationRequest, error)
+	DeleteExpiredRequests(ctx context.Context, before time.Time) error
 }

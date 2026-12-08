@@ -28,15 +28,18 @@ type Querier interface {
 	// Spec 095: an erasure removes the address from report history; period,
 	// status and figures are kept. The caller passes the address normalised.
 	AnonymizeReportHistoryRecipient(ctx context.Context, email string) (int64, error)
+	AnyErasureRecord(ctx context.Context) ([]string, error)
 	AvgResponseTimeByResourceInWindow(ctx context.Context, arg AvgResponseTimeByResourceInWindowParams) (sql.NullFloat64, error)
 	// One round-trip bulk avg grouped by resource. Used by the list path to
 	// enrich each resource with its avg response time over a sliding window (30d).
 	AvgResponseTimeByResourcesSince(ctx context.Context, arg AvgResponseTimeByResourcesSinceParams) ([]AvgResponseTimeByResourcesSinceRow, error)
+	ClaimLocationRequest(ctx context.Context, arg ClaimLocationRequestParams) (int64, error)
 	ClaimNotificationEvent(ctx context.Context, arg ClaimNotificationEventParams) (int64, error)
 	// Spec 095: an erasure clears the recipient and switches the report off
 	// (enabled requires a recipient).
 	ClearReportRecipient(ctx context.Context, updatedAt time.Time) (int64, error)
 	ClearResourceHostIDByHost(ctx context.Context, hostID sql.NullString) error
+	CloseCheckRound(ctx context.Context, arg CloseCheckRoundParams) (int64, error)
 	CountAPIKeysByUserID(ctx context.Context, userID string) (int64, error)
 	CountExpiryNotificationLogsByKey(ctx context.Context, arg CountExpiryNotificationLogsByKeyParams) (int64, error)
 	CountHosts(ctx context.Context) (int64, error)
@@ -50,10 +53,12 @@ type Querier interface {
 	CountMonitoringActivitySinceTotal(ctx context.Context, createdAt time.Time) (int64, error)
 	CountNotificationsForUser(ctx context.Context, arg CountNotificationsForUserParams) (int64, error)
 	CountRecentTwoFactorResetTokensByUser(ctx context.Context, arg CountRecentTwoFactorResetTokensByUserParams) (int64, error)
+	CountRemoteResourceLocations(ctx context.Context, resourceID string) (int64, error)
 	CountResourcesByComponentID(ctx context.Context, componentID sql.NullString) (int64, error)
 	CountUnreadForEscalation(ctx context.Context, arg CountUnreadForEscalationParams) (int64, error)
 	CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) error
 	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (Announcement, error)
+	CreateCheckRound(ctx context.Context, arg CreateCheckRoundParams) error
 	CreateComponent(ctx context.Context, arg CreateComponentParams) error
 	CreateDashboard(ctx context.Context, arg CreateDashboardParams) (Dashboard, error)
 	// Spec 095: one row per erasure. Never the address: a keyed fingerprint.
@@ -71,6 +76,7 @@ type Querier interface {
 	CreateIncidentDiagnostics(ctx context.Context, arg CreateIncidentDiagnosticsParams) (IncidentDiagnostic, error)
 	CreateIncidentEventStep(ctx context.Context, arg CreateIncidentEventStepParams) error
 	CreateIncidentUpdate(ctx context.Context, arg CreateIncidentUpdateParams) error
+	CreateLocation(ctx context.Context, arg CreateLocationParams) error
 	CreateMaintenance(ctx context.Context, arg CreateMaintenanceParams) error
 	CreateMonitoringActivity(ctx context.Context, arg CreateMonitoringActivityParams) error
 	CreateNotification(ctx context.Context, arg CreateNotificationParams) (Notification, error)
@@ -98,6 +104,7 @@ type Querier interface {
 	DeleteDashboard(ctx context.Context, id string) (int64, error)
 	DeleteEscalationPolicy(ctx context.Context, id string) (int64, error)
 	DeleteEscalationStepsByPolicy(ctx context.Context, policyID string) error
+	DeleteExpiredLocationRequests(ctx context.Context, beforeMs int64) error
 	DeleteExpiredTwoFactorResetTokens(ctx context.Context, expiresAt time.Time) error
 	DeleteExpiryNotificationLogsByResourceIDAndType(ctx context.Context, arg DeleteExpiryNotificationLogsByResourceIDAndTypeParams) error
 	DeleteExpiryNotificationLogsOlderThan(ctx context.Context, sentAt time.Time) error
@@ -113,6 +120,8 @@ type Querier interface {
 	DeleteIncidentDiagnostics(ctx context.Context, id string) (int64, error)
 	DeleteIncidentEventStep(ctx context.Context, id string) (int64, error)
 	DeleteIncidentUpdate(ctx context.Context, id string) error
+	DeleteLocation(ctx context.Context, id string) (int64, error)
+	DeleteLocationAssignments(ctx context.Context, locationID string) error
 	DeleteMaintenance(ctx context.Context, id string) (int64, error)
 	DeleteNotificationChannel(ctx context.Context, id string) (int64, error)
 	DeleteNotificationEvent(ctx context.Context, id string) error
@@ -121,6 +130,10 @@ type Querier interface {
 	// Called when a check collects nothing at all, so the interface shows no figures
 	// rather than yesterday's.
 	DeleteResourceHealth(ctx context.Context, resourceID string) error
+	DeleteResourceLocationRule(ctx context.Context, resourceID string) error
+	DeleteResourceLocations(ctx context.Context, resourceID string) error
+	DeleteRoundResultsBefore(ctx context.Context, beforeMs int64) error
+	DeleteRoundsBefore(ctx context.Context, beforeMs int64) error
 	DeleteSessionsByUser(ctx context.Context, userID string) (int64, error)
 	DeleteTag(ctx context.Context, id string) (int64, error)
 	DeleteUser(ctx context.Context, id string) error
@@ -128,12 +141,15 @@ type Querier interface {
 	// channels. Enable clears the disabled state; the erasure rewrites a channel's
 	// configuration inside its transaction after re-reading it.
 	EnableNotificationChannel(ctx context.Context, arg EnableNotificationChannelParams) (int64, error)
+	EnqueueLocationRequest(ctx context.Context, arg EnqueueLocationRequestParams) error
 	FindAPIKeyByIDForUser(ctx context.Context, arg FindAPIKeyByIDForUserParams) (ApiKey, error)
 	FindAPIKeyByKeyHash(ctx context.Context, keyHash string) (ApiKey, error)
 	FindActiveHostCredentialByHash(ctx context.Context, hash string) (HostCredential, error)
 	FindActiveIncidentByResourceID(ctx context.Context, resourceID string) (Incident, error)
+	FindActiveLocationByCredentialHash(ctx context.Context, credentialHash string) (CheckLocation, error)
 	FindActiveMaintenancesForResource(ctx context.Context, arg FindActiveMaintenancesForResourceParams) ([]Maintenance, error)
 	FindActiveTwoFactorResetToken(ctx context.Context, arg FindActiveTwoFactorResetTokenParams) (TwoFactorResetToken, error)
+	FindCheckRound(ctx context.Context, id string) (CheckRound, error)
 	FindComponentByID(ctx context.Context, id string) (Component, error)
 	FindDashboardByID(ctx context.Context, id string) (FindDashboardByIDRow, error)
 	FindDefaultNotificationChannels(ctx context.Context) ([]NotificationChannel, error)
@@ -147,6 +163,8 @@ type Querier interface {
 	FindIncidentsByResource(ctx context.Context, arg FindIncidentsByResourceParams) ([]Incident, error)
 	FindLastIncidentEventStepByIncidentAndStep(ctx context.Context, arg FindLastIncidentEventStepByIncidentAndStepParams) (IncidentEventStep, error)
 	FindLastResolvedIncident(ctx context.Context) (Incident, error)
+	FindLocationByID(ctx context.Context, id string) (CheckLocation, error)
+	FindLocationRequest(ctx context.Context, id string) (LocationCheckRequest, error)
 	FindMaintenanceByID(ctx context.Context, id string) (Maintenance, error)
 	FindMissedHeartbeatsSQLite(ctx context.Context, arg FindMissedHeartbeatsSQLiteParams) ([]Resource, error)
 	FindMonitoringActivitiesByResourceID(ctx context.Context, arg FindMonitoringActivitiesByResourceIDParams) ([]MonitoringActivity, error)
@@ -178,10 +196,13 @@ type Querier interface {
 	GetRecentResponseTimes(ctx context.Context, arg GetRecentResponseTimesParams) ([]GetRecentResponseTimesRow, error)
 	GetReportSettings(ctx context.Context) (ReportSetting, error)
 	GetResourceCredentialByResourceID(ctx context.Context, resourceID string) (ResourceCredential, error)
+	GetResourceLocationRule(ctx context.Context, resourceID string) (int64, error)
 	GetStatusPageSettings(ctx context.Context) (StatusPageSetting, error)
 	HasActiveIncident(ctx context.Context) (int64, error)
 	InsertHostEvent(ctx context.Context, arg InsertHostEventParams) error
 	InsertHostMetric(ctx context.Context, arg InsertHostMetricParams) error
+	InsertResourceLocation(ctx context.Context, arg InsertResourceLocationParams) error
+	InsertRoundResult(ctx context.Context, arg InsertRoundResultParams) (int64, error)
 	LinkMaintenanceResource(ctx context.Context, arg LinkMaintenanceResourceParams) error
 	// M2M: resource_notification_channels ---------------------------------------
 	LinkResourceChannel(ctx context.Context, arg LinkResourceChannelParams) error
@@ -191,12 +212,19 @@ type Querier interface {
 	ListActiveAnnouncements(ctx context.Context, active int64) ([]Announcement, error)
 	ListActiveResources(ctx context.Context, arg ListActiveResourcesParams) ([]Resource, error)
 	ListActiveSessionsByUser(ctx context.Context, userID string) ([]Session, error)
+	// Spec 097: raw (still encrypted) values for the `ogoune rekey` command.
+	// These queries deliberately bypass the decrypting repository wrappers.
+	// Updates are compare-and-swap: they only apply when the column still holds
+	// the value that was read, so a concurrent user edit is never overwritten.
+	ListChannelConfigsForRekey(ctx context.Context, arg ListChannelConfigsForRekeyParams) ([]ListChannelConfigsForRekeyRow, error)
 	ListChannelIDsByResourceID(ctx context.Context, resourceID string) ([]string, error)
 	ListChannelsByResourceIDs(ctx context.Context, resourceIds []string) ([]ListChannelsByResourceIDsRow, error)
+	ListClaimableLocationRequests(ctx context.Context, arg ListClaimableLocationRequestsParams) ([]LocationCheckRequest, error)
 	ListComponents(ctx context.Context, arg ListComponentsParams) ([]Component, error)
 	// 1-to-1 preloads ------------------------------------------------------------
 	ListComponentsByIDs(ctx context.Context, ids []string) ([]Component, error)
 	ListCredentialsByResourceIDs(ctx context.Context, resourceIds []string) ([]ResourceCredential, error)
+	ListCredentialsForRekey(ctx context.Context, arg ListCredentialsForRekeyParams) ([]ListCredentialsForRekeyRow, error)
 	ListDashboards(ctx context.Context, arg ListDashboardsParams) ([]ListDashboardsRow, error)
 	ListErasureRecordsByFingerprint(ctx context.Context, subjectFingerprint string) ([]ErasureRecord, error)
 	ListEscalationPolicies(ctx context.Context) ([]EscalationPolicy, error)
@@ -219,6 +247,8 @@ type Querier interface {
 	// Updates a given user authored (spec 094). posted_by holds the user ID.
 	ListIncidentUpdatesByPostedBy(ctx context.Context, postedBy string) ([]IncidentUpdate, error)
 	ListIncidents(ctx context.Context, arg ListIncidentsParams) ([]Incident, error)
+	ListLatestRoundResults(ctx context.Context, resourceID string) ([]CheckRoundResult, error)
+	ListLocations(ctx context.Context) ([]CheckLocation, error)
 	ListMaintenanceResourceIDsByMaintenanceID(ctx context.Context, maintenanceID string) ([]string, error)
 	ListMaintenancesAll(ctx context.Context, arg ListMaintenancesAllParams) ([]Maintenance, error)
 	ListMaintenancesByStatus(ctx context.Context, arg ListMaintenancesByStatusParams) ([]Maintenance, error)
@@ -230,8 +260,11 @@ type Querier interface {
 	// Reports sent to one address, matched case- and space-insensitively
 	// (spec 094). The caller passes the address already normalised.
 	ListReportHistoryByRecipient(ctx context.Context, email string) ([]ReportHistory, error)
+	ListResourceIDsForLocation(ctx context.Context, locationID string) ([]string, error)
+	ListResourceLocations(ctx context.Context, resourceID string) ([]ResourceLocation, error)
 	ListResources(ctx context.Context, arg ListResourcesParams) ([]Resource, error)
 	ListResourcesByComponentID(ctx context.Context, componentID sql.NullString) ([]Resource, error)
+	ListRoundResults(ctx context.Context, roundID string) ([]CheckRoundResult, error)
 	ListScheduledResources(ctx context.Context) ([]Resource, error)
 	// Every session of a user, revoked included: a personal-data inventory
 	// must list them all (spec 094).
@@ -241,12 +274,15 @@ type Querier interface {
 	ListTagsByResourceIDs(ctx context.Context, resourceIds []string) ([]ListTagsByResourceIDsRow, error)
 	ListUnreadForEscalation(ctx context.Context, arg ListUnreadForEscalationParams) ([]Notification, error)
 	ListUsers(ctx context.Context) ([]User, error)
+	// Spec 098: the two-factor secret. Pre-098 values are clear base32.
+	ListUsersTwoFactorSecretForRekey(ctx context.Context, arg ListUsersTwoFactorSecretForRekeyParams) ([]ListUsersTwoFactorSecretForRekeyRow, error)
 	MarkAllNotificationsReadForUser(ctx context.Context, arg MarkAllNotificationsReadForUserParams) (int64, error)
 	MarkNotificationChannelFailure(ctx context.Context, arg MarkNotificationChannelFailureParams) error
 	MarkNotificationChannelSent(ctx context.Context, arg MarkNotificationChannelSentParams) error
 	MarkNotificationEventTerminal(ctx context.Context, arg MarkNotificationEventTerminalParams) (int64, error)
 	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error)
 	MarkTwoFactorResetTokenUsed(ctx context.Context, arg MarkTwoFactorResetTokenUsedParams) (int64, error)
+	MarkUnsupportedAlerted(ctx context.Context, arg MarkUnsupportedAlertedParams) error
 	NextEscalationPriority(ctx context.Context) (int64, error)
 	Ping(ctx context.Context) (int64, error)
 	ResourceCredentialExists(ctx context.Context, resourceID string) (int64, error)
@@ -262,10 +298,15 @@ type Querier interface {
 	// One round-trip bulk aggregation grouped by resource. Used by the list path
 	// to enrich each resource with its uptime ratio over a sliding window (30d).
 	SumUptimeAggByResourcesSince(ctx context.Context, arg SumUptimeAggByResourcesSinceParams) ([]SumUptimeAggByResourcesSinceRow, error)
+	SwapChannelConfigForRekey(ctx context.Context, arg SwapChannelConfigForRekeyParams) (int64, error)
+	SwapCredentialOptionsForRekey(ctx context.Context, arg SwapCredentialOptionsForRekeyParams) (int64, error)
+	SwapCredentialPasswordForRekey(ctx context.Context, arg SwapCredentialPasswordForRekeyParams) (int64, error)
 	// Compare-and-swap: only writes when the stored set is still the one the
 	// caller read, so a backup code cannot be consumed twice concurrently.
 	SwapUserTwoFactorBackupCodes(ctx context.Context, arg SwapUserTwoFactorBackupCodesParams) (int64, error)
+	SwapUserTwoFactorSecretForRekey(ctx context.Context, arg SwapUserTwoFactorSecretForRekeyParams) (int64, error)
 	TouchHostCredentialLastUsed(ctx context.Context, arg TouchHostCredentialLastUsedParams) error
+	TouchLocationSeen(ctx context.Context, arg TouchLocationSeenParams) (int64, error)
 	// Spec 095: an erased account's updates stay published, without an author.
 	UnlinkIncidentUpdatesAuthor(ctx context.Context, userID string) (int64, error)
 	UnlinkMaintenanceResource(ctx context.Context, arg UnlinkMaintenanceResourceParams) error
@@ -282,6 +323,9 @@ type Querier interface {
 	UpdateIncidentDiagnostics(ctx context.Context, arg UpdateIncidentDiagnosticsParams) (int64, error)
 	UpdateIncidentEventStep(ctx context.Context, arg UpdateIncidentEventStepParams) (int64, error)
 	UpdateIncidentUpdate(ctx context.Context, arg UpdateIncidentUpdateParams) error
+	UpdateLocation(ctx context.Context, arg UpdateLocationParams) (int64, error)
+	UpdateLocationCredential(ctx context.Context, arg UpdateLocationCredentialParams) (int64, error)
+	UpdateLocationLiveness(ctx context.Context, arg UpdateLocationLivenessParams) (int64, error)
 	UpdateMaintenance(ctx context.Context, arg UpdateMaintenanceParams) error
 	UpdateNotificationChannel(ctx context.Context, arg UpdateNotificationChannelParams) (int64, error)
 	UpdateNotificationEvent(ctx context.Context, arg UpdateNotificationEventParams) (int64, error)
@@ -305,6 +349,7 @@ type Querier interface {
 	// Keep this file pure ASCII: sqlc slices SQLite query text by byte offset, so one
 	// multi-byte character silently truncates the generated SQL.
 	UpsertResourceHealth(ctx context.Context, arg UpsertResourceHealthParams) error
+	UpsertResourceLocationRule(ctx context.Context, arg UpsertResourceLocationRuleParams) error
 	UpsertUptimeDailyAgg(ctx context.Context, arg UpsertUptimeDailyAggParams) error
 }
 

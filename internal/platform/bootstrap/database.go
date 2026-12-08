@@ -78,6 +78,11 @@ func InitDatabase(app *App) {
 	app.ReportSettingsRepo = store.NewReportSettingsRepositorySQLC(rt)
 	app.ReportHistoryRepo = store.NewReportHistoryRepositorySQLC(rt)
 	app.ErasureRepo = store.NewErasureRepositorySQLC(rt)
+	app.RekeyRepo = store.NewRekeyRepositorySQLC(rt)
+	if err := CheckFingerprintKey(context.Background(), app.ErasureRepo); err != nil {
+		slog.Error("erasure fingerprint key check failed", "error", err)
+		os.Exit(1)
+	}
 	app.ReportService = service.NewReportService(
 		app.ReportSettingsRepo,
 		app.ReportHistoryRepo,
@@ -99,7 +104,9 @@ func InitDatabase(app *App) {
 	app.ResourceHealthRepo = store.NewResourceHealthRepositorySQLC(rt)
 	app.HostEventRepo = store.NewHostEventRepositorySQLC(rt)
 	app.HostAlertStateRepo = store.NewHostAlertStateRepositorySQLC(rt)
+	app.LocationRepo = store.NewLocationRepositorySQLC(rt)
 	app.NotificationEscalationStateRepo = store.NewNotificationEscalationStateRepositorySQLC(rt)
+	app.LocationService = service.NewLocationService(app.LocationRepo, app.ResourceRepo)
 	app.HostCredentialService = service.NewHostCredentialService(app.HostCredentialRepo)
 	app.HostService = service.NewHostService(app.HostRepo, app.HostCredentialService, app.HostMetricsRepo, app.ResourceRepo, cfg.HostFreshnessThreshold)
 	app.HostMetricsService = service.NewHostMetricsService(app.HostMetricsRepo, app.HostRepo, cfg.HostMetricsRawWindow, time.Duration(cfg.HostMetricsRetentionDays)*24*time.Hour)

@@ -11,6 +11,8 @@ import ResourceModal from '@/components/resources/ResourceModal.vue'
 import IncidentsListBody from '@/components/incidents/IncidentsListBody.vue'
 import LinkHostControl from '@/components/hosts/LinkHostControl.vue'
 import MonitorHostPanel from '@/components/hosts/MonitorHostPanel.vue'
+import MonitorLocationsPanel from '@/components/locations/MonitorLocationsPanel.vue'
+import { fetchCredential } from '@/services/credentialService'
 import DatabaseHealthPanel from '@/components/monitors/DatabaseHealthPanel.vue'
 import { listMonitors } from '@/services/hostsService'
 import type { Resource, MonitoringActivity, HourlyUptimeStat } from '@/types'
@@ -457,8 +459,22 @@ function onHostChanged(hostId: string | null) {
   currentHostId.value = hostId
 }
 
+const hasCredentials = ref(false)
+async function loadHasCredentials() {
+  if (resource.value?.type !== 'protocol') {
+    hasCredentials.value = false
+    return
+  }
+  try {
+    hasCredentials.value = (await fetchCredential(monitorId.value)).has_credentials
+  } catch {
+    hasCredentials.value = false
+  }
+}
+
 onMounted(async () => {
   await loadDetail()
+  void loadHasCredentials()
   void loadActivity()
   void loadUptimeWindows()
   void loadHostLink()
@@ -566,6 +582,14 @@ defineExpose({ resource, activeTab, loadDetail, loadActivity, togglePause, onDel
               This monitor is not linked to a host. Link it to see the machine's live
               CPU, memory and disk alongside its checks.
             </p>
+          </div>
+
+          <div
+            v-if="resource.type !== 'heartbeat'"
+            class="bg-default rounded-lg border border-default p-5 flex flex-col gap-4"
+          >
+            <h3 class="text-base font-semibold text-highlighted">Locations</h3>
+            <MonitorLocationsPanel :monitor-id="monitorId" :has-credentials="hasCredentials" />
           </div>
 
           <div class="grid grid-cols-4 gap-3">

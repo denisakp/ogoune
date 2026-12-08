@@ -1,5 +1,5 @@
 <div align="right">
-  <img src="./static/logo.png" width="40" alt="Ogoune" />
+  <img src="./docs/assets/logo.png" width="40" alt="Ogoune" />
 </div>
 
 # Ogoune
@@ -21,7 +21,7 @@ alerting you. No more 3am pages for a 2-second network blip.
 > Most monitoring tools alert on the first failed check. Ogoune confirms failures before creating an incident.
 > Every alert is real.
 
-<img src="./static/dashboard.png" alt="Ogoune Dashboard" width="100%" style="border-radius: 8px; margin-top: 16px;" />
+<img src="./docs/assets/dashboard.png" alt="Ogoune Dashboard" width="100%" style="border-radius: 8px; margin-top: 16px;" />
 
 📚 **Documentation:** [docs.ogoune.com](https://docs.ogoune.com) — guides, self-hosting, Enterprise, and the API reference. Source in [`nebula/`](./nebula/) (VitePress).
 
@@ -173,7 +173,7 @@ Everything is configured through environment variables — start from
 
 Full setup walkthrough (Community, full stack, source), the env-var reference,
 ICMP opt-in, heartbeat integration, and troubleshooting live in
-**[QUICKSTART.md](./QUICKSTART.md)**. For the `SSL_PROVIDER` matrix, magic-link
+**[docs/quickstart.md](./docs/quickstart.md)**. For the `SSL_PROVIDER` matrix, magic-link
 reset flow, and session-revocation semantics see
 [`docs/runbooks/settings-env.md`](./docs/runbooks/settings-env.md).
 
@@ -193,6 +193,14 @@ bulk import/export, heartbeat monitoring, API v1, credential encryption.
 Ogoune exposes a Prometheus-compatible `GET /metrics` endpoint (opt-in via
 `ENABLE_METRICS=true`, optional bearer token). Metric catalogue, access modes,
 and scrape config: [`docs/observability/prometheus.md`](./docs/observability/prometheus.md).
+
+---
+
+## How it's built
+
+Ogoune is developed with AI assistance: most of the code is written by [Claude Code](https://claude.com/claude-code) following a spec-driven workflow ([spec-kit](https://github.com/github/spec-kit)). The maintainer sets the direction, owns the architecture decisions ([ADRs](./docs/adrs/)), reviews and merges every change, and is accountable for each release.
+
+What keeps it trustworthy is the process, not the author: every feature starts from a written spec, and every change must pass the race-detector test suite, dual-dialect (SQLite + Postgres) contract tests, linting, SonarQube and a license audit before merge. Details in [CONTRIBUTING.md](./CONTRIBUTING.md#ai-assisted-development).
 
 ---
 

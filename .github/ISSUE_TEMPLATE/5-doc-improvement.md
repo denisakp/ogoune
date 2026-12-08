@@ -9,7 +9,7 @@ assignees: []
 ## What Needs to Change
 
 <!-- Be specific: which file, which section, what is wrong or missing.
-Good: "QUICKSTART.md step 3 uses `docker-compose` (V1 syntax) — should be `docker compose` (V2)."
+Good: "docs/quickstart.md step 3 uses `docker-compose` (V1 syntax) — should be `docker compose` (V2)."
 Bad: "The docs are confusing." -->
 
 
@@ -19,7 +19,7 @@ Bad: "The docs are confusing." -->
 <!-- File path(s) in the repo, or URL if it's the public site. -->
 
 - [ ] `README.md`
-- [ ] `QUICKSTART.md`
+- [ ] `docs/quickstart.md`
 - [ ] `CONTRIBUTING.md`
 - [ ] `ARCHITECTURE.md`
 - [ ] `SECURITY.md`

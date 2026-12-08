@@ -22,6 +22,10 @@ func TestSanitizingHandler_RedactsBlocklistedFields(t *testing.T) {
 		{"authorization", "Bearer xyz"},
 		{"credentials", "creds"},
 		{"private_key", "-----BEGIN RSA-----"},
+		{"routing_key", "R0UT1NGKEY"},
+		{"data_key", "K"},
+		{"fingerprint_key", "K"},
+		{"pagerduty_routing_key", "R0UT1NGKEY"},
 	}
 
 	for _, tc := range sensitive {

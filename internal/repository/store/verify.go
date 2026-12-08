@@ -20,6 +20,7 @@ var (
 	_ port.IncidentDiagnosticsRepository   = (*IncidentDiagnosticsRepositorySQLC)(nil)
 	_ port.ExpiryNotificationLogRepository = (*ExpiryNotificationLogRepositorySQLC)(nil)
 	_ port.ResourceCredentialRepository    = (*ResourceCredentialRepositorySQLC)(nil)
+	_ port.RekeyRepository                 = (*RekeyRepositorySQLC)(nil)
 
 	// Spec 059 — Settings slice
 	_ port.SessionRepository             = (*SessionRepositorySQLC)(nil)
@@ -46,6 +47,7 @@ var (
 	// Spec 079 — Agent device monitoring
 	_ port.HostRepository           = (*HostRepositorySQLC)(nil)
 	_ port.HostAlertStateRepository = (*HostAlertStateRepositorySQLC)(nil)
+	_ port.LocationRepository       = (*LocationRepositorySQLC)(nil)
 
 	_ port.NotificationEscalationStateRepository = (*NotificationEscalationStateRepositorySQLC)(nil)
 	_ port.HostCredentialRepository              = (*HostCredentialRepositorySQLC)(nil)

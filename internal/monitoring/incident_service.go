@@ -46,6 +46,10 @@ type IncidentService struct {
 	// declaration onto the incident (spec 093). Optional: nil means every
 	// incident records "not known", which is also what a lookup failure yields.
 	hosts port.HostRepository
+	// notifierOpts tune every notifier this service builds: the public base URL
+	// (so PagerDuty can link back to the incident, spec 096) and, in tests, an
+	// endpoint override.
+	notifierOpts []notifier.Option
 }
 
 // NotificationEmitter is the optional in-app notification-feed producer.
@@ -71,6 +75,19 @@ func NewIncidentService(
 		diagnostics:          diagnostics,
 		client:               client,
 	}
+}
+
+// WithPublicBaseURL gives notifiers that link back to Ogoune the instance's
+// public address (APP_BASE_URL). Same two-site rule as WithCorrelator.
+func (s *IncidentService) WithPublicBaseURL(u string) *IncidentService {
+	s.notifierOpts = append(s.notifierOpts, notifier.WithPublicBaseURL(u))
+	return s
+}
+
+// WithNotifierOptions adds raw notifier options; used by tests.
+func (s *IncidentService) WithNotifierOptions(opts ...notifier.Option) *IncidentService {
+	s.notifierOpts = append(s.notifierOpts, opts...)
+	return s
 }
 
 // WithCorrelator wires the optional causal-narrative correlator (spec 091).
@@ -200,11 +217,34 @@ func (s *IncidentService) recordDetection(ctx context.Context, incident *domain.
 	detectedStep := &domain.IncidentEventStep{
 		IncidentID: incident.ID,
 		Step:       domain.IncidentEventStepDetected,
-		Message:    stringPtr(fmt.Sprintf("Incident detected: %s", humanizeCause(incident.Cause))),
+		Message:    stringPtr(fmt.Sprintf("Incident detected: %s", humanizeCause(incident.Cause)) + locationsSummary(result.Locations)),
 	}
 	if _, err := s.eventSteps.Create(ctx, detectedStep); err != nil {
 		slog.Warn("failed to create detected event step", "incident_id", incident.ID, "error", err)
 	}
+}
+
+// locationsSummary says, in the timeline, which locations failed, passed or did
+// not report when the decision was taken (spec 099, FR-010). Empty for a monitor
+// that checks from one place, so its timeline reads exactly as before.
+func locationsSummary(views []domain.LocationOutcomeView) string {
+	if len(views) == 0 {
+		return ""
+	}
+	groups := map[domain.LocationOutcome][]string{}
+	for _, v := range views {
+		groups[v.Status] = append(groups[v.Status], v.Name)
+	}
+	var parts []string
+	for _, k := range []struct {
+		st    domain.LocationOutcome
+		label string
+	}{{domain.LocationDown, "failing"}, {domain.LocationUp, "passing"}, {domain.LocationSilent, "not reporting"}} {
+		if n := groups[k.st]; len(n) > 0 {
+			parts = append(parts, k.label+": "+strings.Join(n, ", "))
+		}
+	}
+	return " (" + strings.Join(parts, "; ") + ")"
 }
 
 const errFindIncidents = "failed to find incidents: %w"
@@ -573,7 +613,7 @@ func (s *IncidentService) ResolveIncident(ctx context.Context, r *domain.Resourc
 	resolvedStep := &domain.IncidentEventStep{
 		IncidentID: activeIncident.ID,
 		Step:       domain.IncidentEventStepResolved,
-		Message:    stringPtr("Incident resolved: resource is back up"),
+		Message:    stringPtr("Incident resolved: resource is back up" + locationsSummary(result.Locations)),
 	}
 
 	if _, err := s.eventSteps.Create(ctx, resolvedStep); err != nil {
@@ -654,23 +694,9 @@ func findSubstring(s, substr string) bool {
 // dispatchNotification sends notifications via the given notification channel.
 // It unmarshals the channel config and instantiates the appropriate notifier.
 func (s *IncidentService) dispatchNotification(ctx context.Context, payload notifier.NotificationPayload, channel *domain.NotificationChannel) error {
-	var n notifier.Notifier
-	var err error
-
-	// Instantiate the appropriate notifier based on channel type
-	switch channel.Type {
-	case "smtp":
-		n, err = notifier.NewSMTPNotifierFromConfig(string(channel.Config))
-		if err != nil {
-			return fmt.Errorf("failed to build SMTP notifier: %w", err)
-		}
-	case "webhook":
-		n, err = notifier.NewWebhookNotifierFromConfig(string(channel.Config))
-		if err != nil {
-			return fmt.Errorf("failed to build webhook notifier: %w", err)
-		}
-	default:
-		return fmt.Errorf("unknown notification channel type: %s", channel.Type)
+	n, err := notifier.NewFromChannel(string(channel.Type), channel.Config, s.notifierOpts...)
+	if err != nil {
+		return err
 	}
 
 	// Send the notification

@@ -4,4 +4,6 @@ package notifier
 var (
 	_ Notifier = (*SMTPNotifier)(nil)
 	_ Notifier = (*WebHookNotifier)(nil)
+	_ Notifier = (*SlackNotifier)(nil)
+	_ Notifier = (*PagerDutyNotifier)(nil)
 )

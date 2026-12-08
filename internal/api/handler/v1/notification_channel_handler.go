@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/denisakp/ogoune/internal/domain"
@@ -38,7 +39,29 @@ func NewNotificationChannelHandler(svc ChannelV1ServiceInterface) *NotificationC
 }
 
 // sensitiveConfigKeys are config keys that MUST NOT be echoed back in responses.
-var sensitiveConfigKeys = []string{"password", "auth_token", "token", "account_sid", "secret"}
+//
+// webhook_url (Slack) and url (generic webhook) are in the list because an
+// incoming-webhook URL carries its credential in the path: whoever can read it
+// can post as the channel. Responses give a non-secret "destination" instead.
+var sensitiveConfigKeys = []string{"password", "auth_token", "token", "account_sid", "secret", "webhook_url", "url", "routing_key"}
+
+// destinationOf is what a masked webhook URL is shown as: scheme and host,
+// never the path or query where the credential lives. Empty when there is no
+// usable URL.
+func destinationOf(config map[string]any) string {
+	for _, key := range []string{"webhook_url", "url"} {
+		raw, ok := config[key].(string)
+		if !ok || raw == "" {
+			continue
+		}
+		u, err := url.Parse(raw)
+		if err != nil || u.Host == "" {
+			return ""
+		}
+		return u.Scheme + "://" + u.Host
+	}
+	return ""
+}
 
 // maskChannelResponse builds the rich (root-compatible) channel response but with
 // the sensitive config values stripped — v1 never leaks secrets in cleartext.
@@ -53,8 +76,12 @@ func maskChannelResponse(ch *domain.NotificationChannel) (*dto.NotificationChann
 	if err != nil {
 		return nil, err
 	}
+	destination := destinationOf(resp.Config)
 	for _, key := range sensitiveConfigKeys {
 		delete(resp.Config, key)
+	}
+	if destination != "" {
+		resp.Config["destination"] = destination
 	}
 	return resp, nil
 }
@@ -73,6 +100,9 @@ func mergePreservedSecrets(existing, incoming []byte) json.RawMessage {
 	}
 	var exMap map[string]any
 	_ = json.Unmarshal(existing, &exMap)
+	// "destination" is derived for responses, never stored: a client that echoes
+	// the config it received back must not persist it.
+	delete(inMap, "destination")
 	for _, key := range sensitiveConfigKeys {
 		v, present := inMap[key]
 		empty := !present
@@ -207,7 +237,7 @@ func (h *NotificationChannelHandler) Create(w http.ResponseWriter, r *http.Reque
 	channelType := domain.NotificationChannelType(req.Type)
 	if !channelType.IsValid() {
 		respondError(w, r, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "invalid channel type",
-			dtoV1.FieldError{Field: "type", Message: "must be smtp, slack, or sms"})
+			dtoV1.FieldError{Field: "type", Message: "must be smtp, slack, webhook, or pagerduty"})
 		return
 	}
 

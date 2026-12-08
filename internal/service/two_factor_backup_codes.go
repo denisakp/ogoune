@@ -12,7 +12,6 @@ import (
 
 	"github.com/denisakp/ogoune/internal/domain"
 	"github.com/denisakp/ogoune/internal/port"
-	"github.com/pquerna/otp/totp"
 )
 
 // Two-factor backup codes: shown once at setup, accepted in place of a TOTP
@@ -167,7 +166,7 @@ func (s *AuthService) consumeBackupCode(ctx context.Context, user *domain.User, 
 // checkSecondFactor accepts a current TOTP code or, failing that, an unused
 // backup code (which it consumes).
 func (s *AuthService) checkSecondFactor(ctx context.Context, user *domain.User, code string) (bool, error) {
-	if totp.Validate(strings.TrimSpace(code), user.TwoFactorSecret) {
+	if validateTwoFactorCode(user.ID, code, user.TwoFactorSecret) {
 		return true, nil
 	}
 	return s.consumeBackupCode(ctx, user, code)

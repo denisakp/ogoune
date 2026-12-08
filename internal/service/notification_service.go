@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/denisakp/ogoune/internal/domain"
@@ -22,6 +23,13 @@ type NotificationService struct {
 	resources port.ResourceRepository
 	channels  port.NotificationChannelRepository
 	events    port.NotificationRepository
+	// notifierOpts tune the notifiers built for test sends (an endpoint override in tests).
+	notifierOpts []notifier.Option
+}
+
+// SetNotifierOptions adds raw notifier options for test sends; used by tests.
+func (s *NotificationService) SetNotifierOptions(opts ...notifier.Option) {
+	s.notifierOpts = append(s.notifierOpts, opts...)
 }
 
 // NewNotificationService creates a new NotificationService.
@@ -213,9 +221,13 @@ func (s *NotificationService) TestNotificationChannel(ctx context.Context, id st
 		return ErrChannelDisabled
 	}
 
-	// For MVP, only support SMTP
+	// Slack and webhook channels are tested by posting a plain operator message; PagerDuty by opening and closing a labelled alert.
+	if sendsGenericTest(channel.Type) {
+		return s.sendGenericTest(ctx, channel.Type, channel.Config)
+	}
+
 	if channel.Type != domain.NotificationChannelTypeSMTP {
-		return fmt.Errorf("only SMTP channels are supported in this version")
+		return fmt.Errorf("testing a %s channel is not supported", channel.Type)
 	}
 
 	// Parse SMTP config
@@ -293,8 +305,10 @@ func ValidateChannelConfig(channelType domain.NotificationChannelType, configJSO
 		return validateSMTPConfig(configJSON)
 	case domain.NotificationChannelTypeSlack:
 		return validateSlackConfig(configJSON)
-	case domain.NotificationChannelTypeSMS:
-		return validateSMSConfig(configJSON)
+	case domain.NotificationChannelTypeWebhook:
+		return validateWebhookConfig(configJSON)
+	case domain.NotificationChannelTypePagerDuty:
+		return validatePagerDutyConfig(configJSON)
 	default:
 		return fmt.Errorf("unsupported channel type: %s", channelType)
 	}
@@ -326,21 +340,74 @@ func validateSlackConfig(configJSON json.RawMessage) error {
 	if config.WebhookURL == "" {
 		return errors.New("slack webhook URL is required")
 	}
+	if err := requireHTTPURL(config.WebhookURL); err != nil {
+		return fmt.Errorf("slack webhook URL: %w", err)
+	}
 	return nil
 }
 
-func validateSMSConfig(configJSON json.RawMessage) error {
-	var config dto.SMSConfig
+// validatePagerDutyConfig delegates to the notifier's validator so the rules
+// exist in exactly one place.
+func validatePagerDutyConfig(configJSON json.RawMessage) error {
+	var config notifier.PagerDutyConfig
 	if err := json.Unmarshal(configJSON, &config); err != nil {
-		return fmt.Errorf("invalid SMS config format: %w", err)
+		return fmt.Errorf("invalid PagerDuty config format: %w", err)
 	}
-	switch {
-	case config.Provider == "":
-		return errors.New("SMS provider is required")
-	case config.FromNumber == "":
-		return errors.New("SMS from number is required")
-	case len(config.ToNumbers) == 0:
-		return errors.New("at least one SMS recipient is required")
+	return notifier.ValidatePagerDutyConfig(config)
+}
+
+func validateWebhookConfig(configJSON json.RawMessage) error {
+	var config dto.WebhookConfig
+	if err := json.Unmarshal(configJSON, &config); err != nil {
+		return fmt.Errorf("invalid webhook config format: %w", err)
+	}
+	if config.URL == "" {
+		return errors.New("webhook URL is required")
+	}
+	if err := requireHTTPURL(config.URL); err != nil {
+		return fmt.Errorf("webhook URL: %w", err)
+	}
+	return nil
+}
+
+// requireHTTPURL accepts only an absolute http(s) URL with a host, so a typo or
+// a file:// value is refused at save time instead of failing at 3 a.m.
+func requireHTTPURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return errors.New("must be an absolute http(s) URL")
+	}
+	return nil
+}
+
+// sendsGenericTest reports whether the type is tested through the shared
+// notifier path (a plain operator message) rather than SMTP's own test mail.
+func sendsGenericTest(t domain.NotificationChannelType) bool {
+	return t == domain.NotificationChannelTypeSlack || t == domain.NotificationChannelTypeWebhook ||
+		t == domain.NotificationChannelTypePagerDuty
+}
+
+// sendGenericTest delivers a clearly labelled test message through the same
+// notifier the channel uses for real alerts.
+func (s *NotificationService) sendGenericTest(ctx context.Context, t domain.NotificationChannelType, configJSON []byte) error {
+	n, err := notifier.NewFromChannel(string(t), configJSON, s.notifierOpts...)
+	if err != nil {
+		return fmt.Errorf("invalid %s configuration: %w", t, err)
+	}
+	// PagerDuty ignores the plain operator message below on purpose (it must
+	// never page for anything but an incident), so it has its own test: open a
+	// labelled alert, then close it.
+	if pd, ok := n.(*notifier.PagerDutyNotifier); ok {
+		if err := pd.SendTest(ctx); err != nil {
+			return fmt.Errorf("failed to send test notification: %w", err)
+		}
+		return nil
+	}
+	if err := n.Send(ctx, notifier.NotificationPayload{Operator: &notifier.OperatorNotification{
+		Title: "Ogoune test notification",
+		Body:  "This channel is configured correctly. Nothing is wrong.",
+	}}); err != nil {
+		return fmt.Errorf("failed to send test notification: %w", err)
 	}
 	return nil
 }
@@ -353,9 +420,11 @@ func (s *NotificationService) ValidateAndTestChannelConfig(ctx context.Context, 
 		return fmt.Errorf("configuration validation failed: %w", err)
 	}
 
-	// For MVP, only test SMTP
+	if sendsGenericTest(channelType) {
+		return s.sendGenericTest(ctx, channelType, configJSON)
+	}
+
 	if channelType != domain.NotificationChannelTypeSMTP {
-		// For non-SMTP types, just validate without sending
 		return nil
 	}
 

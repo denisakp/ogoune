@@ -76,7 +76,7 @@ Description.
   - In-flight migration impact: does this collide with GORM→sqlc migration in progress?
   - CE ↔ EE impact: does this cross the open-core boundary (internal/ee/, license-gated)?
   - Spec drift: does any specs/NNN-name/plan.md need updating?
-  - Doc drift: CLAUDE.md / AGENTS.md / README.md / BUSINESS-MODEL.md updates?
+  - Doc drift: CLAUDE.md / AGENTS.md / README.md / docs/business-model.md updates?
   - User-visible: API change, CLI/env change, DB migration, CHANGELOG.md entry needed?
   - Rollout: feature-flagged? gradual slice? hard cutover?
   If none apply, write "No compatibility impact."
@@ -92,4 +92,4 @@ Description.
 
 - Specs: `specs/NNN-name/plan.md`
 - Related ADRs: ADR-XXXX
-- External: RFCs, upstream docs, CVEs, business docs (`BUSINESS-MODEL.md`, `.private/STRATEGY.md`)
+- External: RFCs, upstream docs, CVEs, business docs (`docs/business-model.md`, `.private/STRATEGY.md`)

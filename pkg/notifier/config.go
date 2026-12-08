@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 type stringOrNumber string
@@ -113,4 +114,99 @@ func NewWebhookNotifierFromConfig(configJSON string) (*WebHookNotifier, error) {
 	}
 
 	return NewWebHookNotifier(cfg.URL, secret), nil
+}
+
+// SlackConfig represents the JSON configuration for a Slack notification channel.
+// The web form sends display_name, the API DTO documents username; both are read.
+type SlackConfig struct {
+	WebhookURL  string `json:"webhook_url"`
+	Channel     string `json:"channel,omitempty"`
+	Username    string `json:"username,omitempty"`
+	DisplayName string `json:"display_name,omitempty"`
+}
+
+// NewSlackNotifierFromConfig deserializes a JSON config string and creates a Slack notifier.
+func NewSlackNotifierFromConfig(configJSON string) (*SlackNotifier, error) {
+	var cfg SlackConfig
+	if err := json.Unmarshal([]byte(configJSON), &cfg); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal Slack config: %w", err)
+	}
+	if cfg.WebhookURL == "" {
+		return nil, fmt.Errorf("slack config missing webhook_url")
+	}
+	username := cfg.Username
+	if username == "" {
+		username = cfg.DisplayName
+	}
+	return NewSlackNotifier(cfg.WebhookURL, cfg.Channel, username), nil
+}
+
+// PagerDutyConfig represents the JSON configuration for a PagerDuty channel.
+type PagerDutyConfig struct {
+	RoutingKey string `json:"routing_key"`
+	Region     string `json:"region,omitempty"`
+	Severity   string `json:"severity,omitempty"`
+}
+
+// PagerDuty service regions and the event severities the Events API accepts.
+const (
+	pagerDutyRegionUS = "us"
+	pagerDutyRegionEU = "eu"
+)
+
+var pagerDutySeverities = []string{"critical", "error", "warning", "info"}
+
+// normalizePagerDutyConfig trims and lower-cases the free-form fields and
+// applies the defaults (region us, severity critical).
+func normalizePagerDutyConfig(cfg PagerDutyConfig) PagerDutyConfig {
+	cfg.RoutingKey = strings.TrimSpace(cfg.RoutingKey)
+	cfg.Region = strings.ToLower(strings.TrimSpace(cfg.Region))
+	cfg.Severity = strings.ToLower(strings.TrimSpace(cfg.Severity))
+	if cfg.Region == "" {
+		cfg.Region = pagerDutyRegionUS
+	}
+	if cfg.Severity == "" {
+		cfg.Severity = "critical"
+	}
+	return cfg
+}
+
+// ValidatePagerDutyConfig is the one place the PagerDuty channel rules live;
+// the notifier constructor and the service-level save validation both call it.
+// No format is enforced on the key: PagerDuty's own answer at test time is what
+// tells an operator the key is wrong.
+func ValidatePagerDutyConfig(cfg PagerDutyConfig) error {
+	cfg = normalizePagerDutyConfig(cfg)
+	if cfg.RoutingKey == "" {
+		return fmt.Errorf("PagerDuty routing key is required")
+	}
+	if cfg.Region != pagerDutyRegionUS && cfg.Region != pagerDutyRegionEU {
+		return fmt.Errorf("PagerDuty region must be %q or %q", pagerDutyRegionUS, pagerDutyRegionEU)
+	}
+	for _, s := range pagerDutySeverities {
+		if cfg.Severity == s {
+			return nil
+		}
+	}
+	return fmt.Errorf("PagerDuty severity must be one of %s", strings.Join(pagerDutySeverities, ", "))
+}
+
+// NewPagerDutyNotifierFromConfig deserializes a JSON config string and creates a PagerDuty notifier.
+func NewPagerDutyNotifierFromConfig(configJSON string, opts ...Option) (*PagerDutyNotifier, error) {
+	var cfg PagerDutyConfig
+	if err := json.Unmarshal([]byte(configJSON), &cfg); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal PagerDuty config: %w", err)
+	}
+	if err := ValidatePagerDutyConfig(cfg); err != nil {
+		return nil, err
+	}
+	cfg = normalizePagerDutyConfig(cfg)
+
+	var o factoryOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
+	n := NewPagerDutyNotifier(cfg.RoutingKey, cfg.Region, cfg.Severity, o.publicBaseURL)
+	n.endpoint = o.endpoint
+	return n, nil
 }
