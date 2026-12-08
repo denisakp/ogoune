@@ -7,6 +7,10 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.0.0-beta.10] - 2026-12-08
 
+### Fixed
+
+- **The container image and `make build-be` build the whole `cmd/api` package** instead of `main.go` alone. Since `ogoune rekey` moved into its own file, building the single file failed (`undefined: runRekey`), which stopped the release image from being built.
+
 ### Documentation
 
 - **Status page branding guide.** The status pages guide now documents logo and favicon upload limits, primary color, every allowed `theme_overrides` key and value, custom domain DNS and SSL states, Umami analytics, display options, and the Community "Powered by Ogoune" attribution.

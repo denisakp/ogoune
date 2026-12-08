@@ -26,7 +26,7 @@ build: build-fe build-be
 
 build-be: sqlc-check
 	mkdir -p dist
-	go build -o $(BINARY) ./cmd/api/main.go
+	go build -o $(BINARY) ./cmd/api
 
 # Host monitoring agent binary (spec 080). Version is stamped from git.
 # The agent is Linux-only (systemd packaging, Linux fleet), so this pins GOOS=linux

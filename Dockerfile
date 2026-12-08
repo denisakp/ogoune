@@ -50,7 +50,7 @@ COPY api/ api/
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -ldflags='-w -s -extldflags "-static"' \
     -a -installsuffix cgo \
-    -o ogoune ./cmd/api/main.go
+    -o ogoune ./cmd/api
 
 # Stage 3: Final Image
 FROM alpine:latest
