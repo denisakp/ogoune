@@ -5,6 +5,10 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A probe that cannot send ICMP no longer offers ICMP checks.** It declared ICMP unconditionally, so a probe without the privilege (or `ping_group_range`) would have reported every ICMP monitor as down. It now offers ICMP only when it can open an ICMP socket, and logs once when it cannot.
+
 ### Added
 
 - **Probe offline and recovery notices can also be emailed.** With `AGENT_DOWN_EXTERNAL_DELIVERY=true` (the setting host alerts already use), a location going offline or coming back is sent to your oldest SMTP channel as well as the in-app feed. Off by default.

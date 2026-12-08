@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/denisakp/ogoune/internal/domain"
+	"github.com/denisakp/ogoune/internal/icmp"
 	"github.com/denisakp/ogoune/internal/monitoring/strategy"
 	"github.com/denisakp/ogoune/pkg/agentwire"
 )
@@ -62,10 +63,22 @@ func loadProbeConfig(getenv func(string) string) (probeConfig, error) {
 }
 
 // probeCapabilities lists the check types this probe can run. Declared on every
-// poll so the instance learns about a change without a restart.
+// poll so the instance learns about a change without a restart. ICMP is declared
+// only when this machine can open an ICMP socket: a probe that could not ping
+// would report every ICMP monitor as down, a false failure.
 func probeCapabilities() []string {
-	return []string{string(domain.ResourceHTTP), string(domain.ResourceTCP), string(domain.ResourceDNS), string(domain.ResourceICMP), string(domain.ResourceKeyword)}
+	caps := []string{string(domain.ResourceHTTP), string(domain.ResourceTCP), string(domain.ResourceDNS), string(domain.ResourceKeyword)}
+	if r := icmp.Detect(); r.Available {
+		caps = append(caps, string(domain.ResourceICMP))
+	} else {
+		icmpUnavailableOnce.Do(func() {
+			slog.Warn("probe: ICMP checks not offered", "reason", r.Reason)
+		})
+	}
+	return caps
 }
+
+var icmpUnavailableOnce sync.Once
 
 type prober struct {
 	cfg        probeConfig
