@@ -9,6 +9,10 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 - **Status page branding guide.** The status pages guide now documents logo and favicon upload limits, primary color, every allowed `theme_overrides` key and value, custom domain DNS and SSL states, Umami analytics, display options, and the Community "Powered by Ogoune" attribution.
 
+### Fixed
+
+- **Probes could not be reached through a long poll or check private targets.** An empty probe poll was cut by the server's 15 s write timeout, so probes looked silent; the poll now outlives it. A probe can also check private targets with `OGOUNE_ALLOW_PRIVATE_TARGETS=true`.
+
 ### Added
 
 - **Check a monitor from several locations.** Register probes (the `ogoune-agent probe` mode, outbound

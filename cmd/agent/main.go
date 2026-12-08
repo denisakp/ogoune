@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/denisakp/ogoune/pkg/safenet"
 	"log/slog"
 	"net/http"
 	"os"
@@ -90,6 +91,7 @@ func runProbe() int {
 		return 2
 	}
 	setupLogging(cfg.LogLevel)
+	safenet.SetAllowPrivate(cfg.AllowPrivateTargets)
 	slog.Info("ogoune-agent probe starting", "version", version, "instance", cfg.BaseURL)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

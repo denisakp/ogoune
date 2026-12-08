@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -247,4 +248,29 @@ func TestProbe_LogsNeverContainSecrets(t *testing.T) {
 	assert.NotContains(t, logs, bad)
 	assert.NotContains(t, logs, "monitor-secret-pw")
 	assert.Contains(t, logs, "probe request refused")
+}
+
+// The server's write timeout is shorter than the long-poll: an empty poll must
+// still be answered (found by running a real probe; recorders hide it).
+func TestProbe_LongPollOutlivesServerWriteTimeout(t *testing.T) {
+	p := newProbeRig(t)
+	ph := v1.NewProbeHandler(p.locs, p.res)
+	ph.SetTiming(400*time.Millisecond, 20*time.Millisecond)
+	_, raw, _ := p.svc.Create(context.Background(), "eu")
+	r := chi.NewRouter()
+	r.Route("/probe", func(r chi.Router) {
+		r.Use(middleware.LocationCredentialAuth(p.svc))
+		r.Get("/work", ph.Work)
+	})
+	srv := httptest.NewUnstartedServer(r)
+	srv.Config.WriteTimeout = 150 * time.Millisecond
+	srv.Start()
+	defer srv.Close()
+
+	req, _ := http.NewRequest("GET", srv.URL+"/probe/work", nil)
+	req.Header.Set("Authorization", "Bearer "+raw)
+	resp, err := srv.Client().Do(req)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	assert.Equal(t, 204, resp.StatusCode)
 }

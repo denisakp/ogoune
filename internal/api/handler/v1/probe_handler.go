@@ -69,6 +69,10 @@ func (h *ProbeHandler) Work(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = h.locs.TouchSeen(ctx, loc.ID, h.now(), types)
 
+	// The server's global write timeout is shorter than the long-poll; lift it
+	// for this request only, or the connection is cut before the answer.
+	_ = http.NewResponseController(w).SetWriteDeadline(h.now().Add(h.longPoll + 10*time.Second))
+
 	deadline := h.now().Add(h.longPoll)
 	for {
 		reqs, err := h.locs.ClaimPending(ctx, loc.ID, h.now(), probeClaimBatch)

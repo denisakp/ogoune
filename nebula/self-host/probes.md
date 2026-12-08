@@ -22,6 +22,8 @@ OGOUNE_LOCATION_TOKEN=lc_live_xxxxxxxx \
 ogoune-agent probe
 ```
 
+Probes refuse private and loopback targets by default, like the instance. To check targets on the probe's own network set `OGOUNE_ALLOW_PRIVATE_TARGETS=true` on the probe.
+
 Use `https://`. The probe warns if you point it at plain `http://` on another host.
 
 The location shows as **never connected** until its first contact. A monitor can only be assigned to a location that has connected, because the probe declares which check types it can run.

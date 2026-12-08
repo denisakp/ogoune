@@ -35,14 +35,18 @@ type probeConfig struct {
 	Token              string
 	LogLevel           string
 	InsecureSkipVerify bool
+	// AllowPrivateTargets mirrors the instance's ALLOW_PRIVATE_TARGETS for this
+	// probe: a probe on a LAN checks LAN targets only if its operator says so.
+	AllowPrivateTargets bool
 }
 
 func loadProbeConfig(getenv func(string) string) (probeConfig, error) {
 	c := probeConfig{
-		BaseURL:            strings.TrimRight(getenv("OGOUNE_URL"), "/"),
-		Token:              getenv("OGOUNE_LOCATION_TOKEN"),
-		LogLevel:           getenv("OGOUNE_LOG_LEVEL"),
-		InsecureSkipVerify: getenv("OGOUNE_INSECURE") == "true" || getenv("OGOUNE_INSECURE") == "1",
+		BaseURL:             strings.TrimRight(getenv("OGOUNE_URL"), "/"),
+		Token:               getenv("OGOUNE_LOCATION_TOKEN"),
+		LogLevel:            getenv("OGOUNE_LOG_LEVEL"),
+		AllowPrivateTargets: getenv("OGOUNE_ALLOW_PRIVATE_TARGETS") == "true" || getenv("OGOUNE_ALLOW_PRIVATE_TARGETS") == "1",
+		InsecureSkipVerify:  getenv("OGOUNE_INSECURE") == "true" || getenv("OGOUNE_INSECURE") == "1",
 	}
 	if c.BaseURL == "" {
 		return c, errors.New("OGOUNE_URL is required (e.g. https://ogoune.example.com)")
