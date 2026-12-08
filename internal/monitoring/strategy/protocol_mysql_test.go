@@ -1,3 +1,5 @@
+//go:build !probe
+
 package strategy
 
 import (

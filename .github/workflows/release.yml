@@ -113,7 +113,7 @@ jobs:
           VERSION="${{ steps.vars.outputs.version }}"
           mkdir -p dist
           for arch in amd64 arm64; do
-            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build \
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -tags probe \
               -ldflags "-w -s -X main.version=${VERSION}" \
               -o "dist/ogoune-agent-linux-${arch}" ./cmd/agent
           done
