@@ -34,6 +34,42 @@ type ApiKey struct {
 	IsActive   bool               `json:"is_active"`
 }
 
+type CheckLocation struct {
+	ID               string      `json:"id"`
+	Name             string      `json:"name"`
+	CredentialHash   string      `json:"credential_hash"`
+	CredentialPrefix string      `json:"credential_prefix"`
+	IsActive         int64       `json:"is_active"`
+	LastSeenMs       pgtype.Int8 `json:"last_seen_ms"`
+	Capabilities     string      `json:"capabilities"`
+	CapabilitiesMs   pgtype.Int8 `json:"capabilities_ms"`
+	State            string      `json:"state"`
+	OfflineSinceMs   pgtype.Int8 `json:"offline_since_ms"`
+	Alerted          int64       `json:"alerted"`
+	CreatedMs        int64       `json:"created_ms"`
+	UpdatedMs        int64       `json:"updated_ms"`
+}
+
+type CheckRound struct {
+	ID         string      `json:"id"`
+	ResourceID string      `json:"resource_id"`
+	StartedMs  int64       `json:"started_ms"`
+	ClosedMs   pgtype.Int8 `json:"closed_ms"`
+	Required   int64       `json:"required"`
+	Total      int64       `json:"total"`
+	Outcome    string      `json:"outcome"`
+}
+
+type CheckRoundResult struct {
+	RoundID        string `json:"round_id"`
+	LocationID     string `json:"location_id"`
+	Status         string `json:"status"`
+	ResponseTimeMs int64  `json:"response_time_ms"`
+	Cause          string `json:"cause"`
+	ReceivedMs     int64  `json:"received_ms"`
+	Late           int64  `json:"late"`
+}
+
 type Component struct {
 	ID                     string             `json:"id"`
 	CreatedAt              pgtype.Timestamptz `json:"created_at"`
@@ -229,6 +265,16 @@ type IncidentUpdate struct {
 	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
 }
 
+type LocationCheckRequest struct {
+	ID         string      `json:"id"`
+	RoundID    string      `json:"round_id"`
+	ResourceID string      `json:"resource_id"`
+	LocationID string      `json:"location_id"`
+	CreatedMs  int64       `json:"created_ms"`
+	ClaimedMs  pgtype.Int8 `json:"claimed_ms"`
+	ExpiresMs  int64       `json:"expires_ms"`
+}
+
 type Maintenance struct {
 	ID             string             `json:"id"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
@@ -397,6 +443,18 @@ type ResourceHealth struct {
 	ReplicationLagSeconds pgtype.Float8      `json:"replication_lag_seconds"`
 	PrivilegeLimited      bool               `json:"privilege_limited"`
 	UnsupportedVersion    bool               `json:"unsupported_version"`
+}
+
+type ResourceLocation struct {
+	ResourceID         string `json:"resource_id"`
+	LocationID         string `json:"location_id"`
+	AllowCredentials   int64  `json:"allow_credentials"`
+	UnsupportedAlerted int64  `json:"unsupported_alerted"`
+}
+
+type ResourceLocationRule struct {
+	ResourceID string `json:"resource_id"`
+	Required   int64  `json:"required"`
 }
 
 type ResourceNotificationChannel struct {

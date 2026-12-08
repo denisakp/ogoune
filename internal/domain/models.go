@@ -875,6 +875,9 @@ const (
 	// NotificationCategoryHost marks agent-down / host-recovery feed entries
 	// (spec 083). Actionable — included in unread-escalation scope.
 	NotificationCategoryHost = "host"
+	// NotificationCategoryLocation marks probe location offline / back online /
+	// capability-lost feed entries (spec 099).
+	NotificationCategoryLocation = "location"
 )
 
 // Notification feed severities.

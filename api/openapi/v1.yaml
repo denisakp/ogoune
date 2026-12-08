@@ -1345,6 +1345,18 @@ components:
         prefix:
           type: string
       type: object
+    github_com_denisakp_ogoune_internal_dto_v1.CreateLocationRequest:
+      properties:
+        name:
+          type: string
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.CreateLocationResponse:
+      properties:
+        credential:
+          type: string
+        location:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.LocationResponse'
+      type: object
     github_com_denisakp_ogoune_internal_dto_v1.CreateTagRequest:
       properties:
         color:
@@ -1479,6 +1491,14 @@ components:
           type: array
           uniqueItems: false
         types:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.DeleteLocationResponse:
+      properties:
+        adjusted_monitors:
           items:
             type: string
           type: array
@@ -1975,6 +1995,45 @@ components:
         host_id:
           type: string
       type: object
+    github_com_denisakp_ogoune_internal_dto_v1.LocationResponse:
+      properties:
+        capabilities:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        created_at:
+          type: string
+        credential_prefix:
+          type: string
+        id:
+          type: string
+        is_active:
+          type: boolean
+        last_seen_at:
+          type: string
+        name:
+          type: string
+        offline_since:
+          type: string
+        state:
+          description: never | online | offline
+          type: string
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.LocationResultResponse:
+      properties:
+        cause:
+          type: string
+        late:
+          type: boolean
+        received_at:
+          type: string
+        response_time_ms:
+          type: integer
+        status:
+          description: up | down | silent
+          type: string
+      type: object
     github_com_denisakp_ogoune_internal_dto_v1.MarkAllReadResponse:
       properties:
         marked:
@@ -1993,6 +2052,48 @@ components:
           type: integer
         total:
           type: integer
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationInput:
+      properties:
+        allow_credentials:
+          type: boolean
+        id:
+          description: ID is a location id, or "main" for the instance itself.
+          type: string
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationResponse:
+      properties:
+        allow_credentials:
+          type: boolean
+        id:
+          type: string
+        last_result:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.LocationResultResponse'
+        name:
+          type: string
+        state:
+          description: main locations are always online
+          type: string
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationsResponse:
+      properties:
+        checks_impaired:
+          description: 'ChecksImpaired: at least one location did not answer its latest round.'
+          type: boolean
+        locations:
+          items:
+            $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationResponse'
+          type: array
+          uniqueItems: false
+        not_checked:
+          description: |-
+            NotChecked: no location answered its latest round, so the monitor is
+            effectively not being checked and must not be read as healthy.
+          type: boolean
+        required:
+          type: integer
+        required_explicit:
+          type: boolean
       type: object
     github_com_denisakp_ogoune_internal_dto_v1.MonitorResponse:
       properties:
@@ -2484,11 +2585,32 @@ components:
           description: Meta is short context (e.g. a monitor's target), omitted when empty.
           type: string
       type: object
+    github_com_denisakp_ogoune_internal_dto_v1.SetMonitorLocationsRequest:
+      properties:
+        locations:
+          items:
+            $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationInput'
+          type: array
+          uniqueItems: false
+        required:
+          description: Required is how many locations must fail; omitted means a majority.
+          type: integer
+      type: object
     ? github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-array_github_com_denisakp_ogoune_internal_dto_v1_ErasureAccountResponse
     : properties:
         data:
           items:
             $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErasureAccountResponse'
+          type: array
+          uniqueItems: false
+        meta:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MetaResponse'
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-array_github_com_denisakp_ogoune_internal_dto_v1_LocationResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.LocationResponse'
           type: array
           uniqueItems: false
         meta:
@@ -2536,6 +2658,13 @@ components:
         meta:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MetaResponse'
       type: object
+    github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CreateLocationResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.CreateLocationResponse'
+        meta:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MetaResponse'
+      type: object
     github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CredentialResponse:
       properties:
         data:
@@ -2554,6 +2683,13 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.DashboardResponse'
+        meta:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MetaResponse'
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_DeleteLocationResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.DeleteLocationResponse'
         meta:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MetaResponse'
       type: object
@@ -2606,6 +2742,13 @@ components:
         meta:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MetaResponse'
       type: object
+    github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_LocationResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.LocationResponse'
+        meta:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MetaResponse'
+      type: object
     github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_MarkAllReadResponse:
       properties:
         data:
@@ -2617,6 +2760,13 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MessageResponse'
+        meta:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MetaResponse'
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_MonitorLocationsResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationsResponse'
         meta:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MetaResponse'
       type: object
@@ -2769,6 +2919,13 @@ components:
             $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.WidgetInstance'
           type: array
           uniqueItems: false
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.UpdateLocationRequest:
+      properties:
+        is_active:
+          type: boolean
+        name:
+          type: string
       type: object
     github_com_denisakp_ogoune_internal_dto_v1.UpdateReportSettingsRequest:
       properties:
@@ -4003,6 +4160,147 @@ paths:
       summary: Download config-derived Grafana dashboard (JSON)
       tags:
         - integrations
+  /locations:
+    get:
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-array_github_com_denisakp_ogoune_internal_dto_v1_LocationResponse'
+          description: OK
+      security:
+        - BearerAuth: []
+      summary: List probe locations
+      tags:
+        - locations
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                - $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.CreateLocationRequest'
+                  summary: body
+                  description: Location
+        description: Location
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CreateLocationResponse'
+          description: Created
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Conflict
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Unprocessable Entity
+      security:
+        - BearerAuth: []
+      summary: Register a probe location
+      tags:
+        - locations
+  /locations/{id}:
+    delete:
+      parameters:
+        - description: Location ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_DeleteLocationResponse'
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Not Found
+      security:
+        - BearerAuth: []
+      summary: Delete a location
+      tags:
+        - locations
+    patch:
+      parameters:
+        - description: Location ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                - $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.UpdateLocationRequest'
+                  summary: body
+                  description: Changes
+        description: Changes
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_LocationResponse'
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Not Found
+      security:
+        - BearerAuth: []
+      summary: Rename, enable or disable a location
+      tags:
+        - locations
+  /locations/{id}/rotate-credential:
+    post:
+      parameters:
+        - description: Location ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CreateLocationResponse'
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Not Found
+      security:
+        - BearerAuth: []
+      summary: Rotate a location credential
+      tags:
+        - locations
   /me/privacy:
     get:
       description: Counts per category of personal data held about the signed-in user, the categories that are not personal data, and configurations that could not be checked. Interactive sessions only.
@@ -4803,6 +5101,76 @@ paths:
       summary: Live snapshot of a monitor
       tags:
         - monitors
+  /monitors/{id}/locations:
+    get:
+      parameters:
+        - description: Monitor ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_MonitorLocationsResponse'
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Not Found
+      security:
+        - BearerAuth: []
+      summary: A monitor's locations and their latest results
+      tags:
+        - locations
+    put:
+      parameters:
+        - description: Monitor ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                - $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.SetMonitorLocationsRequest'
+                  summary: body
+                  description: Locations and rule
+        description: Locations and rule
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_MonitorLocationsResponse'
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Unprocessable Entity
+      security:
+        - BearerAuth: []
+      summary: Choose where a monitor runs
+      tags:
+        - locations
   /monitors/{id}/pause:
     post:
       parameters:

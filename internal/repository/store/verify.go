@@ -47,6 +47,7 @@ var (
 	// Spec 079 — Agent device monitoring
 	_ port.HostRepository           = (*HostRepositorySQLC)(nil)
 	_ port.HostAlertStateRepository = (*HostAlertStateRepositorySQLC)(nil)
+	_ port.LocationRepository       = (*LocationRepositorySQLC)(nil)
 
 	_ port.NotificationEscalationStateRepository = (*NotificationEscalationStateRepositorySQLC)(nil)
 	_ port.HostCredentialRepository              = (*HostCredentialRepositorySQLC)(nil)

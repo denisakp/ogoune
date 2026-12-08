@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -27,6 +28,10 @@ func main() {
 			fmt.Println(version)
 			return
 		}
+	}
+
+	if len(os.Args) > 1 && os.Args[1] == "probe" {
+		os.Exit(runProbe())
 	}
 
 	cfg, err := Load(os.Args[1:], os.Getenv, os.ReadFile)
@@ -75,4 +80,24 @@ func setupLogging(level string) {
 		lvl = slog.LevelInfo
 	}
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: lvl})))
+}
+
+// runProbe is the `probe` subcommand (spec 099): run checks for a location.
+func runProbe() int {
+	cfg, err := loadProbeConfig(os.Getenv)
+	if err != nil {
+		slog.Error("ogoune-agent probe: invalid configuration", "error", err)
+		return 2
+	}
+	setupLogging(cfg.LogLevel)
+	slog.Info("ogoune-agent probe starting", "version", version, "instance", cfg.BaseURL)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	client := &http.Client{Timeout: probeLongPollTimeout, Transport: probeTransport(cfg.InsecureSkipVerify)}
+	if err := newProber(cfg, client).Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+		slog.Error("ogoune-agent probe stopped", "error", err)
+		return 1
+	}
+	slog.Info("ogoune-agent probe stopped cleanly")
+	return 0
 }

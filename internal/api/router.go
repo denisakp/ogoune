@@ -27,6 +27,22 @@ const (
 
 // NewRouter creates and configures the main HTTP router with all JSON API routes.
 // All endpoints return JSON responses - no HTML rendering.
+// routerOptions carries optional route groups so adding one does not change
+// NewRouter's positional signature.
+type routerOptions struct {
+	locationSvc     *service.LocationService
+	locationHandler *v1handler.LocationHandler
+	probeHandler    *v1handler.ProbeHandler
+}
+
+// RouterOption configures optional routes.
+type RouterOption func(*routerOptions)
+
+// WithLocations mounts the multi-location routes (spec 099).
+func WithLocations(svc *service.LocationService, h *v1handler.LocationHandler, p *v1handler.ProbeHandler) RouterOption {
+	return func(o *routerOptions) { o.locationSvc, o.locationHandler, o.probeHandler = svc, h, p }
+}
+
 func NewRouter(
 	pingHandler *handler.PingHandler,
 	activityHandler *handler.MonitoringActivityHandler,
@@ -69,7 +85,12 @@ func NewRouter(
 	hostCredentialService *service.HostCredentialService,
 	enableSwagger bool,
 	cfg *config.Config,
+	opts ...RouterOption,
 ) http.Handler {
+	var ro routerOptions
+	for _, o := range opts {
+		o(&ro)
+	}
 	r := chi.NewRouter()
 
 	// Standard middleware stack for logging, recovery, and request tracking
@@ -257,6 +278,16 @@ func NewRouter(
 		// operator-auth group and wrapped by HostCredentialAuth.
 		r.With(middleware.HostCredentialAuth(hostCredentialService)).Get("/agent/stream", agentStreamV1Handler.Stream)
 
+		// Remote probes (spec 099) — authenticated by the location credential,
+		// not operator auth; they can only fetch their own work and post results.
+		if ro.probeHandler != nil {
+			r.Route("/probe", func(r chi.Router) {
+				r.Use(middleware.LocationCredentialAuth(ro.locationSvc))
+				r.Get("/work", ro.probeHandler.Work)
+				r.Post("/results", ro.probeHandler.Results)
+			})
+		}
+
 		// Authenticated v1 sub-group
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.AuthMiddleware(authService, apiKeyService, sessionService))
@@ -274,8 +305,21 @@ func NewRouter(
 					r.With(httprate.LimitByIP(cfg.RateLimitAuth, cfg.RateLimitAuthWindow)).Post("/erasure", privacyV1Handler.Erase)
 				})
 			}
+			if ro.locationHandler != nil {
+				r.Route("/locations", func(r chi.Router) {
+					r.Get("/", ro.locationHandler.List)
+					r.With(middleware.RequireReadWrite).Post("/", ro.locationHandler.Create)
+					r.With(middleware.RequireReadWrite).Patch("/{id}", ro.locationHandler.Update)
+					r.With(middleware.RequireReadWrite).Delete("/{id}", ro.locationHandler.Delete)
+					r.With(middleware.RequireReadWrite).Post("/{id}/rotate-credential", ro.locationHandler.RotateCredential)
+				})
+			}
 			// Monitors
 			r.Route("/monitors", func(r chi.Router) {
+				if ro.locationHandler != nil {
+					r.Get("/{id}/locations", ro.locationHandler.GetMonitorLocations)
+					r.With(middleware.RequireReadWrite).Put("/{id}/locations", ro.locationHandler.SetMonitorLocations)
+				}
 				r.Get("/", monitorV1Handler.List)
 				r.With(middleware.RequireReadWrite).Post("/", monitorV1Handler.Create)
 				// Bulk import/export. Import is write-scoped; export is read.

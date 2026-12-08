@@ -16,6 +16,7 @@ const ApiKeysSettingsView = () => import('@/views/settings/ApiKeysView.vue')
 const EscalationSettingsView = () => import('@/views/settings/EscalationView.vue')
 const OrgGeneralSettingsView = () => import('@/views/settings/OrgGeneralView.vue')
 const StatusPageSettingsView = () => import('@/views/settings/StatusPageSettingsView.vue')
+const LocationsSettingsView = () => import('@/views/settings/LocationsView.vue')
 const AnnouncementsSettingsView = () => import('@/views/settings/AnnouncementsView.vue')
 const TwoFactorRecoverView = () => import('@/views/auth/TwoFactorRecoverView.vue')
 const TwoFactorResetView = () => import('@/views/auth/TwoFactorResetView.vue')
@@ -234,6 +235,12 @@ const routes: RouteRecordRaw[] = [
     name: 'ApiKeys',
     component: ApiKeysSettingsView,
     meta: { requiresAuth: true, requiresLayout: true, breadcrumbLabel: 'API keys' },
+  },
+  {
+    path: '/locations',
+    name: 'Locations',
+    component: LocationsSettingsView,
+    meta: { requiresAuth: true, requiresLayout: true, breadcrumbLabel: 'Locations' },
   },
   // Legacy /settings/* redirects (sidebar split per design).
   { path: '/settings/notifications', redirect: '/notifications' },

@@ -133,6 +133,10 @@ type CheckResult struct {
 	KeywordContext    *KeywordCheckContext // Non-nil for keyword monitor checks only
 	DatabaseHealth    *DatabaseHealth      // Non-nil for postgres/mysql protocol checks that collected something
 	ReadBodySize      int64                // Actual bytes read before excerpt truncation; 0 for non-keyword checks
+	// Locations is set only on a result decided across several locations
+	// (spec 099): every location's verdict for the round. Nil for a single
+	// location, so existing behavior is untouched.
+	Locations []LocationOutcomeView
 }
 
 // CheckStrategy defines the interface for executing health checks on resources.

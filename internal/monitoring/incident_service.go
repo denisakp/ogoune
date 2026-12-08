@@ -217,11 +217,34 @@ func (s *IncidentService) recordDetection(ctx context.Context, incident *domain.
 	detectedStep := &domain.IncidentEventStep{
 		IncidentID: incident.ID,
 		Step:       domain.IncidentEventStepDetected,
-		Message:    stringPtr(fmt.Sprintf("Incident detected: %s", humanizeCause(incident.Cause))),
+		Message:    stringPtr(fmt.Sprintf("Incident detected: %s", humanizeCause(incident.Cause)) + locationsSummary(result.Locations)),
 	}
 	if _, err := s.eventSteps.Create(ctx, detectedStep); err != nil {
 		slog.Warn("failed to create detected event step", "incident_id", incident.ID, "error", err)
 	}
+}
+
+// locationsSummary says, in the timeline, which locations failed, passed or did
+// not report when the decision was taken (spec 099, FR-010). Empty for a monitor
+// that checks from one place, so its timeline reads exactly as before.
+func locationsSummary(views []domain.LocationOutcomeView) string {
+	if len(views) == 0 {
+		return ""
+	}
+	groups := map[domain.LocationOutcome][]string{}
+	for _, v := range views {
+		groups[v.Status] = append(groups[v.Status], v.Name)
+	}
+	var parts []string
+	for _, k := range []struct {
+		st    domain.LocationOutcome
+		label string
+	}{{domain.LocationDown, "failing"}, {domain.LocationUp, "passing"}, {domain.LocationSilent, "not reporting"}} {
+		if n := groups[k.st]; len(n) > 0 {
+			parts = append(parts, k.label+": "+strings.Join(n, ", "))
+		}
+	}
+	return " (" + strings.Join(parts, "; ") + ")"
 }
 
 const errFindIncidents = "failed to find incidents: %w"
@@ -590,7 +613,7 @@ func (s *IncidentService) ResolveIncident(ctx context.Context, r *domain.Resourc
 	resolvedStep := &domain.IncidentEventStep{
 		IncidentID: activeIncident.ID,
 		Step:       domain.IncidentEventStepResolved,
-		Message:    stringPtr("Incident resolved: resource is back up"),
+		Message:    stringPtr("Incident resolved: resource is back up" + locationsSummary(result.Locations)),
 	}
 
 	if _, err := s.eventSteps.Create(ctx, resolvedStep); err != nil {

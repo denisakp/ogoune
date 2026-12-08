@@ -11,6 +11,13 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Check a monitor from several locations.** Register probes (the `ogoune-agent probe` mode, outbound
+  HTTPS only), pick per monitor which locations check it and how many must fail ("N of M"), and an
+  incident opens only when enough locations agree. Silent or offline probes are never counted as
+  failures and never hide one; you see "checks impaired" and get a feed notification. One incident
+  and one alert per monitor, with the failing locations recorded in the timeline. Monitors you do not
+  change behave exactly as before. See [Probes](nebula/self-host/probes.md).
+
 - **Two-factor (TOTP) secrets are now encrypted at rest.** New enrolments are stored under the
   instance key (`APP_SECRET_KEY` or Vault) in the same versioned form as other secrets. Nothing
   breaks on upgrade: secrets stored by earlier releases keep working until `ogoune rekey` converts
