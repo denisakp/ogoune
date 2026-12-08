@@ -14,6 +14,7 @@ import (
 	"github.com/denisakp/ogoune/internal/domain"
 	"github.com/denisakp/ogoune/internal/dto"
 	"github.com/denisakp/ogoune/internal/repository/sqlc/dynquery"
+	"github.com/denisakp/ogoune/internal/service"
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -401,6 +402,20 @@ func TestMonitorHandler_Create_MissingType_Returns422WithFields(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &out))
 	assert.Equal(t, "VALIDATION_FAILED", out.Type)
 	assert.NotEmpty(t, out.Errors, "errors should be non-empty")
+}
+
+func TestMonitorHandler_Create_ICMPUnavailable_Returns503(t *testing.T) {
+	svc := &mockMonitorService{createErr: service.ErrICMPUnavailable}
+	router := newMonitorRouter(svc)
+
+	body := []byte(`{"name":"Ping","type":"icmp","target":"1.1.1.1","interval":60,"timeout":10}`)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/monitors", bytes.NewReader(body))
+	req = injectReadWriteScope(req)
+	rr := httptest.NewRecorder()
+	router.ServeHTTP(rr, req)
+
+	require.Equal(t, http.StatusServiceUnavailable, rr.Code)
+	assert.Contains(t, rr.Body.String(), "ENABLE_ICMP")
 }
 
 // mockMonitorServiceNotFound always returns service.ErrResourceNotFound on GetResourceByID.

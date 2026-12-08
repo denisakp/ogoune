@@ -7,6 +7,7 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Creating an ICMP monitor while ICMP is unavailable now says so.** With `ENABLE_ICMP` off (or no raw-socket capability) `POST /api/v1/monitors` answered a generic 500 "failed to create monitor". It now returns 503 with the reason.
 - **A probe that cannot send ICMP no longer offers ICMP checks.** It declared ICMP unconditionally, so a probe without the privilege (or `ping_group_range`) would have reported every ICMP monitor as down. It now offers ICMP only when it can open an ICMP socket, and logs once when it cannot.
 
 ### Added

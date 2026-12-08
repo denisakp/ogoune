@@ -216,6 +216,10 @@ func (h *MonitorHandler) Create(w http.ResponseWriter, r *http.Request) {
 			respondError(w, r, http.StatusUnprocessableEntity, "VALIDATION_FAILED", err.Error())
 			return
 		}
+		if errors.Is(err, service.ErrICMPUnavailable) {
+			respondError(w, r, http.StatusServiceUnavailable, "UNAVAILABLE", err.Error())
+			return
+		}
 		respondError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to create monitor")
 		return
 	}
