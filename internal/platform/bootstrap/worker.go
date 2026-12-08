@@ -66,7 +66,8 @@ func InitWorker(app *App) {
 
 	// Probe location liveness (spec 099). Cheap scan; no-op without locations.
 	if app.NotificationFeedService != nil {
-		locLiveness := service.NewLocationLivenessService(app.LocationRepo, app.ResourceRepo, app.NotificationFeedService)
+		locLiveness := service.NewLocationLivenessService(app.LocationRepo, app.ResourceRepo, app.NotificationFeedService).
+			WithExternalDelivery(app.NotificationChannelRepo, app.Cfg.AgentDownExternalDelivery)
 		if err := locLiveness.Start(context.Background(), 30*time.Second); err != nil {
 			slog.Error("failed to start location liveness scanner", "error", err)
 		}
@@ -417,7 +418,8 @@ func newRoundRunner(app *App, executor monitoring.Executor) *monitoring.RoundRun
 		app.LocationService.OnAssignmentChange = rr.Invalidate
 	}
 	if app.NotificationFeedService != nil {
-		live := service.NewLocationLivenessService(app.LocationRepo, app.ResourceRepo, app.NotificationFeedService)
+		live := service.NewLocationLivenessService(app.LocationRepo, app.ResourceRepo, app.NotificationFeedService).
+			WithExternalDelivery(app.NotificationChannelRepo, app.Cfg.AgentDownExternalDelivery)
 		rr.OnUnsupported = live.OnUnsupported
 	}
 	app.RoundRunner = rr
