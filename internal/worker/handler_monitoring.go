@@ -63,6 +63,10 @@ type MonitoringTaskHandler struct {
 	components   *service.ComponentService
 	scheduler    port.ConfirmationRescheduler
 
+	// rounds runs a monitor across its locations (spec 099). Nil keeps the
+	// plain single-location path.
+	rounds *monitoring.RoundRunner
+
 	// resourceHealth stores the latest database health per monitor (spec 088).
 	// Optional: a nil repository simply skips persistence, so no existing caller
 	// is forced to supply one.
@@ -70,6 +74,12 @@ type MonitoringTaskHandler struct {
 
 	lockMu        sync.Mutex
 	resourceLocks map[string]*sync.Mutex
+}
+
+// WithRounds attaches the multi-location round runner (spec 099).
+func (h *MonitoringTaskHandler) WithRounds(r *monitoring.RoundRunner) *MonitoringTaskHandler {
+	h.rounds = r
+	return h
 }
 
 // WithResourceHealth attaches the database-health store. Separate from the
@@ -183,15 +193,51 @@ func (h *MonitoringTaskHandler) ProcessTask(ctx context.Context, task *asynq.Tas
 	// Store the previous status for state transitions
 	previousStatus := resource.Status
 
-	// Execute the health check
-	result, err := h.executor.ExecuteCheck(resource)
-	if err != nil {
-		return fmt.Errorf("failed to execute check for resource %s: %w", resource.ID, err)
+	// Execute the health check. A monitor with remote locations runs as a round
+	// (spec 099); every other monitor takes the unchanged single-check path.
+	var (
+		result             domain.CheckResult
+		activeMaintenances []*domain.Maintenance
+		maintenanceFetched bool
+		undecided          bool
+	)
+	if h.rounds != nil && h.rounds.HasRemote(ctx, resource.ID) {
+		// Under maintenance no probe is asked to check anything (FR-019).
+		activeMaintenances, _ = h.maintenances.FindActiveForResource(ctx, resource.ID, time.Now())
+		maintenanceFetched = true
+		round, rerr := h.rounds.Run(ctx, resource, monitoring.RunOptions{LocalOnly: len(activeMaintenances) > 0})
+		if rerr != nil {
+			return fmt.Errorf("failed to execute check for resource %s: %w", resource.ID, rerr)
+		}
+		result = round.Result
+		undecided = round.Outcome == domain.RoundUndecided
+	} else {
+		var execErr error
+		result, execErr = h.executor.ExecuteCheck(resource)
+		if execErr != nil {
+			return fmt.Errorf("failed to execute check for resource %s: %w", resource.ID, execErr)
+		}
+	}
+
+	if undecided {
+		// Too few locations answered to decide: neither a failure nor a success.
+		// No activity row (flap detection counts them) and the failure count is
+		// untouched; an in-progress confirmation keeps its cadence (D6).
+		if resource.FailureCount > 0 {
+			interval := resource.ConfirmationInterval
+			if interval <= 0 {
+				interval = defaultConfirmationInterval
+			}
+			h.reschedule(ctx, resource, interval)
+		}
+		return nil
 	}
 
 	activity := activityFromResult(resource, result)
 	// Maintenance override: if resource under maintenance, mark activity and skip business transitions
-	activeMaintenances, _ := h.maintenances.FindActiveForResource(ctx, resource.ID, time.Now())
+	if !maintenanceFetched {
+		activeMaintenances, _ = h.maintenances.FindActiveForResource(ctx, resource.ID, time.Now())
+	}
 	if len(activeMaintenances) > 0 {
 		activity.IsMaintenance = true
 		if err := h.activities.Create(ctx, activity); err != nil {

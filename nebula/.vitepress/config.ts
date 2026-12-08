@@ -86,6 +86,7 @@ export default withMermaid(defineConfig({
             { text: 'Configuration', link: '/self-host/configuration' },
             { text: 'Encryption keys & Vault', link: '/self-host/encryption-keys' },
             { text: 'Host agent', link: '/self-host/agent' },
+            { text: 'Probes (multi-location)', link: '/self-host/probes' },
             { text: 'Observability (Prometheus)', link: '/self-host/observability' },
             { text: 'Upgrading', link: '/self-host/upgrading' },
             { text: 'Compatibility', link: '/self-host/compatibility' },

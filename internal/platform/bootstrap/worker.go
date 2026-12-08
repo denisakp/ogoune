@@ -64,6 +64,14 @@ func InitWorker(app *App) {
 			"external_delivery", app.Cfg.AgentDownExternalDelivery)
 	}
 
+	// Probe location liveness (spec 099). Cheap scan; no-op without locations.
+	if app.NotificationFeedService != nil {
+		locLiveness := service.NewLocationLivenessService(app.LocationRepo, app.ResourceRepo, app.NotificationFeedService)
+		if err := locLiveness.Start(context.Background(), 30*time.Second); err != nil {
+			slog.Error("failed to start location liveness scanner", "error", err)
+		}
+	}
+
 	// Unread-notification escalation (spec 083 US2). Edition-agnostic; guarded by config.
 	if app.Cfg.NotificationEscalationEnabled {
 		esc := service.NewNotificationEscalationService(
@@ -126,7 +134,8 @@ func initTimingWheelWorker(app *App, enrichmentService *service.EnrichmentServic
 	app.DetectorIncidentSvc = incidentService
 
 	monitoringHandler := worker.NewMonitoringTaskHandler(app.ResourceRepo, app.MonitoringActivityRepo, app.MaintenanceRepo, app.IncidentDiagnosticsRepo, executor, incidentService, app.ComponentService, app.ConfirmationScheduler).
-		WithResourceHealth(app.ResourceHealthRepo)
+		WithResourceHealth(app.ResourceHealthRepo).
+		WithRounds(newRoundRunner(app, executor))
 
 	startTimingWheelDispatcher(tw, monitoringHandler, app.SchedulerCfg.TimingWheel.MaxWorkers)
 	startTimingWheelExpiryCheck(app, enrichmentService)
@@ -340,7 +349,8 @@ func initAsynqProcessor(app *App, enrichmentService *service.EnrichmentService) 
 	app.DetectorIncidentSvc = incidentService
 
 	monitoringHandler := worker.NewMonitoringTaskHandler(app.ResourceRepo, app.MonitoringActivityRepo, app.MaintenanceRepo, app.IncidentDiagnosticsRepo, executor, incidentService, app.ComponentService, app.ConfirmationScheduler).
-		WithResourceHealth(app.ResourceHealthRepo)
+		WithResourceHealth(app.ResourceHealthRepo).
+		WithRounds(newRoundRunner(app, executor))
 	maintenanceTaskHandler := maintenance.NewTaskHandler(app.MaintenanceRepo, &maintenance.AsynqClientAdapter{Client: app.AsynqClient})
 
 	expiryNotificationLogRepo := app.ExpiryNotificationLogRepo
@@ -396,4 +406,20 @@ func initAsynqProcessor(app *App, enrichmentService *service.EnrichmentService) 
 	slog.Info("waiting for worker to start", "delay", "10s")
 	time.Sleep(10 * time.Second)
 	slog.Info("background worker started")
+}
+
+// newRoundRunner builds the multi-location round runner (spec 099). Wired at
+// BOTH monitoring construction sites: a monitor with no remote location takes
+// the unchanged single-check path in either runtime.
+func newRoundRunner(app *App, executor monitoring.Executor) *monitoring.RoundRunner {
+	rr := monitoring.NewRoundRunner(executor, app.LocationRepo)
+	if app.LocationService != nil {
+		app.LocationService.OnAssignmentChange = rr.Invalidate
+	}
+	if app.NotificationFeedService != nil {
+		live := service.NewLocationLivenessService(app.LocationRepo, app.ResourceRepo, app.NotificationFeedService)
+		rr.OnUnsupported = live.OnUnsupported
+	}
+	app.RoundRunner = rr
+	return rr
 }

@@ -1698,6 +1698,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List probe locations */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-array_github_com_denisakp_ogoune_internal_dto_v1_LocationResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Register a probe location */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Location */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CreateLocationRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CreateLocationResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a location */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Location ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_DeleteLocationResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Rename, enable or disable a location */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Location ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Changes */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.UpdateLocationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_LocationResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/locations/{id}/rotate-credential": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate a location credential */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Location ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CreateLocationResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/privacy": {
         parameters: {
             query?: never;
@@ -2864,6 +3076,100 @@ export interface paths {
             };
         };
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/monitors/{id}/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A monitor's locations and their latest results */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Monitor ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_MonitorLocationsResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        /** Choose where a monitor runs */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Monitor ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Locations and rule */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SetMonitorLocationsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_MonitorLocationsResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
         post?: never;
         delete?: never;
         options?: never;
@@ -5556,6 +5862,13 @@ export interface components {
             credential?: string;
             prefix?: string;
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.CreateLocationRequest": {
+            name?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.CreateLocationResponse": {
+            credential?: string;
+            location?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.LocationResponse"];
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.CreateTagRequest": {
             color?: string;
             description?: string;
@@ -5622,6 +5935,9 @@ export interface components {
             resourceIds?: string[];
             tagIds?: string[];
             types?: string[];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.DeleteLocationResponse": {
+            adjusted_monitors?: string[];
         };
         "github_com_denisakp_ogoune_internal_dto_v1.DiskUsageDTO": {
             mount?: string;
@@ -5922,6 +6238,26 @@ export interface components {
         "github_com_denisakp_ogoune_internal_dto_v1.LinkHostRequest": {
             host_id?: string;
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.LocationResponse": {
+            capabilities?: string[];
+            created_at?: string;
+            credential_prefix?: string;
+            id?: string;
+            is_active?: boolean;
+            last_seen_at?: string;
+            name?: string;
+            offline_since?: string;
+            /** @description never | online | offline */
+            state?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.LocationResultResponse": {
+            cause?: string;
+            late?: boolean;
+            received_at?: string;
+            response_time_ms?: number;
+            /** @description up | down | silent */
+            status?: string;
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.MarkAllReadResponse": {
             marked?: number;
         };
@@ -5932,6 +6268,31 @@ export interface components {
             page?: number;
             per_page?: number;
             total?: number;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationInput": {
+            allow_credentials?: boolean;
+            /** @description ID is a location id, or "main" for the instance itself. */
+            id?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationResponse": {
+            allow_credentials?: boolean;
+            id?: string;
+            last_result?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.LocationResultResponse"];
+            name?: string;
+            /** @description main locations are always online */
+            state?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationsResponse": {
+            /** @description ChecksImpaired: at least one location did not answer its latest round. */
+            checks_impaired?: boolean;
+            locations?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationResponse"][];
+            /**
+             * @description NotChecked: no location answered its latest round, so the monitor is
+             *     effectively not being checked and must not be read as healthy.
+             */
+            not_checked?: boolean;
+            required?: number;
+            required_explicit?: boolean;
         };
         "github_com_denisakp_ogoune_internal_dto_v1.MonitorResponse": {
             component_id?: string;
@@ -6159,8 +6520,17 @@ export interface components {
             /** @description Meta is short context (e.g. a monitor's target), omitted when empty. */
             meta?: string;
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.SetMonitorLocationsRequest": {
+            locations?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationInput"][];
+            /** @description Required is how many locations must fail; omitted means a majority. */
+            required?: number;
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-array_github_com_denisakp_ogoune_internal_dto_v1_ErasureAccountResponse": {
             data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErasureAccountResponse"][];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-array_github_com_denisakp_ogoune_internal_dto_v1_LocationResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.LocationResponse"][];
             meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
         };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_ComponentResponse": {
@@ -6187,6 +6557,10 @@ export interface components {
             data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CreateHostCredentialResponse"];
             meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CreateLocationResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CreateLocationResponse"];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CredentialResponse": {
             data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CredentialResponse"];
             meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
@@ -6197,6 +6571,10 @@ export interface components {
         };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_DashboardResponse": {
             data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.DashboardResponse"];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_DeleteLocationResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.DeleteLocationResponse"];
             meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
         };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_ErasurePreviewResponse": {
@@ -6227,12 +6605,20 @@ export interface components {
             data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.IncidentUpdateResponse"];
             meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_LocationResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.LocationResponse"];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_MarkAllReadResponse": {
             data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MarkAllReadResponse"];
             meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
         };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_MessageResponse": {
             data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MessageResponse"];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_MonitorLocationsResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MonitorLocationsResponse"];
             meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
         };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_MonitorResponse": {
@@ -6313,6 +6699,10 @@ export interface components {
             scope?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.DashboardScope"];
             visibility?: string;
             widgets?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.WidgetInstance"][];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.UpdateLocationRequest": {
+            is_active?: boolean;
+            name?: string;
         };
         "github_com_denisakp_ogoune_internal_dto_v1.UpdateReportSettingsRequest": {
             enabled?: boolean;
