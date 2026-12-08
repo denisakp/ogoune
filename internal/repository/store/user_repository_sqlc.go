@@ -15,6 +15,7 @@ import (
 	"github.com/denisakp/ogoune/internal/repository"
 	pgsqlc "github.com/denisakp/ogoune/internal/repository/sqlc/pg"
 	sqlitesqlc "github.com/denisakp/ogoune/internal/repository/sqlc/sqlite"
+	"github.com/denisakp/ogoune/pkg/crypto"
 )
 
 type UserRepositorySQLC struct {
@@ -38,6 +39,10 @@ func (r *UserRepositorySQLC) unconfigured() error {
 
 func (r *UserRepositorySQLC) Create(ctx context.Context, u *domain.User) (*domain.User, error) {
 	u.EnsureID()
+	secret, err := protectTwoFactorSecret(u.TwoFactorSecret)
+	if err != nil {
+		return nil, err
+	}
 	now := time.Now()
 	if u.CreatedAt.IsZero() {
 		u.CreatedAt = now
@@ -55,7 +60,7 @@ func (r *UserRepositorySQLC) Create(ctx context.Context, u *domain.User) (*domai
 			PasswordInitialized:  u.PasswordInitialized,
 			ForcePasswordChange:  u.ForcePasswordChange,
 			TwoFactorEnabled:     u.TwoFactorEnabled,
-			TwoFactorSecret:      u.TwoFactorSecret,
+			TwoFactorSecret:      secret,
 			TwoFactorBackupCodes: u.TwoFactorBackupCodes,
 			LastLoginAt:          pgTimestampFromPtr(u.LastLoginAt),
 			CreatedAt:            pgtype.Timestamptz{Time: u.CreatedAt, Valid: true},
@@ -74,7 +79,7 @@ func (r *UserRepositorySQLC) Create(ctx context.Context, u *domain.User) (*domai
 			PasswordInitialized:  boolToInt64(u.PasswordInitialized),
 			ForcePasswordChange:  boolToInt64(u.ForcePasswordChange),
 			TwoFactorEnabled:     boolToInt64(u.TwoFactorEnabled),
-			TwoFactorSecret:      u.TwoFactorSecret,
+			TwoFactorSecret:      secret,
 			TwoFactorBackupCodes: u.TwoFactorBackupCodes,
 			LastLoginAt:          nullTimeFromPtr(u.LastLoginAt),
 			CreatedAt:            u.CreatedAt,
@@ -193,6 +198,10 @@ func (r *UserRepositorySQLC) FindByEmail(ctx context.Context, email string) (*do
 }
 
 func (r *UserRepositorySQLC) Update(ctx context.Context, u *domain.User) error {
+	secret, err := protectTwoFactorSecret(u.TwoFactorSecret)
+	if err != nil {
+		return err
+	}
 	u.UpdatedAt = time.Now()
 	switch {
 	case r.pgQ != nil:
@@ -204,7 +213,7 @@ func (r *UserRepositorySQLC) Update(ctx context.Context, u *domain.User) error {
 			PasswordInitialized:  u.PasswordInitialized,
 			ForcePasswordChange:  u.ForcePasswordChange,
 			TwoFactorEnabled:     u.TwoFactorEnabled,
-			TwoFactorSecret:      u.TwoFactorSecret,
+			TwoFactorSecret:      secret,
 			TwoFactorBackupCodes: u.TwoFactorBackupCodes,
 			LastLoginAt:          pgTimestampFromPtr(u.LastLoginAt),
 			UpdatedAt:            pgtype.Timestamptz{Time: u.UpdatedAt, Valid: true},
@@ -218,7 +227,7 @@ func (r *UserRepositorySQLC) Update(ctx context.Context, u *domain.User) error {
 			PasswordInitialized:  boolToInt64(u.PasswordInitialized),
 			ForcePasswordChange:  boolToInt64(u.ForcePasswordChange),
 			TwoFactorEnabled:     boolToInt64(u.TwoFactorEnabled),
-			TwoFactorSecret:      u.TwoFactorSecret,
+			TwoFactorSecret:      secret,
 			TwoFactorBackupCodes: u.TwoFactorBackupCodes,
 			LastLoginAt:          nullTimeFromPtr(u.LastLoginAt),
 			UpdatedAt:            u.UpdatedAt,
@@ -262,6 +271,10 @@ func (r *UserRepositorySQLC) UpdateLastLogin(ctx context.Context, userID string)
 }
 
 func (r *UserRepositorySQLC) UpdateTwoFactorSecret(ctx context.Context, userID string, secret string, enabled bool) error {
+	secret, err := protectTwoFactorSecret(secret)
+	if err != nil {
+		return err
+	}
 	switch {
 	case r.pgQ != nil:
 		return r.pgQ.UpdateUserTwoFactorSecret(ctx, pgsqlc.UpdateUserTwoFactorSecretParams{
@@ -378,4 +391,20 @@ func (r *UserRepositorySQLC) SwapTwoFactorBackupCodes(ctx context.Context, userI
 		return false, err
 	}
 	return n == 1, nil
+}
+
+// protectTwoFactorSecret returns the form to store for a two-factor secret
+// (spec 098): empty stays empty, a value already in the versioned form is kept
+// as is (so a value read back and written again is never encrypted twice), and
+// anything else is clear base32 and is sealed under the current key. Reads are
+// deliberately left opaque: the service opens the value and fails closed.
+func protectTwoFactorSecret(value string) (string, error) {
+	if value == "" || crypto.IsVersioned(value) {
+		return value, nil
+	}
+	sealed, err := crypto.Encrypt(value)
+	if err != nil {
+		return "", fmt.Errorf("protect two-factor secret: %w", err)
+	}
+	return sealed, nil
 }

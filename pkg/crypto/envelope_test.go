@@ -143,3 +143,19 @@ func TestLayeredKeyringReadsOldEnvValuesAfterSwitch(t *testing.T) {
 		t.Fatalf("writes use current: %q", nc)
 	}
 }
+
+func TestIsVersioned(t *testing.T) {
+	useKey(t, testKey)
+	sealed, err := Encrypt("JBSWY3DPEHPK3PXP")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !IsVersioned(sealed) {
+		t.Fatal("encrypted value must be versioned")
+	}
+	for _, clear := range []string{"", "JBSWY3DPEHPK3PXP", "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", "jbswy3dpehpk3pxp", legacyVector} {
+		if IsVersioned(clear) {
+			t.Fatalf("%q must not be versioned", clear)
+		}
+	}
+}

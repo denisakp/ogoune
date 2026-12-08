@@ -85,5 +85,41 @@ func TestRekeyRepository_Contract(t *testing.T) {
 		ok, err = repo.SwapEncrypted(ctx, port.RekeyCredentialPasswd, creds[0].ID, creds[0].Value, []byte("np2"))
 		require.NoError(t, err)
 		assert.False(t, ok)
+
+		// Spec 098: users.two_factor_secret (stored clear before, protected now).
+		userRepo := store.NewUserRepositorySQLC(fx.Runtime)
+		u1, err := userRepo.Create(ctx, &domain.User{Email: "rk-2fa-1@example.invalid", HashedPassword: "h"})
+		require.NoError(t, err)
+		u2, err := userRepo.Create(ctx, &domain.User{Email: "rk-2fa-2@example.invalid", HashedPassword: "h"})
+		require.NoError(t, err)
+		require.NoError(t, userRepo.UpdateTwoFactorSecret(ctx, u1.ID, "JBSWY3DPEHPK3PXP", true))
+
+		users, err := repo.ListEncrypted(ctx, port.RekeyTwoFactorSecret, "", 100)
+		require.NoError(t, err)
+		byID := map[string]string{}
+		for _, v := range users {
+			byID[v.ID] = string(v.Value)
+		}
+		assert.Contains(t, byID[u1.ID], "ogv1:", "raw value is the protected form")
+		assert.NotContains(t, byID[u1.ID], "JBSWY3DPEHPK3PXP")
+		assert.Equal(t, "", byID[u2.ID], "no secret stays empty")
+
+		// CAS swap of a clear value (as left by the previous release).
+		old := []byte("OLDCLEARSECRET234567")
+		ok, err = repo.SwapEncrypted(ctx, port.RekeyTwoFactorSecret, u2.ID, []byte(""), old)
+		require.NoError(t, err)
+		assert.True(t, ok)
+		ok, err = repo.SwapEncrypted(ctx, port.RekeyTwoFactorSecret, u2.ID, []byte(""), []byte("X"))
+		require.NoError(t, err)
+		assert.False(t, ok, "stale old value never overwrites")
+		users, _ = repo.ListEncrypted(ctx, port.RekeyTwoFactorSecret, u2.ID[:len(u2.ID)-1], 100)
+		found := false
+		for _, v := range users {
+			if v.ID == u2.ID {
+				found = true
+				assert.Equal(t, string(old), string(v.Value))
+			}
+		}
+		assert.True(t, found)
 	})
 }

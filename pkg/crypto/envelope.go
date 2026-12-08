@@ -52,6 +52,13 @@ func ParseValue(value string) (Parsed, error) {
 	return Parsed{Versioned: true, KeyID: rest[:i], Payload: payload}, nil
 }
 
+// IsVersioned reports whether a stored value is in the versioned form. It
+// looks only at the prefix: a clear base32 secret never contains ':', so it can
+// never be mistaken for a versioned value (and a legacy base64 value cannot
+// either). Use it where a value may legitimately be clear text; KeyIDOf would
+// misread a clear base32 string as legacy base64.
+func IsVersioned(value string) bool { return strings.HasPrefix(value, envelopePrefix) }
+
 // KeyIDOf returns the key id protecting a stored value ("" for legacy).
 func KeyIDOf(value string) (string, error) {
 	p, err := ParseValue(value)

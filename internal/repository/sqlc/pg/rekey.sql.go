@@ -113,6 +113,44 @@ func (q *Queries) ListCredentialsForRekey(ctx context.Context, arg ListCredentia
 	return items, nil
 }
 
+const listUsersTwoFactorSecretForRekey = `-- name: ListUsersTwoFactorSecretForRekey :many
+SELECT id, two_factor_secret FROM users
+WHERE id > $1
+ORDER BY id
+LIMIT $2
+`
+
+type ListUsersTwoFactorSecretForRekeyParams struct {
+	AfterID  string `json:"after_id"`
+	PageSize int32  `json:"page_size"`
+}
+
+type ListUsersTwoFactorSecretForRekeyRow struct {
+	ID              string `json:"id"`
+	TwoFactorSecret string `json:"two_factor_secret"`
+}
+
+// Spec 098: the two-factor secret. Pre-098 values are clear base32.
+func (q *Queries) ListUsersTwoFactorSecretForRekey(ctx context.Context, arg ListUsersTwoFactorSecretForRekeyParams) ([]ListUsersTwoFactorSecretForRekeyRow, error) {
+	rows, err := q.db.Query(ctx, listUsersTwoFactorSecretForRekey, arg.AfterID, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUsersTwoFactorSecretForRekeyRow{}
+	for rows.Next() {
+		var i ListUsersTwoFactorSecretForRekeyRow
+		if err := rows.Scan(&i.ID, &i.TwoFactorSecret); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const swapChannelConfigForRekey = `-- name: SwapChannelConfigForRekey :execrows
 UPDATE notification_channels
 SET config = $1
@@ -167,6 +205,26 @@ type SwapCredentialPasswordForRekeyParams struct {
 
 func (q *Queries) SwapCredentialPasswordForRekey(ctx context.Context, arg SwapCredentialPasswordForRekeyParams) (int64, error) {
 	result, err := q.db.Exec(ctx, swapCredentialPasswordForRekey, arg.NewValue, arg.ID, arg.OldValue)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const swapUserTwoFactorSecretForRekey = `-- name: SwapUserTwoFactorSecretForRekey :execrows
+UPDATE users
+SET two_factor_secret = $1
+WHERE id = $2 AND two_factor_secret = $3
+`
+
+type SwapUserTwoFactorSecretForRekeyParams struct {
+	NewValue string `json:"new_value"`
+	ID       string `json:"id"`
+	OldValue string `json:"old_value"`
+}
+
+func (q *Queries) SwapUserTwoFactorSecretForRekey(ctx context.Context, arg SwapUserTwoFactorSecretForRekeyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, swapUserTwoFactorSecretForRekey, arg.NewValue, arg.ID, arg.OldValue)
 	if err != nil {
 		return 0, err
 	}

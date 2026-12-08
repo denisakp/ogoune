@@ -60,6 +60,14 @@ func printRekeyReport(w io.Writer, mode service.RekeyMode, rep service.RekeyRepo
 	}
 	fmt.Fprintf(w, "%s: %d | already current: %d | empty: %d | changed concurrently (re-run): %d | failed: %d\n",
 		verb, n, rep.AlreadyOK, rep.Empty, rep.Conflicts, len(rep.Failed))
+	for _, t := range rep.PerTarget {
+		tn := t.Converted
+		if mode == service.RekeyVerify {
+			tn = t.Leftover
+		}
+		fmt.Fprintf(w, "  %s: %s %d | already current %d | empty %d | changed concurrently %d | failed %d\n",
+			t.Target, verb, tn, t.AlreadyOK, t.Empty, t.Conflicts, t.Failed)
+	}
 	for _, f := range rep.Failed {
 		fmt.Fprintf(w, "  FAILED %s id=%s: %s\n", f.Target, f.ID, f.Reason)
 	}

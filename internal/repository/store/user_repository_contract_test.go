@@ -14,6 +14,7 @@ import (
 	"github.com/denisakp/ogoune/internal/repository"
 	"github.com/denisakp/ogoune/internal/repository/internaltest"
 	"github.com/denisakp/ogoune/internal/repository/store"
+	"github.com/denisakp/ogoune/pkg/crypto"
 )
 
 func TestUserRepository_Contract(t *testing.T) {
@@ -25,6 +26,7 @@ func TestUserRepository_Contract(t *testing.T) {
 
 func runUserContract(t *testing.T, repo port.UserRepository) {
 	t.Helper()
+	t.Setenv("APP_SECRET_KEY", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
 	ctx := context.Background()
 	tag := fmt.Sprintf("%d", time.Now().UnixNano())
 
@@ -155,10 +157,48 @@ func runUserContract(t *testing.T, repo port.UserRepository) {
 
 		require.NoError(t, repo.UpdateTwoFactorSecret(ctx, u.ID, "TOTP-SECRET", true))
 
+		// Spec 098: stored protected; the read is opaque (the service opens it).
 		got, err := repo.FindByID(ctx, u.ID)
 		require.NoError(t, err)
-		assert.Equal(t, "TOTP-SECRET", got.TwoFactorSecret)
+		assert.True(t, crypto.IsVersioned(got.TwoFactorSecret))
+		assert.NotContains(t, got.TwoFactorSecret, "TOTP-SECRET")
+		plain, err := crypto.Decrypt(got.TwoFactorSecret)
+		require.NoError(t, err)
+		assert.Equal(t, "TOTP-SECRET", plain)
 		assert.True(t, got.TwoFactorEnabled)
+
+		// Writing the stored value back (Verify does) never encrypts twice.
+		stored := got.TwoFactorSecret
+		require.NoError(t, repo.UpdateTwoFactorSecret(ctx, u.ID, stored, true))
+		got, err = repo.FindByID(ctx, u.ID)
+		require.NoError(t, err)
+		assert.Equal(t, stored, got.TwoFactorSecret)
+
+		// A full-row update of a user holding a clear secret protects it too.
+		got.TwoFactorSecret = "CLEARBASE32SECRET"
+		require.NoError(t, repo.Update(ctx, got))
+		got, err = repo.FindByID(ctx, u.ID)
+		require.NoError(t, err)
+		assert.True(t, crypto.IsVersioned(got.TwoFactorSecret))
+
+		// Disabling leaves nothing stored.
+		require.NoError(t, repo.UpdateTwoFactorSecret(ctx, u.ID, "", false))
+		got, err = repo.FindByID(ctx, u.ID)
+		require.NoError(t, err)
+		assert.Equal(t, "", got.TwoFactorSecret)
+		assert.False(t, got.TwoFactorEnabled)
+	})
+
+	t.Run("Create_protects_two_factor_secret", func(t *testing.T) {
+		u := &domain.User{
+			Base:            domain.Base{ID: uid("C2F")},
+			Email:           "c2f-" + tag + "@example.invalid",
+			HashedPassword:  "h",
+			TwoFactorSecret: "CLEARBASE32SECRET",
+		}
+		created, err := repo.Create(ctx, u)
+		require.NoError(t, err)
+		assert.True(t, crypto.IsVersioned(created.TwoFactorSecret))
 	})
 
 	t.Run("TwoFactorBackupCodes_update_and_swap", func(t *testing.T) {

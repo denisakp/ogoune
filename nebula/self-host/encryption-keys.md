@@ -16,9 +16,26 @@ older releases are still read.
 
 ## What is encrypted, and what is not
 
-Encrypted with this key: notification channel settings, monitor credential password and options.
-Not covered yet: the two-factor (TOTP) secret is stored unencrypted; protecting it is planned as a
-separate change. API keys and sessions are not stored with this key.
+Encrypted with this key: notification channel settings, monitor credential password and options,
+and the two-factor (TOTP) secret of each user. API keys and sessions are not stored with this key.
+
+### Two-factor secrets
+
+Secrets stored by earlier releases are in clear text until you convert them. After the upgrade:
+
+- Everyone with two-factor authentication keeps signing in with their authenticator app or a
+  backup code, with no action. Old secrets keep working until converted.
+- New enrolments, and secrets still being enrolled, are stored protected right away.
+- `ogoune rekey` converts the old ones (its report has a `users.two_factor_secret` line), and
+  `ogoune rekey --verify` exits 0 only when none is left in clear text or under an old key.
+- Upgrade the API and every worker together. Rolling back to a release older than this one after
+  secrets were stored protected is not supported: the older release cannot read them and those
+  users would not be able to sign in with a code.
+- If the key is unavailable, or a stored secret cannot be read, sign-in with an authenticator code
+  is refused (never accepted) and the log shows `two-factor secret unreadable` with the user id and
+  the cause `key_unavailable` or `value_unreadable`. Backup codes do not depend on the key, so they
+  still work and give the user a way back in. Users without two-factor authentication are not
+  affected.
 
 ## Using Vault
 
@@ -83,7 +100,8 @@ or wrong key. It recovers by itself when Vault comes back (an info line is logge
    ogoune rekey --verify    # exit code 0 proves nothing remains under an old key
    ```
 
-   Values that cannot be read (already corrupt) are listed by table and id and left untouched.
+   The report counts each kind of value on its own line. Values that cannot be read (already
+   corrupt) are listed by table and id and left untouched.
 5. Once `--verify` succeeds, remove `APP_SECRET_KEY` and restart. Ogoune now runs on Vault alone.
 
 `ogoune rekey` is never run automatically. It also works without Vault: on a default install it
