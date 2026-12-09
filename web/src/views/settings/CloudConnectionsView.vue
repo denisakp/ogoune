@@ -151,7 +151,7 @@ onMounted(reload)
     <UModal
       :open="!!rotating"
       :title="`Rotate token for ${rotating?.name ?? ''}`"
-      @update:open="(v) => !v && (rotating = null)"
+      @update:open="(v: boolean) => !v && (rotating = null)"
     >
       <template #body>
         <ConnectionForm
@@ -167,7 +167,7 @@ onMounted(reload)
     <UModal
       :open="!!renaming"
       title="Rename connection"
-      @update:open="(v) => !v && (renaming = null)"
+      @update:open="(v: boolean) => !v && (renaming = null)"
     >
       <template #body>
         <UFormField label="Name" :error="renameError">
@@ -186,7 +186,7 @@ onMounted(reload)
       :open="!!importing"
       :title="`Import from ${importing?.name ?? ''}`"
       :ui="{ content: 'max-w-4xl' }"
-      @update:open="(v) => !v && (importing = null)"
+      @update:open="(v: boolean) => !v && (importing = null)"
     >
       <template #body>
         <ImportReview v-if="importing" :connection-id="importing.id" @done="importing = null" />

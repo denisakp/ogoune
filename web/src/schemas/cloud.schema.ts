@@ -14,7 +14,7 @@ export const rotateTokenSchema = z.object({ token })
 export const renameConnectionSchema = z.object({ name })
 
 export const importOptionsSchema = z.object({
-  interval: z.number({ error: 'Required' }).int('Whole seconds only').min(1, 'At least 1 second'),
-  timeout: z.number({ error: 'Required' }).int('Whole seconds only').min(1, 'At least 1 second'),
+  interval: z.number({ required_error: 'Required', invalid_type_error: 'Required' }).int('Whole seconds only').min(1, 'At least 1 second'),
+  timeout: z.number({ required_error: 'Required', invalid_type_error: 'Required' }).int('Whole seconds only').min(1, 'At least 1 second'),
 })
 export type ImportOptionsInput = z.infer<typeof importOptionsSchema>
