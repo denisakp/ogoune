@@ -5,6 +5,8 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0-beta.11] - 2026-12-09
+
 ### Fixed
 
 - **Creating an ICMP monitor while ICMP is unavailable now says so.** With `ENABLE_ICMP` off (or no raw-socket capability) `POST /api/v1/monitors` answered a generic 500 "failed to create monitor". It now returns 503 with the reason.
