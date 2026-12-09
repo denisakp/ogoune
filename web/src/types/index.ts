@@ -1061,6 +1061,7 @@ export interface PrivacyCategory {
     | 'incident_updates'
     | 'notification_channels'
     | 'reports'
+    | 'cloud_connections'
   count: number
   manage_path: string
 }
@@ -1114,6 +1115,7 @@ export interface ErasurePreview {
   reports_sent: number
   sessions: number
   api_keys: number
+  cloud_connections: number
   updates_unlinked: number
   manual_review: ErasureManualReview[]
   previously_erased_at: string | null

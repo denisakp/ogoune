@@ -33,6 +33,7 @@ type routerOptions struct {
 	locationSvc     *service.LocationService
 	locationHandler *v1handler.LocationHandler
 	probeHandler    *v1handler.ProbeHandler
+	cloudHandler    *v1handler.CloudHandler
 }
 
 // RouterOption configures optional routes.
@@ -41,6 +42,31 @@ type RouterOption func(*routerOptions)
 // WithLocations mounts the multi-location routes (spec 099).
 func WithLocations(svc *service.LocationService, h *v1handler.LocationHandler, p *v1handler.ProbeHandler) RouterOption {
 	return func(o *routerOptions) { o.locationSvc, o.locationHandler, o.probeHandler = svc, h, p }
+}
+
+// mountCloudRoutes registers the cloud integration routes. Reading the list is
+// open to read scope; everything that spends the stored credential or changes
+// state is write-scoped.
+func mountCloudRoutes(r chi.Router, h *v1handler.CloudHandler) {
+	r.Route("/cloud", func(r chi.Router) {
+		r.Get("/providers", h.Providers)
+		r.Route("/connections", func(r chi.Router) {
+			r.Get("/", h.List)
+			r.Get("/{id}", h.Get)
+			r.With(middleware.RequireReadWrite).Post("/", h.Create)
+			r.With(middleware.RequireReadWrite).Patch("/{id}", h.Rename)
+			r.With(middleware.RequireReadWrite).Delete("/{id}", h.Delete)
+			r.With(middleware.RequireReadWrite).Post("/{id}/rotate", h.Rotate)
+			r.With(middleware.RequireReadWrite).Post("/{id}/test", h.Test)
+			r.With(middleware.RequireReadWrite).Get("/{id}/discoveries", h.Discover)
+			r.With(middleware.RequireReadWrite).Post("/{id}/import", h.Import)
+		})
+	})
+}
+
+// WithCloud mounts the cloud integration routes (spec 100).
+func WithCloud(h *v1handler.CloudHandler) RouterOption {
+	return func(o *routerOptions) { o.cloudHandler = h }
 }
 
 func NewRouter(
@@ -304,6 +330,10 @@ func NewRouter(
 					r.Post("/erasure/preview", privacyV1Handler.PreviewErasure)
 					r.With(httprate.LimitByIP(cfg.RateLimitAuth, cfg.RateLimitAuthWindow)).Post("/erasure", privacyV1Handler.Erase)
 				})
+			}
+			// Cloud integrations (spec 100).
+			if ro.cloudHandler != nil {
+				mountCloudRoutes(r, ro.cloudHandler)
 			}
 			if ro.locationHandler != nil {
 				r.Route("/locations", func(r chi.Router) {

@@ -2,6 +2,8 @@ package bootstrap
 
 import (
 	"context"
+	"github.com/denisakp/ogoune/internal/cloud"
+	"github.com/denisakp/ogoune/internal/cloud/cloudflare"
 	"log/slog"
 	"net/http"
 	"os"
@@ -89,11 +91,12 @@ func InitRouter(app *App) {
 	// Personal data (spec 094). The version and an explicitly configured base
 	// URL are what the export states about the install that produced it.
 	privacyV1Handler := v1handler.NewPrivacyHandler(
-		service.NewPrivacyService(app.UserRepo, app.SessionRepo, app.APIKeyRepo, app.IncidentUpdateRepo, app.NotificationChannelRepo, app.ReportSettingsRepo, app.ReportHistoryRepo),
+		service.NewPrivacyService(app.UserRepo, app.SessionRepo, app.APIKeyRepo, app.CloudConnectionRepo, app.IncidentUpdateRepo, app.NotificationChannelRepo, app.ReportSettingsRepo, app.ReportHistoryRepo),
 		service.NewErasureService(service.ErasureRepositories{
 			Users:          app.UserRepo,
 			Sessions:       app.SessionRepo,
 			APIKeys:        app.APIKeyRepo,
+			Cloud:          app.CloudConnectionRepo,
 			Updates:        app.IncidentUpdateRepo,
 			Channels:       app.NotificationChannelRepo,
 			ReportSettings: app.ReportSettingsRepo,
@@ -132,8 +135,12 @@ func InitRouter(app *App) {
 		return
 	}
 
+	cloudConns := service.NewCloudConnectionService(app.CloudConnectionRepo, cloud.NewRegistry(cloudflare.New()))
+	cloudV1Handler := v1handler.NewCloudHandler(cloudConns, service.NewCloudImportService(cloudConns, app.ResourceOriginRepo, app.ResourceService, app.NotificationChannelRepo))
+
 	apiHandler := api.NewRouter(pingHandler, activityHandler, statusPageHandler, publicStatusHandler, asCacheRecorder(app.PublicStatusCacheMetr), statusPageSettingsHandler, maintenanceHandler, statsHandler, systemHandler, runtimeConfigHandler, authHandler, accountHandler, app.AuthService, app.APIKeyService, app.SessionService, sessionHandler, twoFactorV1Handler, escalationV1Handler, monitorV1Handler, incidentV1Handler, incidentUpdateV1Handler, searchV1Handler, channelV1Handler, componentV1Handler, tagV1Handler, statusPageV1Handler, heartbeatV1Handler, credentialV1Handler, toolboxV1Handler, notificationFeedV1Handler, dashboardV1Handler, reportV1Handler, announcementV1Handler, integrationsV1Handler, resourceImportV1Handler, hostV1Handler, agentStreamV1Handler, privacyV1Handler, app.HostCredentialService, cfg.EnableSwagger, cfg,
-		api.WithLocations(app.LocationService, v1handler.NewLocationHandler(app.LocationService, app.LocationRepo), v1handler.NewProbeHandler(app.LocationRepo, app.ResourceRepo)))
+		api.WithLocations(app.LocationService, v1handler.NewLocationHandler(app.LocationService, app.LocationRepo), v1handler.NewProbeHandler(app.LocationRepo, app.ResourceRepo)),
+		api.WithCloud(cloudV1Handler))
 
 	// Root router
 	rootRouter := chi.NewRouter()

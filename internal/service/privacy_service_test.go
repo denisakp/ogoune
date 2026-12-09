@@ -20,6 +20,7 @@ type privacyFixture struct {
 	users    *fake.UserRepository
 	sessions *fake.SessionRepository
 	keys     *fake.APIKeyRepository
+	cloud    *fake.CloudFake
 	updates  *fake.IncidentUpdateRepository
 	channels *fake.NotificationChannelFake
 	settings *fake.ReportSettingsFake
@@ -33,7 +34,7 @@ func newPrivacyFixture(t *testing.T) *privacyFixture {
 	ctx := context.Background()
 	f := &privacyFixture{
 		users: fake.NewUserRepository(), sessions: fake.NewSessionRepository(),
-		keys: fake.NewAPIKeyRepository(), updates: fake.NewIncidentUpdateRepository(),
+		keys: fake.NewAPIKeyRepository(), cloud: fake.NewCloudFake(), updates: fake.NewIncidentUpdateRepository(),
 		channels: fake.NewNotificationChannelFake(), settings: fake.NewReportSettingsFake(),
 		history: fake.NewReportHistoryFake(),
 	}
@@ -42,7 +43,7 @@ func newPrivacyFixture(t *testing.T) *privacyFixture {
 	other, err := f.users.Create(ctx, &domain.User{Base: domain.Base{ID: "user-bob"}, Email: "bob@example.com", Name: "Bob"})
 	require.NoError(t, err)
 	f.me, f.other = me.ID, other.ID
-	f.svc = service.NewPrivacyService(f.users, f.sessions, f.keys, f.updates, f.channels, f.settings, f.history)
+	f.svc = service.NewPrivacyService(f.users, f.sessions, f.keys, f.cloud, f.updates, f.channels, f.settings, f.history)
 	return f
 }
 
@@ -98,7 +99,7 @@ func TestPrivacyInventory_EveryCategory(t *testing.T) {
 	require.Len(t, inv.Reports.Sent, 1)
 	assert.Equal(t, "2026-09", inv.Reports.Sent[0].Period)
 
-	assert.Equal(t, 6, len(inv.Counts()))
+	assert.Equal(t, 7, len(inv.Counts()))
 	assert.Equal(t, 2, inv.Counts()["reports"])
 }
 
@@ -108,6 +109,7 @@ func TestPrivacyInventory_ProfileOnlyIsEmptyNotNil(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotNil(t, inv.Sessions)
 	assert.NotNil(t, inv.APIKeys)
+	assert.NotNil(t, inv.Cloud)
 	assert.NotNil(t, inv.Updates)
 	assert.NotNil(t, inv.Channels)
 	assert.NotNil(t, inv.Unchecked)
@@ -153,4 +155,24 @@ func TestPrivacyInventory_NeverCarriesAPagerDutyRoutingKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, string(out), "R0UT1NGKEY-NEVER-EXPORTED")
 	assert.Empty(t, inv.Channels, "no address in the config, so the channel is not listed")
+}
+
+// spec 100 (FR-017): connections the user created are listed without token or
+// fingerprint, and another user's connections are not.
+func TestPrivacyInventory_CloudConnectionsNoToken(t *testing.T) {
+	ctx := context.Background()
+	f := newPrivacyFixture(t)
+	const sentinel = "SENTINEL-CF-TOKEN-0123"
+	require.NoError(t, f.cloud.Create(ctx, &domain.CloudConnection{ID: "cc-1", Provider: domain.CloudProviderCloudflare, Name: "prod", TokenEnc: []byte(sentinel), TokenFingerprint: "FP-" + sentinel, Status: domain.CloudConnected, CreatedBy: f.me}))
+	require.NoError(t, f.cloud.Create(ctx, &domain.CloudConnection{ID: "cc-2", Provider: domain.CloudProviderCloudflare, Name: "bob", TokenEnc: []byte("other"), TokenFingerprint: "FP-other", Status: domain.CloudConnected, CreatedBy: f.other}))
+
+	inv, err := f.svc.Inventory(ctx, f.me)
+	require.NoError(t, err)
+	require.Len(t, inv.Cloud, 1)
+	assert.Equal(t, "cc-1", inv.Cloud[0].ID)
+	assert.Equal(t, "cloudflare", inv.Cloud[0].Provider)
+	assert.Equal(t, 1, inv.Counts()[domain.PrivacyCategoryCloud])
+	raw, err := json.Marshal(inv)
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), sentinel)
 }

@@ -287,3 +287,69 @@ func TestNotificationChannelRepository_DisabledState(t *testing.T) {
 		assert.ErrorIs(t, repo.Enable(ctx, "ch-nope"), repository.ErrNotFound)
 	})
 }
+
+// spec 100 (FR-017): erasing an account deletes the connections it created,
+// token included, and leaves monitors, their origins, and other users'
+// connections in place.
+func TestErasureRepository_ApplyAccountDeletesCloudConnections(t *testing.T) {
+	setupChannelCryptoKey(t)
+	internaltest.ForEachDialect(t, func(t *testing.T, fx *internaltest.DialectFixture) {
+		ctx := context.Background()
+		users := store.NewUserRepositorySQLC(fx.Runtime)
+		conns := store.NewCloudConnectionRepositorySQLC(fx.Runtime)
+		origins := store.NewResourceOriginRepositorySQLC(fx.Runtime)
+		res := store.NewResourceRepositorySQLC(fx.Runtime)
+
+		for _, u := range []*domain.User{
+			{Base: domain.Base{ID: "u-old"}, Email: "old@example.com", Name: "Old", HashedPassword: "x"},
+			{Base: domain.Base{ID: "u-me"}, Email: "me@example.com", Name: "Me", HashedPassword: "x"},
+		} {
+			_, err := users.Create(ctx, u)
+			require.NoError(t, err)
+		}
+		mk := func(name, fp, owner string) *domain.CloudConnection {
+			c := &domain.CloudConnection{Provider: domain.CloudProviderCloudflare, Name: name, TokenEnc: []byte("ogv1:k:" + name),
+				TokenFingerprint: fp, Status: domain.CloudConnected, CreatedBy: owner}
+			require.NoError(t, conns.Create(ctx, c))
+			return c
+		}
+		old := mk("old-conn", "fp-old", "u-old")
+		mine := mk("my-conn", "fp-me", "u-me")
+
+		mkOrigin := func(i int, key string, c *domain.CloudConnection) string {
+			r, err := res.Create(ctx, &domain.Resource{Name: "m", Type: domain.ResourceHTTP, Target: "https://example.invalid/" + key, IsActive: true, Interval: 60, Timeout: 10})
+			require.NoError(t, err)
+			require.NoError(t, origins.Insert(ctx, &domain.ResourceOrigin{ResourceID: r.ID, Provider: c.Provider, ExternalKey: key, ConnectionID: c.ID, ConnectionName: c.Name}))
+			return r.ID
+		}
+		oldRes := mkOrigin(1, "k-old", old)
+		mineRes := mkOrigin(2, "k-me", mine)
+
+		erasure := store.NewErasureRepositorySQLC(fx.Runtime)
+		require.NoError(t, erasure.Apply(ctx, domain.ErasurePlan{
+			AccountID: "u-old",
+			Record:    domain.ErasureRecord{OperatorID: "u-me", SubjectKind: domain.ErasureSubjectAccount, SubjectFingerprint: "fp-x", Changes: map[string]int{domain.ErasureChangeCloud: 1}},
+		}))
+
+		_, err := conns.FindByID(ctx, old.ID)
+		assert.ErrorIs(t, err, repository.ErrNotFound, "creator's connection deleted")
+		_, err = conns.GetToken(ctx, old.ID)
+		assert.ErrorIs(t, err, repository.ErrNotFound, "token gone")
+		_, err = conns.FindByID(ctx, mine.ID)
+		assert.NoError(t, err, "other user's connection kept")
+
+		_, err = res.FindByID(ctx, oldRes)
+		assert.NoError(t, err, "monitor kept")
+		_, err = res.FindByID(ctx, mineRes)
+		assert.NoError(t, err)
+		n, err := origins.CountLiveByConnection(ctx, old.ID)
+		require.NoError(t, err)
+		assert.Zero(t, n, "origin no longer points at the deleted connection")
+		live, err := origins.ListLive(ctx, domain.CloudProviderCloudflare)
+		require.NoError(t, err)
+		assert.Len(t, live, 2, "both origins kept")
+		n, err = origins.CountLiveByConnection(ctx, mine.ID)
+		require.NoError(t, err)
+		assert.Equal(t, 1, n)
+	})
+}

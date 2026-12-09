@@ -67,6 +67,8 @@ type App struct {
 	HostAlertStateRepo              port.HostAlertStateRepository
 	NotificationEscalationStateRepo port.NotificationEscalationStateRepository
 	LocationRepo                    port.LocationRepository
+	CloudConnectionRepo             port.CloudConnectionRepository
+	ResourceOriginRepo              port.ResourceOriginRepository
 
 	// Metrics phase
 	MetricsRecorder       domain.MetricsRecorder

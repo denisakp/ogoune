@@ -39,6 +39,7 @@ const settings: NavItem[] = [
   { label: 'Notifications', to: '/notifications', icon: 'i-lucide-bell' },
   { label: 'Escalation', to: '/escalation', icon: 'i-lucide-siren' },
   { label: 'Locations', to: '/locations', icon: 'i-lucide-map-pin' },
+  { label: 'Cloud', to: '/cloud-connections', icon: 'i-lucide-cloud' },
   { label: 'API Keys', to: '/api-keys', icon: 'i-lucide-key-round' },
   { label: 'Preferences', to: '/settings', icon: 'i-lucide-settings' },
 ]

@@ -43,18 +43,19 @@ type PrivacySummaryResponse struct {
 // PersonalDataExport is the downloadable document.
 // @name PersonalDataExport
 type PersonalDataExport struct {
-	Format               string                       `json:"format"`
-	GeneratedAt          string                       `json:"generated_at"`
-	Install              PersonalDataInstall          `json:"install"`
-	Covers               []string                     `json:"covers"`
-	NotPersonalData      []string                     `json:"not_personal_data"`
-	Account              PersonalDataAccount          `json:"account"`
-	Sessions             []PersonalDataSession        `json:"sessions"`
-	APIKeys              []PersonalDataAPIKey         `json:"api_keys"`
-	IncidentUpdates      []PersonalDataIncidentUpdate `json:"incident_updates"`
-	NotificationChannels []PersonalDataChannelMatch   `json:"notification_channels"`
-	Reports              PersonalDataReports          `json:"reports"`
-	UncheckedChannels    []PrivacyUncheckedChannel    `json:"unchecked_channels"`
+	Format               string                        `json:"format"`
+	GeneratedAt          string                        `json:"generated_at"`
+	Install              PersonalDataInstall           `json:"install"`
+	Covers               []string                      `json:"covers"`
+	NotPersonalData      []string                      `json:"not_personal_data"`
+	Account              PersonalDataAccount           `json:"account"`
+	Sessions             []PersonalDataSession         `json:"sessions"`
+	APIKeys              []PersonalDataAPIKey          `json:"api_keys"`
+	CloudConnections     []PersonalDataCloudConnection `json:"cloud_connections"`
+	IncidentUpdates      []PersonalDataIncidentUpdate  `json:"incident_updates"`
+	NotificationChannels []PersonalDataChannelMatch    `json:"notification_channels"`
+	Reports              PersonalDataReports           `json:"reports"`
+	UncheckedChannels    []PrivacyUncheckedChannel     `json:"unchecked_channels"`
 }
 
 // PersonalDataInstall names what produced the document. BaseURL is present
@@ -100,6 +101,16 @@ type PersonalDataAPIKey struct {
 	LastUsedAt *string `json:"last_used_at"`
 	LastUsedIP string  `json:"last_used_ip"`
 	Active     bool    `json:"active"`
+}
+
+// PersonalDataCloudConnection carries no token and no fingerprint.
+// @name PersonalDataCloudConnection
+type PersonalDataCloudConnection struct {
+	ID        string `json:"id"`
+	Provider  string `json:"provider"`
+	Name      string `json:"name"`
+	Status    string `json:"status"`
+	CreatedAt string `json:"created_at"`
 }
 
 // @name PersonalDataIncidentUpdate
@@ -210,6 +221,7 @@ type ErasurePreviewResponse struct {
 	ReportsSent        int                             `json:"reports_sent"`
 	Sessions           int                             `json:"sessions"`
 	APIKeys            int                             `json:"api_keys"`
+	CloudConnections   int                             `json:"cloud_connections"`
 	UpdatesUnlinked    int                             `json:"updates_unlinked"`
 	ManualReview       []ErasureManualItemResponse     `json:"manual_review"`
 	PreviouslyErasedAt *string                         `json:"previously_erased_at"`
