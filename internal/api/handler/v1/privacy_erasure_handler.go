@@ -144,6 +144,7 @@ func mapErasurePreview(p *domain.ErasurePreview) dtoV1.ErasurePreviewResponse {
 		ReportsSent:        p.ReportsSent,
 		Sessions:           p.Sessions,
 		APIKeys:            p.APIKeys,
+		CloudConnections:   p.CloudConnections,
 		UpdatesUnlinked:    p.UpdatesUnlinked,
 		ManualReview:       mapErasureManual(p.ManualReview),
 		PreviouslyErasedAt: rfc3339Ptr(p.PreviouslyErased),

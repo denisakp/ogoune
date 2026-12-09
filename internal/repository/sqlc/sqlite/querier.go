@@ -35,11 +35,15 @@ type Querier interface {
 	AvgResponseTimeByResourcesSince(ctx context.Context, arg AvgResponseTimeByResourcesSinceParams) ([]AvgResponseTimeByResourcesSinceRow, error)
 	ClaimLocationRequest(ctx context.Context, arg ClaimLocationRequestParams) (int64, error)
 	ClaimNotificationEvent(ctx context.Context, arg ClaimNotificationEventParams) (int64, error)
+	// Spec 100 / 095: account erasure removes the connections the user created.
+	ClearOriginsForCreatorConnections(ctx context.Context, createdBy string) (int64, error)
 	// Spec 095: an erasure clears the recipient and switches the report off
 	// (enabled requires a recipient).
 	ClearReportRecipient(ctx context.Context, updatedAt time.Time) (int64, error)
 	ClearResourceHostIDByHost(ctx context.Context, hostID sql.NullString) error
+	ClearResourceOriginsConnection(ctx context.Context, connectionID string) (int64, error)
 	CloseCheckRound(ctx context.Context, arg CloseCheckRoundParams) (int64, error)
+	CloudConnectionIDByFingerprint(ctx context.Context, arg CloudConnectionIDByFingerprintParams) (string, error)
 	CountAPIKeysByUserID(ctx context.Context, userID string) (int64, error)
 	CountExpiryNotificationLogsByKey(ctx context.Context, arg CountExpiryNotificationLogsByKeyParams) (int64, error)
 	CountHosts(ctx context.Context) (int64, error)
@@ -47,6 +51,7 @@ type Querier interface {
 	// One round-trip count grouped by resource. Used by the list path to enrich
 	// each resource with its incident count over a sliding window (e.g. 30d).
 	CountIncidentsPerResourceSince(ctx context.Context, arg CountIncidentsPerResourceSinceParams) ([]CountIncidentsPerResourceSinceRow, error)
+	CountLiveOriginsForConnection(ctx context.Context, connectionID string) (int64, error)
 	CountMonitoringActivityByResourceSuccess(ctx context.Context, arg CountMonitoringActivityByResourceSuccessParams) (int64, error)
 	CountMonitoringActivityByResourceTotal(ctx context.Context, arg CountMonitoringActivityByResourceTotalParams) (int64, error)
 	CountMonitoringActivitySinceSuccess(ctx context.Context, createdAt time.Time) (int64, error)
@@ -59,6 +64,10 @@ type Querier interface {
 	CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) error
 	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (Announcement, error)
 	CreateCheckRound(ctx context.Context, arg CreateCheckRoundParams) error
+	// Spec 100: cloud connections and resource origins.
+	// Only GetCloudConnectionToken and the rekey queries read token_enc; every other
+	// query lists its columns so the ciphertext is never loaded by accident.
+	CreateCloudConnection(ctx context.Context, arg CreateCloudConnectionParams) error
 	CreateComponent(ctx context.Context, arg CreateComponentParams) error
 	CreateDashboard(ctx context.Context, arg CreateDashboardParams) (Dashboard, error)
 	// Spec 095: one row per erasure. Never the address: a keyed fingerprint.
@@ -100,6 +109,8 @@ type Querier interface {
 	DecimateHostMetrics(ctx context.Context, sampledAt time.Time) (int64, error)
 	DeleteAPIKeysByUser(ctx context.Context, userID string) (int64, error)
 	DeleteAnnouncement(ctx context.Context, id string) (int64, error)
+	DeleteCloudConnection(ctx context.Context, id string) (int64, error)
+	DeleteCloudConnectionsByCreator(ctx context.Context, createdBy string) (int64, error)
 	DeleteComponent(ctx context.Context, id string) (int64, error)
 	DeleteDashboard(ctx context.Context, id string) (int64, error)
 	DeleteEscalationPolicy(ctx context.Context, id string) (int64, error)
@@ -135,6 +146,8 @@ type Querier interface {
 	DeleteRoundResultsBefore(ctx context.Context, beforeMs int64) error
 	DeleteRoundsBefore(ctx context.Context, beforeMs int64) error
 	DeleteSessionsByUser(ctx context.Context, userID string) (int64, error)
+	// Frees the item of a deleted monitor so it can be imported again.
+	DeleteStaleResourceOrigin(ctx context.Context, arg DeleteStaleResourceOriginParams) (int64, error)
 	DeleteTag(ctx context.Context, id string) (int64, error)
 	DeleteUser(ctx context.Context, id string) error
 	// Spec 095: the four finders above are the send paths; they skip disabled
@@ -150,6 +163,7 @@ type Querier interface {
 	FindActiveMaintenancesForResource(ctx context.Context, arg FindActiveMaintenancesForResourceParams) ([]Maintenance, error)
 	FindActiveTwoFactorResetToken(ctx context.Context, arg FindActiveTwoFactorResetTokenParams) (TwoFactorResetToken, error)
 	FindCheckRound(ctx context.Context, id string) (CheckRound, error)
+	FindCloudConnectionByID(ctx context.Context, id string) (FindCloudConnectionByIDRow, error)
 	FindComponentByID(ctx context.Context, id string) (Component, error)
 	FindDashboardByID(ctx context.Context, id string) (FindDashboardByIDRow, error)
 	FindDefaultNotificationChannels(ctx context.Context) ([]NotificationChannel, error)
@@ -189,6 +203,7 @@ type Querier interface {
 	FindUptimeDailyAggForResource(ctx context.Context, arg FindUptimeDailyAggForResourceParams) ([]UptimeDailyAgg, error)
 	FindUserByEmail(ctx context.Context, email string) (User, error)
 	FindUserByID(ctx context.Context, id string) (User, error)
+	GetCloudConnectionToken(ctx context.Context, id string) ([]byte, error)
 	GetHostAlertState(ctx context.Context, hostID string) (HostAlertState, error)
 	GetIncidentStatsSQLite(ctx context.Context, since time.Time) (GetIncidentStatsSQLiteRow, error)
 	GetIncidentUpdate(ctx context.Context, id string) (IncidentUpdate, error)
@@ -202,6 +217,7 @@ type Querier interface {
 	InsertHostEvent(ctx context.Context, arg InsertHostEventParams) error
 	InsertHostMetric(ctx context.Context, arg InsertHostMetricParams) error
 	InsertResourceLocation(ctx context.Context, arg InsertResourceLocationParams) error
+	InsertResourceOrigin(ctx context.Context, arg InsertResourceOriginParams) error
 	InsertRoundResult(ctx context.Context, arg InsertRoundResultParams) (int64, error)
 	LinkMaintenanceResource(ctx context.Context, arg LinkMaintenanceResourceParams) error
 	// M2M: resource_notification_channels ---------------------------------------
@@ -220,6 +236,9 @@ type Querier interface {
 	ListChannelIDsByResourceID(ctx context.Context, resourceID string) ([]string, error)
 	ListChannelsByResourceIDs(ctx context.Context, resourceIds []string) ([]ListChannelsByResourceIDsRow, error)
 	ListClaimableLocationRequests(ctx context.Context, arg ListClaimableLocationRequestsParams) ([]LocationCheckRequest, error)
+	ListCloudConnections(ctx context.Context) ([]ListCloudConnectionsRow, error)
+	ListCloudConnectionsByCreator(ctx context.Context, createdBy string) ([]ListCloudConnectionsByCreatorRow, error)
+	ListCloudTokensForRekey(ctx context.Context, arg ListCloudTokensForRekeyParams) ([]ListCloudTokensForRekeyRow, error)
 	ListComponents(ctx context.Context, arg ListComponentsParams) ([]Component, error)
 	// 1-to-1 preloads ------------------------------------------------------------
 	ListComponentsByIDs(ctx context.Context, ids []string) ([]Component, error)
@@ -248,6 +267,8 @@ type Querier interface {
 	ListIncidentUpdatesByPostedBy(ctx context.Context, postedBy string) ([]IncidentUpdate, error)
 	ListIncidents(ctx context.Context, arg ListIncidentsParams) ([]Incident, error)
 	ListLatestRoundResults(ctx context.Context, resourceID string) ([]CheckRoundResult, error)
+	// Live origins only: a monitor that was deleted (is_active = 0) no longer counts.
+	ListLiveResourceOrigins(ctx context.Context, provider string) ([]ResourceOrigin, error)
 	ListLocations(ctx context.Context) ([]CheckLocation, error)
 	ListMaintenanceResourceIDsByMaintenanceID(ctx context.Context, maintenanceID string) ([]string, error)
 	ListMaintenancesAll(ctx context.Context, arg ListMaintenancesAllParams) ([]Maintenance, error)
@@ -285,6 +306,8 @@ type Querier interface {
 	MarkUnsupportedAlerted(ctx context.Context, arg MarkUnsupportedAlertedParams) error
 	NextEscalationPriority(ctx context.Context) (int64, error)
 	Ping(ctx context.Context) (int64, error)
+	RenameCloudConnection(ctx context.Context, arg RenameCloudConnectionParams) (int64, error)
+	ReplaceCloudConnectionToken(ctx context.Context, arg ReplaceCloudConnectionTokenParams) (int64, error)
 	ResourceCredentialExists(ctx context.Context, resourceID string) (int64, error)
 	RevokeAPIKey(ctx context.Context, arg RevokeAPIKeyParams) (int64, error)
 	RevokeAllSessionsExcept(ctx context.Context, arg RevokeAllSessionsExceptParams) (int64, error)
@@ -292,6 +315,7 @@ type Querier interface {
 	RewriteNotificationChannelConfig(ctx context.Context, arg RewriteNotificationChannelConfigParams) (int64, error)
 	SelectMonitoringActivityHourlyAggregateInputs(ctx context.Context, arg SelectMonitoringActivityHourlyAggregateInputsParams) ([]SelectMonitoringActivityHourlyAggregateInputsRow, error)
 	SelectMonitoringActivitySuccessInWindow(ctx context.Context, arg SelectMonitoringActivitySuccessInWindowParams) ([]int64, error)
+	SetCloudConnectionStatus(ctx context.Context, arg SetCloudConnectionStatusParams) (int64, error)
 	SetEscalationPolicyPriority(ctx context.Context, arg SetEscalationPolicyPriorityParams) (int64, error)
 	SetResourceHostID(ctx context.Context, arg SetResourceHostIDParams) (int64, error)
 	SoftDeleteResource(ctx context.Context, id string) (int64, error)
@@ -299,6 +323,7 @@ type Querier interface {
 	// to enrich each resource with its uptime ratio over a sliding window (30d).
 	SumUptimeAggByResourcesSince(ctx context.Context, arg SumUptimeAggByResourcesSinceParams) ([]SumUptimeAggByResourcesSinceRow, error)
 	SwapChannelConfigForRekey(ctx context.Context, arg SwapChannelConfigForRekeyParams) (int64, error)
+	SwapCloudTokenForRekey(ctx context.Context, arg SwapCloudTokenForRekeyParams) (int64, error)
 	SwapCredentialOptionsForRekey(ctx context.Context, arg SwapCredentialOptionsForRekeyParams) (int64, error)
 	SwapCredentialPasswordForRekey(ctx context.Context, arg SwapCredentialPasswordForRekeyParams) (int64, error)
 	// Compare-and-swap: only writes when the stored set is still the one the

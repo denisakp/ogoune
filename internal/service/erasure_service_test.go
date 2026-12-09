@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"testing"
 	"time"
@@ -41,7 +42,7 @@ func newErasureFixture(t *testing.T) *erasureFixture {
 	p := newPrivacyFixture(t)
 	// The operator is Bob; Jane is the person asking to be erased.
 	f := &erasureFixture{privacyFixture: p, erasures: fake.NewErasureFake()}
-	f.svc = service.NewErasureService(service.ErasureRepositories{Users: p.users, Sessions: p.sessions, APIKeys: p.keys, Updates: p.updates, Channels: p.channels, ReportSettings: p.settings, ReportHistory: p.history, Erasures: f.erasures})
+	f.svc = service.NewErasureService(service.ErasureRepositories{Users: p.users, Sessions: p.sessions, APIKeys: p.keys, Cloud: p.cloud, Updates: p.updates, Channels: p.channels, ReportSettings: p.settings, ReportHistory: p.history, Erasures: f.erasures})
 	return f
 }
 
@@ -272,4 +273,21 @@ func TestErase_NeverLeavesNoAccount(t *testing.T) {
 	_, err := f.svc.Erase(ctx, f.other, service.ErasureSubject{AccountID: f.me}, "jane@example.com", okVerify)
 	assert.Error(t, err)
 	assert.Empty(t, f.erasures.Applied)
+}
+
+// spec 100 (FR-017): the account preview counts the connections the user created.
+func TestErasePreview_AccountCountsCloudConnections(t *testing.T) {
+	ctx := context.Background()
+	f := newErasureFixture(t)
+	for i, owner := range []string{f.me, f.me, f.other} {
+		require.NoError(t, f.cloud.Create(ctx, &domain.CloudConnection{ID: fmt.Sprintf("cc-%d", i), Provider: domain.CloudProviderCloudflare, Name: fmt.Sprintf("n%d", i), TokenEnc: []byte("t"), TokenFingerprint: fmt.Sprintf("fp%d", i), Status: domain.CloudConnected, CreatedBy: owner}))
+	}
+	p, err := f.svc.Preview(ctx, f.other, service.ErasureSubject{AccountID: f.me})
+	require.NoError(t, err)
+	assert.Equal(t, 2, p.CloudConnections)
+
+	_, err = f.svc.Erase(ctx, f.other, service.ErasureSubject{AccountID: f.me}, "jane@example.com", okVerify)
+	require.NoError(t, err)
+	require.Len(t, f.erasures.Applied, 1)
+	assert.Equal(t, 2, f.erasures.Applied[0].Record.Changes[domain.ErasureChangeCloud])
 }

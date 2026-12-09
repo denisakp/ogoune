@@ -38,6 +38,7 @@ const (
 	privSMTPPass   = "smtp-password-should-never-leak"
 	privHookToken  = "xoxb-hook-token-should-never-leak"
 	privUserID     = "user-privacy"
+	privCloudToken = "SENTINEL-CLOUD-TOKEN-xyz"
 )
 
 type privacyEnv struct {
@@ -90,12 +91,14 @@ func newPrivacyEnv(t *testing.T, twoFactor bool, exportLimit int) *privacyEnv {
 	history := fake.NewReportHistoryFake()
 
 	auth := service.NewAuthService(users, service.NewJWTManager("test-secret-key-at-least-32-bytes-long", "ogoune", time.Hour))
-	privacy := service.NewPrivacyService(users, sessions, keys, updates, channels, settings, history)
+	cloud := fake.NewCloudFake()
+	require.NoError(t, cloud.Create(ctx, &domain.CloudConnection{ID: "cc-1", Provider: domain.CloudProviderCloudflare, Name: "prod", TokenEnc: []byte(privCloudToken), TokenFingerprint: "fp-" + privCloudToken, Status: domain.CloudConnected, CreatedBy: privUserID}))
+	privacy := service.NewPrivacyService(users, sessions, keys, cloud, updates, channels, settings, history)
 	t.Setenv("APP_SECRET_KEY", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
 	_, err = users.Create(ctx, &domain.User{Base: domain.Base{ID: "user-old"}, Email: "old@example.com", Name: "Old admin"})
 	require.NoError(t, err)
 	erasures := fake.NewErasureFake()
-	eraser := service.NewErasureService(service.ErasureRepositories{Users: users, Sessions: sessions, APIKeys: keys, Updates: updates, Channels: channels, ReportSettings: settings, ReportHistory: history, Erasures: erasures})
+	eraser := service.NewErasureService(service.ErasureRepositories{Users: users, Sessions: sessions, APIKeys: keys, Cloud: cloud, Updates: updates, Channels: channels, ReportSettings: settings, ReportHistory: history, Erasures: erasures})
 	h := v1.NewPrivacyHandler(privacy, eraser, auth, "1.0.0-test", "")
 
 	r := chi.NewRouter()
@@ -199,7 +202,7 @@ func TestPrivacyExport_Success(t *testing.T) {
 	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
 
 	assert.Equal(t, "ogoune-personal-data/1", doc["format"])
-	assert.Equal(t, []any{"account", "sessions", "api_keys", "incident_updates", "notification_channels", "reports"}, doc["covers"])
+	assert.Equal(t, []any{"account", "sessions", "api_keys", "cloud_connections", "incident_updates", "notification_channels", "reports"}, doc["covers"])
 	assert.Equal(t, []any{"monitors", "checks", "incidents", "host_metrics", "kernel_events"}, doc["not_personal_data"])
 	install := doc["install"].(map[string]any)
 	assert.Equal(t, "1.0.0-test", install["version"])
@@ -208,6 +211,8 @@ func TestPrivacyExport_Success(t *testing.T) {
 
 	assert.Len(t, doc["sessions"], 1)
 	assert.Len(t, doc["api_keys"], 1)
+	require.Len(t, doc["cloud_connections"], 1)
+	assert.NotContains(t, rec.Body.String(), privCloudToken)
 	assert.Len(t, doc["incident_updates"], 1)
 	channels := doc["notification_channels"].([]any)
 	require.Len(t, channels, 2)
@@ -262,6 +267,7 @@ func TestPrivacySummary_MatchesTheExport(t *testing.T) {
 		"account":               1,
 		"sessions":              len(doc["sessions"].([]any)),
 		"api_keys":              len(doc["api_keys"].([]any)),
+		"cloud_connections":     len(doc["cloud_connections"].([]any)),
 		"incident_updates":      len(doc["incident_updates"].([]any)),
 		"notification_channels": len(doc["notification_channels"].([]any)),
 		"reports":               len(reports["sent"].([]any)) + 1, // is_recipient
@@ -320,7 +326,7 @@ func TestPrivacy_ReadsOnly(t *testing.T) {
 	require.NoError(t, sessions.Create(ctx, &domain.Session{UserID: u.ID, IP: "203.0.113.4", LastActiveAt: time.Now()}))
 
 	auth := service.NewAuthService(users, service.NewJWTManager("test-secret-key-at-least-32-bytes-long", "ogoune", time.Hour))
-	privacy := service.NewPrivacyService(users, sessions, store.NewAPIKeyRepositorySQLC(rt),
+	privacy := service.NewPrivacyService(users, sessions, store.NewAPIKeyRepositorySQLC(rt), store.NewCloudConnectionRepositorySQLC(rt),
 		store.NewIncidentUpdateRepositorySQLC(rt), store.NewNotificationChannelRepositorySQLC(rt),
 		store.NewReportSettingsRepositorySQLC(rt), store.NewReportHistoryRepositorySQLC(rt))
 	h := v1.NewPrivacyHandler(privacy, nil, auth, "test", "")

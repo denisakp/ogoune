@@ -462,11 +462,12 @@ const (
 	// RekeyTwoFactorSecret is users.two_factor_secret (spec 098). Unlike the
 	// other targets its pre-098 form is clear text, not legacy ciphertext.
 	RekeyTwoFactorSecret RekeyTarget = "users.two_factor_secret"
+	RekeyCloudToken      RekeyTarget = "cloud_connections.token_enc"
 )
 
 // RekeyTargets lists every encrypted column, in processing order.
 func RekeyTargets() []RekeyTarget {
-	return []RekeyTarget{RekeyChannelConfig, RekeyCredentialPasswd, RekeyCredentialOptions, RekeyTwoFactorSecret}
+	return []RekeyTarget{RekeyChannelConfig, RekeyCredentialPasswd, RekeyCredentialOptions, RekeyTwoFactorSecret, RekeyCloudToken}
 }
 
 // RekeyValue is one stored (still encrypted) value.
@@ -535,4 +536,31 @@ type LocationRepository interface {
 	ClaimPending(ctx context.Context, locationID string, now time.Time, limit int) ([]domain.LocationRequest, error)
 	FindRequest(ctx context.Context, id string) (*domain.LocationRequest, error)
 	DeleteExpiredRequests(ctx context.Context, before time.Time) error
+}
+
+// CloudConnectionRepository stores cloud connections (spec 100). Only
+// GetToken returns the (still encrypted) token; every other read omits it.
+type CloudConnectionRepository interface {
+	Create(ctx context.Context, c *domain.CloudConnection) error // ErrDuplicate on name or token fingerprint
+	FindByID(ctx context.Context, id string) (*domain.CloudConnection, error)
+	List(ctx context.Context) ([]*domain.CloudConnection, error)
+	ListByCreator(ctx context.Context, userID string) ([]*domain.CloudConnection, error)
+	// GetToken returns the encrypted token envelope.
+	GetToken(ctx context.Context, id string) ([]byte, error)
+	// FindIDByFingerprint returns the id of the connection holding that token, or ErrNotFound.
+	FindIDByFingerprint(ctx context.Context, provider domain.CloudProvider, fingerprint string) (string, error)
+	Rename(ctx context.Context, id, name string) error                 // ErrDuplicate on name clash
+	ReplaceToken(ctx context.Context, c *domain.CloudConnection) error // token_enc, fingerprint, ro flag, status
+	SetStatus(ctx context.Context, c *domain.CloudConnection) error    // status, reason, ro flag, last used
+	// Delete removes the connection and clears the connection id on its origins, atomically.
+	Delete(ctx context.Context, id string) error
+}
+
+// ResourceOriginRepository stores where imported monitors came from (spec 100).
+type ResourceOriginRepository interface {
+	// Insert returns ErrDuplicate when (provider, key) already belongs to a live monitor.
+	// Origins left behind by deleted monitors are freed first.
+	Insert(ctx context.Context, o *domain.ResourceOrigin) error
+	ListLive(ctx context.Context, provider domain.CloudProvider) ([]*domain.ResourceOrigin, error)
+	CountLiveByConnection(ctx context.Context, connectionID string) (int, error)
 }

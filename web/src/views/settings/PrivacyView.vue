@@ -30,6 +30,11 @@ const LABELS: Record<PrivacyCategory['key'], { title: string; hint: string; icon
     icon: 'i-lucide-monitor-smartphone',
   },
   api_keys: { title: 'API keys', hint: 'Prefix, scope, last use and its address', icon: 'i-lucide-key-round' },
+  cloud_connections: {
+    title: 'Cloud connections',
+    hint: 'Connections you created (name and provider, never the token)',
+    icon: 'i-lucide-cloud',
+  },
   incident_updates: {
     title: 'Incident updates you posted',
     hint: 'Shown on the public status page',

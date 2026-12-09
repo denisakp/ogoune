@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/denisakp/ogoune/internal/domain"
 	"github.com/denisakp/ogoune/internal/port"
+	"github.com/denisakp/ogoune/pkg/notifier"
 )
 
 // minLocationOffline is the shortest silence that makes a probe offline.
@@ -23,12 +25,22 @@ type LocationLivenessService struct {
 	locs      port.LocationRepository
 	resources locationResources
 	feed      feedEmitter
+	channels  port.NotificationChannelRepository
+	external  bool
 	now       func() time.Time
 	wg        sync.WaitGroup
 }
 
 func NewLocationLivenessService(locs port.LocationRepository, resources locationResources, feed feedEmitter) *LocationLivenessService {
 	return &LocationLivenessService{locs: locs, resources: resources, feed: feed, now: func() time.Time { return time.Now().UTC() }}
+}
+
+// WithExternalDelivery also sends offline and recovery notices to the oldest
+// SMTP channel, like host liveness (AGENT_DOWN_EXTERNAL_DELIVERY). Off by
+// default: the in-app feed is always written.
+func (s *LocationLivenessService) WithExternalDelivery(channels port.NotificationChannelRepository, enabled bool) *LocationLivenessService {
+	s.channels, s.external = channels, enabled
+	return s
 }
 
 // SetNow overrides the clock. Tests only.
@@ -131,6 +143,12 @@ func (s *LocationLivenessService) emit(ctx context.Context, l *domain.Location, 
 		Description: &desc, DeepLink: &link, Payload: raw, OccurredAt: s.now(),
 	}); err != nil {
 		slog.Error("location liveness: feed emit failed", "location_id", l.ID, "error", err)
+	}
+	if !s.external || s.channels == nil {
+		return
+	}
+	if err := deliverOperatorSMTP(ctx, s.channels, notifier.OperatorNotification{Title: title, Body: body}); err != nil && !errors.Is(err, ErrNoSMTPChannel) {
+		slog.Error("location liveness: smtp delivery failed", "location_id", l.ID, "error", err)
 	}
 }
 

@@ -52,6 +52,7 @@ var privacyManagePaths = map[string]string{
 	domain.PrivacyCategoryAccount:  "/settings/account",
 	domain.PrivacyCategorySessions: "/settings/sessions",
 	domain.PrivacyCategoryAPIKeys:  "/api-keys",
+	domain.PrivacyCategoryCloud:    "/settings/cloud",
 	domain.PrivacyCategoryUpdates:  "/incidents",
 	domain.PrivacyCategoryChannels: "/notifications",
 	domain.PrivacyCategoryReports:  "/reports",
@@ -165,6 +166,7 @@ func (h *PrivacyHandler) render(inv *domain.PersonalDataInventory) dtoV1.Persona
 		},
 		Sessions:             make([]dtoV1.PersonalDataSession, 0, len(inv.Sessions)),
 		APIKeys:              make([]dtoV1.PersonalDataAPIKey, 0, len(inv.APIKeys)),
+		CloudConnections:     make([]dtoV1.PersonalDataCloudConnection, 0, len(inv.Cloud)),
 		IncidentUpdates:      make([]dtoV1.PersonalDataIncidentUpdate, 0, len(inv.Updates)),
 		NotificationChannels: make([]dtoV1.PersonalDataChannelMatch, 0, len(inv.Channels)),
 		Reports:              dtoV1.PersonalDataReports{IsRecipient: inv.Reports.IsRecipient, Sent: make([]dtoV1.PersonalDataReportSent, 0, len(inv.Reports.Sent))},
@@ -181,6 +183,11 @@ func (h *PrivacyHandler) render(inv *domain.PersonalDataInventory) dtoV1.Persona
 			ID: k.ID, Name: k.Name, KeyPrefix: k.KeyPrefix, Scope: k.Scope,
 			CreatedAt: rfc3339(k.CreatedAt), ExpiresAt: rfc3339Ptr(k.ExpiresAt), LastUsedAt: rfc3339Ptr(k.LastUsedAt),
 			LastUsedIP: k.LastUsedIP, Active: k.Active,
+		})
+	}
+	for _, c := range inv.Cloud {
+		doc.CloudConnections = append(doc.CloudConnections, dtoV1.PersonalDataCloudConnection{
+			ID: c.ID, Provider: c.Provider, Name: c.Name, Status: c.Status, CreatedAt: rfc3339(c.CreatedAt),
 		})
 	}
 	for _, u := range inv.Updates {

@@ -5,6 +5,22 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0-beta.11] - 2026-12-09
+
+### Fixed
+
+- **Creating an ICMP monitor while ICMP is unavailable now says so.** With `ENABLE_ICMP` off (or no raw-socket capability) `POST /api/v1/monitors` answered a generic 500 "failed to create monitor". It now returns 503 with the reason.
+- **A probe that cannot send ICMP no longer offers ICMP checks.** It declared ICMP unconditionally, so a probe without the privilege (or `ping_group_range`) would have reported every ICMP monitor as down. It now offers ICMP only when it can open an ICMP socket, and logs once when it cannot.
+
+### Added
+
+- **Cloud integrations: import monitors from a cloud account (Cloudflare first).** Connect a Cloudflare account with a read-only API token under Settings → Cloud, discover the hostnames it holds, review them and import the ones you want as web or DNS monitors, with the notification channels you pick. Nothing is created before you confirm, and re-running discovery never proposes a duplicate. The token is encrypted at rest, never returned or logged, and re-encrypted by `ogoune rekey`. Removing a connection keeps the monitors it created. Connections appear in a user's data export (without the token) and are deleted with their creator's account. See `nebula/self-host/cloud-integrations.md`.
+- **Probe offline and recovery notices can also be emailed.** With `AGENT_DOWN_EXTERNAL_DELIVERY=true` (the setting host alerts already use), a location going offline or coming back is sent to your oldest SMTP channel as well as the in-app feed. Off by default.
+
+### Changed
+
+- **The release agent binary is smaller.** It is built without the protocol strategies and their database and broker drivers, which a probe never runs. `make check-agent-deps` (part of `make ci-local`) fails if a driver creeps back into the agent.
+
 ## [1.0.0-beta.10] - 2026-12-08
 
 ### Fixed

@@ -34,7 +34,15 @@ build-be: sqlc-check
 # not on the host. GOARCH follows the host (use build-agent-linux to pick one).
 build-agent:
 	mkdir -p dist
-	CGO_ENABLED=0 GOOS=linux go build -ldflags "-X main.version=$$(git describe --tags --always --dirty 2>/dev/null || echo dev)" -o dist/ogoune-agent ./cmd/agent
+	CGO_ENABLED=0 GOOS=linux go build -tags probe -ldflags "-X main.version=$$(git describe --tags --always --dirty 2>/dev/null || echo dev)" -o dist/ogoune-agent ./cmd/agent
+
+# The agent is built with -tags probe, which leaves the protocol strategies (and
+# their database/broker drivers) out: a probe only runs http/tcp/dns/icmp/keyword,
+# and the drivers add about 6 MB. This guard fails if one creeps back in.
+check-agent-deps:
+	@if go list -tags probe -deps ./cmd/agent | grep -E 'jackc/pgx|go-sql-driver/mysql|kafka|amqp'; then \
+		echo "agent build links a database/broker driver; keep protocol code behind !probe"; exit 1; fi
+	@echo "agent import graph: no database/broker drivers"
 
 # Cross-compile the agent for Linux (spec 082 — release binaries). Default arm64;
 # override with ARCH=amd64. Static, version stamped from git.
@@ -42,7 +50,7 @@ AGENT_VERSION = $(shell git describe --tags --always --dirty 2>/dev/null || echo
 ARCH ?= arm64
 build-agent-linux:
 	mkdir -p dist
-	CGO_ENABLED=0 GOOS=linux GOARCH=$(ARCH) go build \
+	CGO_ENABLED=0 GOOS=linux GOARCH=$(ARCH) go build -tags probe \
 		-ldflags "-w -s -X main.version=$(AGENT_VERSION)" \
 		-o dist/ogoune-agent-linux-$(ARCH) ./cmd/agent
 
@@ -147,6 +155,7 @@ run-ci: ci-local
 ci-local:
 	@echo "=== 1/9 no tracked binaries ==="
 	scripts/check-no-binaries.sh
+	$(MAKE) check-agent-deps
 	@echo "=== 2/9 sqlc drift check ==="
 	$(MAKE) sqlc-check
 	@echo "=== 3/9 migrations drift check ==="

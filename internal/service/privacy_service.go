@@ -21,6 +21,7 @@ type PrivacyService struct {
 	users          port.UserRepository
 	sessions       port.SessionRepository
 	apiKeys        port.APIKeyRepository
+	cloud          port.CloudConnectionRepository
 	updates        port.IncidentUpdateRepository
 	channels       port.NotificationChannelRepository
 	reportSettings port.ReportSettingsRepository
@@ -32,13 +33,14 @@ func NewPrivacyService(
 	users port.UserRepository,
 	sessions port.SessionRepository,
 	apiKeys port.APIKeyRepository,
+	cloud port.CloudConnectionRepository,
 	updates port.IncidentUpdateRepository,
 	channels port.NotificationChannelRepository,
 	reportSettings port.ReportSettingsRepository,
 	reportHistory port.ReportHistoryRepository,
 ) *PrivacyService {
 	return &PrivacyService{
-		users: users, sessions: sessions, apiKeys: apiKeys, updates: updates,
+		users: users, sessions: sessions, apiKeys: apiKeys, cloud: cloud, updates: updates,
 		channels: channels, reportSettings: reportSettings, reportHistory: reportHistory,
 		now: func() time.Time { return time.Now().UTC() },
 	}
@@ -64,6 +66,7 @@ func (s *PrivacyService) Inventory(ctx context.Context, userID string) (*domain.
 		// Non-nil so a category with nothing in it renders as empty, not absent.
 		Sessions:  []domain.SessionData{},
 		APIKeys:   []domain.APIKeyData{},
+		Cloud:     []domain.CloudConnectionData{},
 		Updates:   []domain.AuthoredUpdate{},
 		Channels:  []domain.AddressInChannel{},
 		Reports:   domain.ReportData{Sent: []domain.ReportSent{}},
@@ -74,6 +77,9 @@ func (s *PrivacyService) Inventory(ctx context.Context, userID string) (*domain.
 		return nil, err
 	}
 	if err := s.collectAPIKeys(ctx, userID, inv); err != nil {
+		return nil, err
+	}
+	if err := s.collectCloud(ctx, userID, inv); err != nil {
 		return nil, err
 	}
 	if err := s.collectUpdates(ctx, userID, inv); err != nil {
@@ -114,6 +120,21 @@ func (s *PrivacyService) collectAPIKeys(ctx context.Context, userID string, inv 
 			ID: k.ID, Name: k.Name, KeyPrefix: k.KeyPrefix, Scope: string(k.Scope),
 			CreatedAt: k.CreatedAt, ExpiresAt: k.ExpiresAt, LastUsedAt: k.LastUsedAt,
 			LastUsedIP: k.LastUsedIP, Active: k.IsActive,
+		})
+	}
+	return nil
+}
+
+// collectCloud lists the connections the user created. The token and its
+// fingerprint have no field to land in.
+func (s *PrivacyService) collectCloud(ctx context.Context, userID string, inv *domain.PersonalDataInventory) error {
+	conns, err := s.cloud.ListByCreator(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("privacy: cloud connections: %w", err)
+	}
+	for _, c := range conns {
+		inv.Cloud = append(inv.Cloud, domain.CloudConnectionData{
+			ID: c.ID, Provider: string(c.Provider), Name: c.Name, Status: string(c.Status), CreatedAt: c.CreatedAt,
 		})
 	}
 	return nil

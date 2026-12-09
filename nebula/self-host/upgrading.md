@@ -35,6 +35,11 @@ Stop the new version, restore the backup, start the previous version. The previo
 
 Only what changes for an operator. Full detail is in the [release notes](https://github.com/denisakp/ogoune/releases).
 
+### v1.0.0-beta.11
+- One migration, additive (`0039`): tables for cloud connections and the origin of imported monitors. Nothing to configure; no call to a cloud provider is made until you connect an account.
+- Stored cloud tokens are encrypted like your other secrets and are converted by `ogoune rekey`. They appear in a user's data export (without the token) and are deleted with their creator's account.
+- The release agent binary is smaller (about 8 MB) because it no longer carries the database and broker drivers a probe never uses.
+
 ### v1.0.0-beta.10
 - One migration, additive (`0038`): tables for probe locations and check rounds. Nothing to configure; monitors with no extra location write nothing new.
 - **Encrypted values are now written in a versioned form** (`ogv1:…`) that earlier releases cannot read. Back up before upgrading, upgrade every instance, and do not roll back after. Everything written earlier is still read; `ogoune rekey --verify` shows what is left to convert.

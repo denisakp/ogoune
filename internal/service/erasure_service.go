@@ -42,6 +42,7 @@ type ErasureService struct {
 	users          port.UserRepository
 	sessions       port.SessionRepository
 	apiKeys        port.APIKeyRepository
+	cloud          port.CloudConnectionRepository
 	updates        port.IncidentUpdateRepository
 	channels       port.NotificationChannelRepository
 	reportSettings port.ReportSettingsRepository
@@ -55,6 +56,7 @@ type ErasureRepositories struct {
 	Users          port.UserRepository
 	Sessions       port.SessionRepository
 	APIKeys        port.APIKeyRepository
+	Cloud          port.CloudConnectionRepository
 	Updates        port.IncidentUpdateRepository
 	Channels       port.NotificationChannelRepository
 	ReportSettings port.ReportSettingsRepository
@@ -64,7 +66,7 @@ type ErasureRepositories struct {
 
 func NewErasureService(r ErasureRepositories) *ErasureService {
 	return &ErasureService{
-		users: r.Users, sessions: r.Sessions, apiKeys: r.APIKeys, updates: r.Updates, channels: r.Channels,
+		users: r.Users, sessions: r.Sessions, apiKeys: r.APIKeys, cloud: r.Cloud, updates: r.Updates, channels: r.Channels,
 		reportSettings: r.ReportSettings, reportHistory: r.ReportHistory, erasures: r.Erasures,
 	}
 }
@@ -234,6 +236,13 @@ func (s *ErasureService) countAccountItems(ctx context.Context, userID string, p
 	if err != nil {
 		return fmt.Errorf("erasure: api keys: %w", err)
 	}
+	if s.cloud != nil {
+		conns, err := s.cloud.ListByCreator(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("erasure: cloud connections: %w", err)
+		}
+		p.CloudConnections = len(conns)
+	}
 	updates, err := s.updates.ListByPostedBy(ctx, userID)
 	if err != nil {
 		return fmt.Errorf("erasure: incident updates: %w", err)
@@ -357,6 +366,7 @@ func (c *computation) plan(callerID string) (domain.ErasurePlan, *domain.Erasure
 		changes[domain.ErasureChangeAccount] = 1
 		changes[domain.ErasureChangeSessions] = p.Sessions
 		changes[domain.ErasureChangeAPIKeys] = p.APIKeys
+		changes[domain.ErasureChangeCloud] = p.CloudConnections
 		changes[domain.ErasureChangeUpdatesUnlinked] = p.UpdatesUnlinked
 	}
 	plan.Record = domain.ErasureRecord{
