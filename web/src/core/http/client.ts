@@ -24,9 +24,11 @@ async function normalizeError(error: unknown): Promise<never> {
     // Prefer the human-readable message. v1 uses RFC7807 problem+json, where the
     // message lives in `detail`; the legacy root API uses `message`. Falling back
     // to statusText produced the generic "Bad Request" that hid real reasons.
-    const b = body as { message?: string; detail?: string; code?: string } | null
+    const b = body as { message?: string; detail?: string; code?: string; type?: string } | null
     const message = b?.detail ?? b?.message ?? response.statusText
-    const code = b?.code
+    // v1 problem+json carries the machine code in `type` (e.g. TOKEN_INVALID); a URI-style
+    // type ("/problems/...") is not a code. Legacy bodies use `code`.
+    const code = b?.code ?? (b?.type && !b.type.startsWith('/') ? b.type : undefined)
 
     const retryAfterRaw = response.headers.get('retry-after')
     const retryAfterSec = retryAfterRaw

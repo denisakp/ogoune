@@ -55,4 +55,6 @@ var (
 	_ port.ResourceHealthRepository              = (*ResourceHealthRepositorySQLC)(nil)
 	_ port.HostEventRepository                   = (*HostEventRepositorySQLC)(nil)
 	_ port.ErasureRepository                     = (*ErasureRepositorySQLC)(nil)
+	_ port.CloudConnectionRepository             = (*CloudConnectionRepositorySQLC)(nil)
+	_ port.ResourceOriginRepository              = (*ResourceOriginRepositorySQLC)(nil)
 )

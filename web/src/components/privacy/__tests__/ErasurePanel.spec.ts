@@ -59,6 +59,7 @@ function pv(over: Partial<ErasurePreview> = {}): ErasurePreview {
     reports_sent: 0,
     sessions: 0,
     api_keys: 0,
+    cloud_connections: 0,
     updates_unlinked: 0,
     manual_review: [],
     previously_erased_at: null,

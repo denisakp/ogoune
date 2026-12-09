@@ -149,6 +149,510 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cloud/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List cloud connections */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-array_github_com_denisakp_ogoune_internal_dto_v1_CloudConnectionResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Connect a cloud account */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Connection */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CreateCloudConnectionRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CloudConnectionResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cloud/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a cloud connection */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Connection id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CloudConnectionResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Remove a cloud connection (monitors already created are kept) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Connection id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Rename a cloud connection */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Connection id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Name */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.RenameCloudConnectionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CloudConnectionResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/cloud/connections/{id}/discoveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discover what a cloud connection can see (creates nothing) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Connection id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CloudDiscoveryResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cloud/connections/{id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create monitors from selected discovered items */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Connection id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Selection */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CloudImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CloudImportResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cloud/connections/{id}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the token of a cloud connection */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Connection id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description New token */
+            requestBody: {
+                content: {
+                    "application/json": Record<string, never> | components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.RotateCloudConnectionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CloudConnectionResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cloud/connections/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test a cloud connection */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Connection id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CloudTestResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cloud/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List cloud providers and the permissions their token needs */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-array_github_com_denisakp_ogoune_internal_dto_v1_CloudProviderResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/components": {
         parameters: {
             query?: never;
@@ -5832,6 +6336,63 @@ export interface components {
             /** @enum {string} */
             reason?: "unreadable" | "setting_off" | "platform";
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.CloudConnectionResponse": {
+            created_at?: string;
+            id?: string;
+            last_used_at?: string;
+            name?: string;
+            provider?: string;
+            read_only_verified?: boolean;
+            /** @description connected | needs_attention */
+            status?: string;
+            status_reason?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.CloudDiscoveredItem": {
+            hostname?: string;
+            key?: string;
+            monitor_id?: string;
+            proposed_types?: string[];
+            /** @description new | imported | no_longer_found */
+            state?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.CloudDiscoveryResponse": {
+            fetched_at?: string;
+            items?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CloudDiscoveredItem"][];
+            skipped_wildcards?: number;
+            truncated?: boolean;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.CloudImportItem": {
+            key?: string;
+            /** @description http | dns */
+            type?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.CloudImportRequest": {
+            interval?: number;
+            items?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CloudImportItem"][];
+            notification_channel_ids?: string[];
+            timeout?: number;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.CloudImportResponse": {
+            results?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CloudImportResult"][];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.CloudImportResult": {
+            key?: string;
+            message?: string;
+            monitor_id?: string;
+            /** @description created | already_imported | not_found | failed */
+            outcome?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.CloudProviderResponse": {
+            id?: string;
+            label?: string;
+            permissions?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.CloudTestResponse": {
+            connection?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CloudConnectionResponse"];
+            message?: string;
+            ok?: boolean;
+            read_only_verified?: boolean;
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.CreateAnnouncementRequest": {
             description?: string;
             dismissible?: boolean;
@@ -5843,6 +6404,11 @@ export interface components {
             enabled_by_default?: boolean;
             name?: string;
             type?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.CreateCloudConnectionRequest": {
+            name?: string;
+            provider?: string;
+            token?: string;
         };
         "github_com_denisakp_ogoune_internal_dto_v1.CreateComponentRequest": {
             description?: string;
@@ -5974,6 +6540,7 @@ export interface components {
             account?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErasureAccountResponse"];
             api_keys?: number;
             channels?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErasureChannelHitResponse"][];
+            cloud_connections?: number;
             /** @enum {string} */
             kind?: "address" | "account";
             manual_review?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErasureManualItemResponse"][];
@@ -6350,9 +6917,17 @@ export interface components {
             name?: string;
             type?: string;
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.PersonalDataCloudConnection": {
+            created_at?: string;
+            id?: string;
+            name?: string;
+            provider?: string;
+            status?: string;
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.PersonalDataExport": {
             account?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.PersonalDataAccount"];
             api_keys?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.PersonalDataAPIKey"][];
+            cloud_connections?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.PersonalDataCloudConnection"][];
             covers?: string[];
             format?: string;
             generated_at?: string;
@@ -6444,6 +7019,9 @@ export interface components {
             host?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.HostResponse"];
             prefix?: string;
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.RenameCloudConnectionRequest": {
+            name?: string;
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.ReportBreakdown": {
             incidents?: number;
             name?: string;
@@ -6466,6 +7044,9 @@ export interface components {
             recipientEmail?: string;
             schedule?: string;
             scope?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.RotateCloudConnectionRequest": {
+            token?: string;
         };
         /** @enum {string} */
         "github_com_denisakp_ogoune_internal_dto_v1.RowAction": "create" | "skip" | "error";
@@ -6525,6 +7106,14 @@ export interface components {
             /** @description Required is how many locations must fail; omitted means a majority. */
             required?: number;
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-array_github_com_denisakp_ogoune_internal_dto_v1_CloudConnectionResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CloudConnectionResponse"][];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-array_github_com_denisakp_ogoune_internal_dto_v1_CloudProviderResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CloudProviderResponse"][];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-array_github_com_denisakp_ogoune_internal_dto_v1_ErasureAccountResponse": {
             data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErasureAccountResponse"][];
             meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
@@ -6551,6 +7140,22 @@ export interface components {
         };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_AnnouncementResponse": {
             data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.AnnouncementResponse"];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CloudConnectionResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CloudConnectionResponse"];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CloudDiscoveryResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CloudDiscoveryResponse"];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CloudImportResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CloudImportResponse"];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CloudTestResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.CloudTestResponse"];
             meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
         };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_CreateHostCredentialResponse": {

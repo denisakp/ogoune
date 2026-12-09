@@ -58,6 +58,14 @@ func (r *RekeyRepositorySQLC) ListEncrypted(ctx context.Context, target port.Rek
 			for _, row := range rows {
 				out = append(out, port.RekeyValue{ID: row.ID, Value: []byte(row.TwoFactorSecret)})
 			}
+		case port.RekeyCloudToken:
+			rows, err := r.pgQ.ListCloudTokensForRekey(ctx, pgsqlc.ListCloudTokensForRekeyParams{AfterID: afterID, PageSize: int32(limit)})
+			if err != nil {
+				return nil, fmt.Errorf("sqlc: list %s: %w", target, err)
+			}
+			for _, row := range rows {
+				out = append(out, port.RekeyValue{ID: row.ID, Value: row.TokenEnc})
+			}
 		default:
 			return nil, fmt.Errorf("rekey: unknown target %q", target)
 		}
@@ -91,6 +99,14 @@ func (r *RekeyRepositorySQLC) ListEncrypted(ctx context.Context, target port.Rek
 			for _, row := range rows {
 				out = append(out, port.RekeyValue{ID: row.ID, Value: []byte(row.TwoFactorSecret)})
 			}
+		case port.RekeyCloudToken:
+			rows, err := r.sqliteQ.ListCloudTokensForRekey(ctx, sqlitesqlc.ListCloudTokensForRekeyParams{AfterID: afterID, PageSize: int64(limit)})
+			if err != nil {
+				return nil, fmt.Errorf("sqlc: list %s: %w", target, err)
+			}
+			for _, row := range rows {
+				out = append(out, port.RekeyValue{ID: row.ID, Value: row.TokenEnc})
+			}
 		default:
 			return nil, fmt.Errorf("rekey: unknown target %q", target)
 		}
@@ -114,6 +130,8 @@ func (r *RekeyRepositorySQLC) SwapEncrypted(ctx context.Context, target port.Rek
 			n, err = r.pgQ.SwapCredentialOptionsForRekey(ctx, pgsqlc.SwapCredentialOptionsForRekeyParams{NewValue: newValue, ID: id, OldValue: oldValue})
 		case port.RekeyTwoFactorSecret:
 			n, err = r.pgQ.SwapUserTwoFactorSecretForRekey(ctx, pgsqlc.SwapUserTwoFactorSecretForRekeyParams{NewValue: string(newValue), ID: id, OldValue: string(oldValue)})
+		case port.RekeyCloudToken:
+			n, err = r.pgQ.SwapCloudTokenForRekey(ctx, pgsqlc.SwapCloudTokenForRekeyParams{NewValue: newValue, ID: id, OldValue: oldValue})
 		default:
 			return false, fmt.Errorf("rekey: unknown target %q", target)
 		}
@@ -127,6 +145,8 @@ func (r *RekeyRepositorySQLC) SwapEncrypted(ctx context.Context, target port.Rek
 			n, err = r.sqliteQ.SwapCredentialOptionsForRekey(ctx, sqlitesqlc.SwapCredentialOptionsForRekeyParams{NewValue: newValue, ID: id, OldValue: oldValue})
 		case port.RekeyTwoFactorSecret:
 			n, err = r.sqliteQ.SwapUserTwoFactorSecretForRekey(ctx, sqlitesqlc.SwapUserTwoFactorSecretForRekeyParams{NewValue: string(newValue), ID: id, OldValue: string(oldValue)})
+		case port.RekeyCloudToken:
+			n, err = r.sqliteQ.SwapCloudTokenForRekey(ctx, sqlitesqlc.SwapCloudTokenForRekeyParams{NewValue: newValue, ID: id, OldValue: oldValue})
 		default:
 			return false, fmt.Errorf("rekey: unknown target %q", target)
 		}

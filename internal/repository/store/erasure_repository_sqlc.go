@@ -147,6 +147,7 @@ func deleteAccount(ctx context.Context, w erasureWriter, userID string) error {
 	}{
 		{"incident updates", w.unlinkUpdates},
 		{"api keys", w.deleteAPIKeys},
+		{"cloud connections", w.deleteCloudConnections},
 		{"sessions", w.deleteSessions},
 		{"account", w.deleteUser},
 	}
@@ -218,6 +219,7 @@ type erasureWriter interface {
 	anonymizeReportHistory(ctx context.Context, email string) error
 	unlinkUpdates(ctx context.Context, userID string) error
 	deleteAPIKeys(ctx context.Context, userID string) error
+	deleteCloudConnections(ctx context.Context, userID string) error
 	deleteSessions(ctx context.Context, userID string) error
 	deleteUser(ctx context.Context, userID string) error
 	createRecord(ctx context.Context, rec domain.ErasureRecord, changes []byte) error
@@ -258,6 +260,16 @@ func (w pgErasureWriter) unlinkUpdates(ctx context.Context, userID string) error
 
 func (w pgErasureWriter) deleteAPIKeys(ctx context.Context, userID string) error {
 	_, err := w.q.DeleteAPIKeysByUser(ctx, userID)
+	return err
+}
+
+// deleteCloudConnections clears the origin links first (the origin keeps its
+// connection_name snapshot), then deletes the connections, token included.
+func (w pgErasureWriter) deleteCloudConnections(ctx context.Context, userID string) error {
+	if _, err := w.q.ClearOriginsForCreatorConnections(ctx, userID); err != nil {
+		return err
+	}
+	_, err := w.q.DeleteCloudConnectionsByCreator(ctx, userID)
 	return err
 }
 
@@ -315,6 +327,16 @@ func (w sqliteErasureWriter) unlinkUpdates(ctx context.Context, userID string) e
 
 func (w sqliteErasureWriter) deleteAPIKeys(ctx context.Context, userID string) error {
 	_, err := w.q.DeleteAPIKeysByUser(ctx, userID)
+	return err
+}
+
+// deleteCloudConnections clears the origin links first (the origin keeps its
+// connection_name snapshot), then deletes the connections, token included.
+func (w sqliteErasureWriter) deleteCloudConnections(ctx context.Context, userID string) error {
+	if _, err := w.q.ClearOriginsForCreatorConnections(ctx, userID); err != nil {
+		return err
+	}
+	_, err := w.q.DeleteCloudConnectionsByCreator(ctx, userID)
 	return err
 }
 

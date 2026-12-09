@@ -17,6 +17,7 @@ const EscalationSettingsView = () => import('@/views/settings/EscalationView.vue
 const OrgGeneralSettingsView = () => import('@/views/settings/OrgGeneralView.vue')
 const StatusPageSettingsView = () => import('@/views/settings/StatusPageSettingsView.vue')
 const LocationsSettingsView = () => import('@/views/settings/LocationsView.vue')
+const CloudConnectionsView = () => import('@/views/settings/CloudConnectionsView.vue')
 const AnnouncementsSettingsView = () => import('@/views/settings/AnnouncementsView.vue')
 const TwoFactorRecoverView = () => import('@/views/auth/TwoFactorRecoverView.vue')
 const TwoFactorResetView = () => import('@/views/auth/TwoFactorResetView.vue')
@@ -241,6 +242,12 @@ const routes: RouteRecordRaw[] = [
     name: 'Locations',
     component: LocationsSettingsView,
     meta: { requiresAuth: true, requiresLayout: true, breadcrumbLabel: 'Locations' },
+  },
+  {
+    path: '/cloud-connections',
+    name: 'CloudConnections',
+    component: CloudConnectionsView,
+    meta: { requiresAuth: true, requiresLayout: true, breadcrumbLabel: 'Cloud connections' },
   },
   // Legacy /settings/* redirects (sidebar split per design).
   { path: '/settings/notifications', redirect: '/notifications' },

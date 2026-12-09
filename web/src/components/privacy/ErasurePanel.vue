@@ -52,6 +52,7 @@ const CHANGE_LABELS: Record<string, string> = {
   account: 'account erased',
   sessions: 'sessions removed',
   api_keys: 'API keys removed',
+  cloud_connections: 'cloud connections removed (their monitors are kept)',
   incident_updates_unlinked: 'incident updates kept, author removed',
 }
 
@@ -66,6 +67,7 @@ const isEmpty = computed(() => {
     p.reports_sent === 0 &&
     p.sessions === 0 &&
     p.api_keys === 0 &&
+    (p.cloud_connections ?? 0) === 0 &&
     p.updates_unlinked === 0 &&
     p.manual_review.length === 0 &&
     p.kind === 'address'
@@ -290,6 +292,10 @@ defineExpose({
             </li>
             <li v-if="preview.sessions">{{ preview.sessions }} sessions</li>
             <li v-if="preview.api_keys">{{ preview.api_keys }} API keys</li>
+            <li v-if="preview.cloud_connections">
+              {{ preview.cloud_connections }} cloud connections and their tokens (monitors already
+              created are kept)
+            </li>
           </ul>
         </div>
 

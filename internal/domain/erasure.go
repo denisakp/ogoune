@@ -28,6 +28,7 @@ const (
 	ErasureChangeAccount          = "account"
 	ErasureChangeSessions         = "sessions"
 	ErasureChangeAPIKeys          = "api_keys"
+	ErasureChangeCloud            = "cloud_connections"
 	ErasureChangeUpdatesUnlinked  = "incident_updates_unlinked"
 )
 
@@ -75,6 +76,7 @@ type ErasurePreview struct {
 	ReportsSent      int
 	Sessions         int
 	APIKeys          int
+	CloudConnections int
 	UpdatesUnlinked  int
 	ManualReview     []ErasureManualItem
 	PreviouslyErased *time.Time

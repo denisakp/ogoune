@@ -71,6 +71,21 @@ type CheckRoundResult struct {
 	Late           int64  `json:"late"`
 }
 
+type CloudConnection struct {
+	ID               string `json:"id"`
+	Provider         string `json:"provider"`
+	Name             string `json:"name"`
+	TokenEnc         []byte `json:"token_enc"`
+	TokenFingerprint string `json:"token_fingerprint"`
+	Status           string `json:"status"`
+	StatusReason     string `json:"status_reason"`
+	ReadOnlyVerified int64  `json:"read_only_verified"`
+	LastUsedMs       int64  `json:"last_used_ms"`
+	CreatedBy        string `json:"created_by"`
+	CreatedMs        int64  `json:"created_ms"`
+	UpdatedMs        int64  `json:"updated_ms"`
+}
+
 type Component struct {
 	ID                     string         `json:"id"`
 	CreatedAt              time.Time      `json:"created_at"`
@@ -461,6 +476,15 @@ type ResourceLocationRule struct {
 type ResourceNotificationChannel struct {
 	ResourceID            string `json:"resource_id"`
 	NotificationChannelID string `json:"notification_channel_id"`
+}
+
+type ResourceOrigin struct {
+	ResourceID     string `json:"resource_id"`
+	Provider       string `json:"provider"`
+	ExternalKey    string `json:"external_key"`
+	ConnectionID   string `json:"connection_id"`
+	ConnectionName string `json:"connection_name"`
+	CreatedMs      int64  `json:"created_ms"`
 }
 
 type ResourceTag struct {

@@ -107,6 +107,10 @@ or wrong key. It recovers by itself when Vault comes back (an info line is logge
 `ogoune rekey` is never run automatically. It also works without Vault: on a default install it
 only rewrites old-format values into the versioned form.
 
+It covers every stored secret: notification channel settings, monitor credentials, two-factor
+secrets and the API tokens of [cloud connections](./cloud-integrations) (the
+`cloud_connections.token_enc` line of its report).
+
 ## The privacy erasure fingerprint
 
 The privacy erasure feature recognises people already erased through a fingerprint derived from a

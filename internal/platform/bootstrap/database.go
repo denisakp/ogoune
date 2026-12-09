@@ -105,6 +105,8 @@ func InitDatabase(app *App) {
 	app.HostEventRepo = store.NewHostEventRepositorySQLC(rt)
 	app.HostAlertStateRepo = store.NewHostAlertStateRepositorySQLC(rt)
 	app.LocationRepo = store.NewLocationRepositorySQLC(rt)
+	app.CloudConnectionRepo = store.NewCloudConnectionRepositorySQLC(rt)
+	app.ResourceOriginRepo = store.NewResourceOriginRepositorySQLC(rt)
 	app.NotificationEscalationStateRepo = store.NewNotificationEscalationStateRepositorySQLC(rt)
 	app.LocationService = service.NewLocationService(app.LocationRepo, app.ResourceRepo)
 	app.HostCredentialService = service.NewHostCredentialService(app.HostCredentialRepo)

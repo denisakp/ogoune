@@ -22,6 +22,7 @@ type PersonalDataInventory struct {
 	Account     AccountData
 	Sessions    []SessionData
 	APIKeys     []APIKeyData
+	Cloud       []CloudConnectionData
 	Updates     []AuthoredUpdate
 	Channels    []AddressInChannel
 	Reports     ReportData
@@ -66,6 +67,16 @@ type APIKeyData struct {
 // always true today: status updates exist to be shown on the public status
 // page, and the export says so rather than computing a visibility the product
 // does not have.
+// CloudConnectionData is a connection the user created. The token and its
+// fingerprint have no field here (spec 100, FR-017).
+type CloudConnectionData struct {
+	ID        string
+	Provider  string
+	Name      string
+	Status    string
+	CreatedAt time.Time
+}
+
 type AuthoredUpdate struct {
 	ID         string
 	IncidentID string
@@ -110,6 +121,7 @@ const (
 	PrivacyCategoryAccount  = "account"
 	PrivacyCategorySessions = "sessions"
 	PrivacyCategoryAPIKeys  = "api_keys"
+	PrivacyCategoryCloud    = "cloud_connections"
 	PrivacyCategoryUpdates  = "incident_updates"
 	PrivacyCategoryChannels = "notification_channels"
 	PrivacyCategoryReports  = "reports"
@@ -120,6 +132,7 @@ var PrivacyCategories = []string{
 	PrivacyCategoryAccount,
 	PrivacyCategorySessions,
 	PrivacyCategoryAPIKeys,
+	PrivacyCategoryCloud,
 	PrivacyCategoryUpdates,
 	PrivacyCategoryChannels,
 	PrivacyCategoryReports,
@@ -141,6 +154,7 @@ func (inv *PersonalDataInventory) Counts() map[string]int {
 		PrivacyCategoryAccount:  1,
 		PrivacyCategorySessions: len(inv.Sessions),
 		PrivacyCategoryAPIKeys:  len(inv.APIKeys),
+		PrivacyCategoryCloud:    len(inv.Cloud),
 		PrivacyCategoryUpdates:  len(inv.Updates),
 		PrivacyCategoryChannels: len(inv.Channels),
 		PrivacyCategoryReports:  reports,
