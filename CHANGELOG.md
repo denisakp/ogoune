@@ -5,6 +5,8 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0-beta.12] - 2026-12-10
+
 ### Added
 
 - **A monitor imported from a cloud account now says so.** The monitor page shows "Imported from Cloudflare · <connection name>" with a link to the connection, and `GET /api/v1/monitors/{id}` returns an `origin` object (`null` for every other monitor, and on list responses). The origin stays after the connection is removed, with the connection name kept as plain information.
