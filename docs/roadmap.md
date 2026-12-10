@@ -3,7 +3,7 @@
 This document is public and intentionally transparent. It shows what we have built, what we are working on, and where 
 we are going.
 
-> **Last updated:** September 2026 — v1.0.0-beta.4 · H3 observability track re-ordered per the Execution Directive
+> **Last updated:** December 2026 — v1.0.0-beta.12
 > **Strategic context:** see [`business-model.md`](./business-model.md) for our open-core philosophy.
 
 ---
@@ -139,9 +139,10 @@ Community Edition — expanding monitoring coverage, observability, and security
   MySQL protocol checks already open: connection pool saturation, replication lag, longest running
   query. No server extension, no server restart, no extra credential. **Community Edition.**
   Extension naturelle des protocol-aware checks.
-- [ ] **Multi-location checks (self-hosted)** — deploy Ogoune workers in multiple regions of your own
-  infrastructure. Require N of M regions to fail before alerting. **Community Edition.** Cf. EE for the
-  managed multi-region service.
+- [x] **Multi-location checks (self-hosted)** — shipped in v1.0.0-beta.10. Register probes
+  (`ogoune-agent probe`, outbound HTTPS only), pick per monitor which locations check it and how many
+  must fail ("N of M"). Silent or offline probes are never counted as failures. **Community Edition.**
+  Cf. EE for the managed multi-region service.
 
 ### Agent device monitoring — the killer feature
 
@@ -190,14 +191,18 @@ Community Edition — expanding monitoring coverage, observability, and security
 
 - [x] **Escalation policies — Community** — native multi-step alert ladders. No PagerDuty required.
   Step N → wait X minutes → step N+1, with different channels per step. **Community Edition.**
-- [ ] **Cloud integrations** — Vercel, Cloudflare, Coolify, Azure. OAuth flow + auto-discovery of resources.
-  Just integrations API-level, no architectural lock. **Community Edition.**
+- [x] **Cloud integrations — Cloudflare** — shipped in v1.0.0-beta.11. Connect an account with a read-only
+  API token, discover hostnames, review and import them as monitors. Imported monitors show their origin
+  (beta.12). **Community Edition.**
+- [ ] **Cloud integrations — other providers** — Vercel, Coolify, Azure. Not scheduled. The provider
+  interface (`internal/cloud`) is provider-neutral. **Community Edition.**
 
 ### Security & encryption
 
-- [ ] **Vault-backed credential encryption — Community** — basic config for HashiCorp Vault, AWS KMS,
-  Azure Key Vault, GCP Secret Manager as the key provider. Replaces `APP_SECRET_KEY` with external
-  key management. **Community Edition.** EE adds FIPS/HIPAA certified configs.
+- [x] **Vault-backed credential encryption — Community** — HashiCorp Vault (KV v2) as the key provider
+  instead of `APP_SECRET_KEY`, plus `ogoune rekey` to re-encrypt existing data. Shipped in v1.0.0-beta.9.
+  **Community Edition.** EE adds FIPS/HIPAA certified configs.
+- [ ] **Other key providers** — AWS KMS, Azure Key Vault, GCP Secret Manager. Not scheduled. **Community Edition.**
 
 ### Toolbox & utilities
 
@@ -206,8 +211,8 @@ Community Edition — expanding monitoring coverage, observability, and security
 
 ### Compliance (basic)
 
-- [ ] **GDPR compliance tools — basic** — user data export (full JSON dump), data deletion request flow,
-  privacy dashboard in Account Settings. **Community Edition.** EE adds DPA template, automated workflows.
+- [x] **GDPR compliance tools — basic** — user data export (full JSON dump) and data erasure flow,
+  shipped in v1.0.0-beta.9. Privacy dashboard in Account Settings. **Community Edition.** EE adds DPA template, automated workflows.
 
 ---
 
@@ -218,8 +223,9 @@ the managed service itself live here. Everything else is in CE.
 
 ### Cloud foundation
 
-- [ ] **Multi-tenancy** — organisation isolation, data separation. Required for Cloud and shared
-  deployments. **Architecturally distinct from CE single-tenant.**
+- [ ] **Multi-tenancy** — ~~organisation isolation inside one deployment~~ **decided against** (ADR 0013,
+  accepted 2026-12-10): Ogoune stays single-tenant and hosted offers isolate customers by instance.
+  Items below that said "requires multi-tenancy" need re-qualifying against that decision.
 - [ ] **Onboarding + autonomous signup (Cloud)** — sign up → workspace setup wizard → plan choice →
   first monitor. **Cloud only** (the CE local install is the onboarding for CE).
 - [ ] **Billing (Stripe)** — plans, quotas, invoicing, payment methods, proration on upgrade/downgrade.
