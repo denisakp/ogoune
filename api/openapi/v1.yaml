@@ -1067,6 +1067,20 @@ components:
         ssl_issuer:
           type: string
       type: object
+    github_com_denisakp_ogoune_internal_dto.ResourceOriginResponse:
+      description: |-
+        Origin is set when the monitor was imported from a cloud account (spec 100).
+        Null for every other monitor. Detail path only, like DatabaseHealth.
+      properties:
+        connection_id:
+          type: string
+        connection_name:
+          type: string
+        imported_at:
+          type: string
+        provider:
+          type: string
+      type: object
     github_com_denisakp_ogoune_internal_dto.ResourceResponse:
       properties:
         component:
@@ -1143,6 +1157,8 @@ components:
             $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_domain.NotificationChannel'
           type: array
           uniqueItems: false
+        origin:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto.ResourceOriginResponse'
         protocol_port:
           type: integer
         protocol_type:

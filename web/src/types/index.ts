@@ -46,6 +46,8 @@ export interface Resource {
   metadata_pending?: boolean // true when backend enrichment is in progress
   /** Latest database health; detail path only, null on non-database monitors (spec 088) */
   database_health?: DatabaseHealth | null
+  /** Set when the monitor was imported from a cloud account; detail path only (spec 100) */
+  origin?: ResourceOrigin | null
   flap_detection_enabled?: boolean
   flap_threshold?: number
   flap_window_seconds?: number
@@ -266,6 +268,14 @@ export interface HostContext {
  * cannot read it, because the value does not apply, or because the server is too
  * old -- never because collection guessed.
  */
+/** Where an imported monitor came from. Kept after its connection is removed (connection_id then absent). */
+export interface ResourceOrigin {
+  provider: string
+  connection_name: string
+  connection_id?: string
+  imported_at: string
+}
+
 export interface DatabaseHealth {
   /** Present together with connections_max or not at all: a ratio needs the pair. */
   connections_active?: number | null

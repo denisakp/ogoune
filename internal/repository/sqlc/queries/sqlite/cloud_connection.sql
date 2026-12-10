@@ -58,6 +58,13 @@ JOIN resources r ON r.id = o.resource_id
 WHERE o.provider = sqlc.arg('provider') AND r.is_active = 1
 ORDER BY o.external_key ASC;
 
+-- The origin of one live monitor, for the monitor detail view.
+-- name: FindResourceOriginByResource :one
+SELECT o.resource_id, o.provider, o.external_key, o.connection_id, o.connection_name, o.created_ms
+FROM resource_origins o
+JOIN resources r ON r.id = o.resource_id
+WHERE o.resource_id = sqlc.arg('resource_id') AND r.is_active = 1;
+
 -- Frees the item of a deleted monitor so it can be imported again.
 -- name: DeleteStaleResourceOrigin :execrows
 DELETE FROM resource_origins

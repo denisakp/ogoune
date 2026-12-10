@@ -563,4 +563,7 @@ type ResourceOriginRepository interface {
 	Insert(ctx context.Context, o *domain.ResourceOrigin) error
 	ListLive(ctx context.Context, provider domain.CloudProvider) ([]*domain.ResourceOrigin, error)
 	CountLiveByConnection(ctx context.Context, connectionID string) (int, error)
+	// FindByResource returns the origin of one live monitor, or repository.ErrNotFound
+	// when the monitor was not imported from a cloud account.
+	FindByResource(ctx context.Context, resourceID string) (*domain.ResourceOrigin, error)
 }

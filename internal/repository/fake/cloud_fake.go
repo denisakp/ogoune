@@ -232,3 +232,14 @@ func (f *CloudFake) CountLiveByConnection(_ context.Context, connectionID string
 	}
 	return n, nil
 }
+
+func (f *CloudFake) FindByResource(_ context.Context, resourceID string) (*domain.ResourceOrigin, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	o, ok := f.origins[resourceID]
+	if !ok || f.dead[resourceID] {
+		return nil, repository.ErrNotFound
+	}
+	cp := *o
+	return &cp, nil
+}

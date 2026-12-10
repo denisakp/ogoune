@@ -292,6 +292,11 @@ const statusColor = computed(() => {
 
 const isPaused = computed(() => resource.value?.status === 'paused')
 
+const originProviderLabel = computed(() => {
+  const p = resource.value?.origin?.provider ?? ''
+  return p ? p.charAt(0).toUpperCase() + p.slice(1) : ''
+})
+
 const targetSummary = computed(() => {
   const r = resource.value as unknown as { target?: string; type?: string } | null
   if (!r) return ''
@@ -540,6 +545,19 @@ defineExpose({ resource, activeTab, loadDetail, loadActivity, togglePause, onDel
             {{ resource.name }}
           </h1>
           <p class="text-sm text-muted">{{ targetSummary }}</p>
+          <p v-if="resource.origin" class="text-xs text-muted" data-testid="monitor-origin">
+            <UBadge variant="subtle" color="neutral" size="sm" icon="i-lucide-cloud">
+              Imported from {{ originProviderLabel }} · {{ resource.origin.connection_name }}
+            </UBadge>
+            <RouterLink
+              v-if="resource.origin.connection_id"
+              to="/cloud-connections"
+              class="ml-2 underline hover:text-highlighted"
+            >
+              Manage connection
+            </RouterLink>
+            <span v-else class="ml-2">The connection was removed.</span>
+          </p>
         </div>
       </div>
 

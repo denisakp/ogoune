@@ -6234,6 +6234,16 @@ export interface components {
             ssl_expiration_date?: string;
             ssl_issuer?: string;
         };
+        /**
+         * @description Origin is set when the monitor was imported from a cloud account (spec 100).
+         *     Null for every other monitor. Detail path only, like DatabaseHealth.
+         */
+        "github_com_denisakp_ogoune_internal_dto.ResourceOriginResponse": {
+            connection_id?: string;
+            connection_name?: string;
+            imported_at?: string;
+            provider?: string;
+        };
         "github_com_denisakp_ogoune_internal_dto.ResourceResponse": {
             component?: components["schemas"]["github_com_denisakp_ogoune_internal_domain.Component"];
             component_id?: string;
@@ -6270,6 +6280,7 @@ export interface components {
             metadata_pending?: boolean;
             name?: string;
             notification_channels?: components["schemas"]["github_com_denisakp_ogoune_internal_domain.NotificationChannel"][];
+            origin?: components["schemas"]["github_com_denisakp_ogoune_internal_dto.ResourceOriginResponse"];
             protocol_port?: number;
             protocol_type?: string;
             reminder_interval_minutes?: number;

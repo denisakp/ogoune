@@ -400,3 +400,21 @@ func (r *ResourceOriginRepositorySQLC) CountLiveByConnection(ctx context.Context
 	}
 	return 0, fmt.Errorf("resource_origin_repository_sqlc: unconfigured runtime")
 }
+
+func (r *ResourceOriginRepositorySQLC) FindByResource(ctx context.Context, resourceID string) (*domain.ResourceOrigin, error) {
+	switch {
+	case r.pgQ != nil:
+		row, err := r.pgQ.FindResourceOriginByResource(ctx, resourceID)
+		if err != nil {
+			return nil, mapCloudErr(err, "find origin")
+		}
+		return originFromRow(originRow(row)), nil
+	case r.slQ != nil:
+		row, err := r.slQ.FindResourceOriginByResource(ctx, resourceID)
+		if err != nil {
+			return nil, mapCloudErr(err, "find origin")
+		}
+		return originFromRow(originRow(row)), nil
+	}
+	return nil, fmt.Errorf("resource_origin_repository_sqlc: unconfigured runtime")
+}
