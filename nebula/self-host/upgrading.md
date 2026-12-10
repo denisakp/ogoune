@@ -35,6 +35,10 @@ Stop the new version, restore the backup, start the previous version. The previo
 
 Only what changes for an operator. Full detail is in the [release notes](https://github.com/denisakp/ogoune/releases).
 
+### v1.0.0-beta.12
+- No migration. Nothing to configure.
+- A monitor imported from a cloud account now shows where it came from, on its page and in `GET /api/v1/monitors/{id}` (`origin`).
+
 ### v1.0.0-beta.11
 - One migration, additive (`0039`): tables for cloud connections and the origin of imported monitors. Nothing to configure; no call to a cloud provider is made until you connect an account.
 - Stored cloud tokens are encrypted like your other secrets and are converted by `ogoune rekey`. They appear in a user's data export (without the token) and are deleted with their creator's account.
