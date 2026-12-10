@@ -150,7 +150,16 @@ func runCloudContract(t *testing.T, conns port.CloudConnectionRepository, origin
 		require.NoError(t, err)
 		assert.Equal(t, 1, n)
 
+		got, err := origins.FindByResource(ctx, r1)
+		require.NoError(t, err)
+		assert.Equal(t, "main-account", got.ConnectionName)
+		assert.Equal(t, key, got.ExternalKey)
+		_, err = origins.FindByResource(ctx, newResource(t))
+		assert.ErrorIs(t, err, repository.ErrNotFound, "a monitor that was not imported has no origin")
+
 		deleteResource(t, r1)
+		_, err = origins.FindByResource(ctx, r1)
+		assert.ErrorIs(t, err, repository.ErrNotFound, "a deleted monitor has no live origin")
 		live, _ = origins.ListLive(ctx, domain.CloudProviderCloudflare)
 		assert.Empty(t, live, "a deleted monitor no longer counts as imported")
 		require.NoError(t, origins.Insert(ctx, &domain.ResourceOrigin{ResourceID: r2, Provider: domain.CloudProviderCloudflare,

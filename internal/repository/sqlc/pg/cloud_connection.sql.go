@@ -161,6 +161,28 @@ func (q *Queries) FindCloudConnectionByID(ctx context.Context, id string) (FindC
 	return i, err
 }
 
+const findResourceOriginByResource = `-- name: FindResourceOriginByResource :one
+SELECT o.resource_id, o.provider, o.external_key, o.connection_id, o.connection_name, o.created_ms
+FROM resource_origins o
+JOIN resources r ON r.id = o.resource_id
+WHERE o.resource_id = $1 AND r.is_active = TRUE
+`
+
+// The origin of one live monitor, for the monitor detail view.
+func (q *Queries) FindResourceOriginByResource(ctx context.Context, resourceID string) (ResourceOrigin, error) {
+	row := q.db.QueryRow(ctx, findResourceOriginByResource, resourceID)
+	var i ResourceOrigin
+	err := row.Scan(
+		&i.ResourceID,
+		&i.Provider,
+		&i.ExternalKey,
+		&i.ConnectionID,
+		&i.ConnectionName,
+		&i.CreatedMs,
+	)
+	return i, err
+}
+
 const getCloudConnectionToken = `-- name: GetCloudConnectionToken :one
 SELECT token_enc FROM cloud_connections WHERE id = $1
 `

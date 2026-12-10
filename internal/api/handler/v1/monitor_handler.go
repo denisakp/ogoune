@@ -50,6 +50,19 @@ type MonitorHandler struct {
 	service MonitorV1ServiceInterface
 	live    monitorLiveProvider
 	uptime  monitorUptimeProvider
+	origins monitorOriginProvider
+}
+
+// monitorOriginProvider is the cloud-origin lookup (spec 100). Optional: when nil
+// the detail response carries no origin.
+type monitorOriginProvider interface {
+	FindByResource(ctx context.Context, resourceID string) (*domain.ResourceOrigin, error)
+}
+
+// WithOrigins enables the origin field on GET /monitors/{id}.
+func (h *MonitorHandler) WithOrigins(o monitorOriginProvider) *MonitorHandler {
+	h.origins = o
+	return h
 }
 
 // NewMonitorHandler creates a new MonitorHandler. live/uptime may be nil (their
@@ -167,6 +180,7 @@ func (h *MonitorHandler) Get(w http.ResponseWriter, r *http.Request) {
 		respondError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to get monitor")
 		return
 	}
+	h.attachOrigin(r.Context(), res)
 	respond(w, http.StatusOK, res)
 }
 
@@ -499,4 +513,23 @@ func (h *MonitorHandler) Resume(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	respond(w, http.StatusOK, dto.ToResourceDetailResponse(*res))
+}
+
+// attachOrigin fills res.Origin for a monitor imported from a cloud account. A
+// lookup failure leaves it null: the origin is informational and must never
+// make the monitor unreadable.
+func (h *MonitorHandler) attachOrigin(ctx context.Context, res *dto.ResourceResponse) {
+	if h.origins == nil || res == nil {
+		return
+	}
+	o, err := h.origins.FindByResource(ctx, res.ID)
+	if err != nil || o == nil {
+		return
+	}
+	res.Origin = &dto.ResourceOriginResponse{
+		Provider:       string(o.Provider),
+		ConnectionName: o.ConnectionName,
+		ConnectionID:   o.ConnectionID,
+		ImportedAt:     o.CreatedAt.UTC().Format(time.RFC3339),
+	}
 }
