@@ -12,7 +12,25 @@ The first supported provider is **Cloudflare**. Ogoune never writes to your clou
   - **Zone → DNS → Read**
 - Optional: **User → API Tokens → Read**. With it, Ogoune can read the token's own permissions and refuse a token that can write. Without it the connection works but is shown as **read-only not confirmed**. The extra permission lets the token list the metadata (names and policies, never secrets) of your other tokens, which is why it is optional.
 
-Create the token at `dash.cloudflare.com/profile/api-tokens` → *Create Token* → *Create Custom Token*. Use a dedicated token for Ogoune so it can be revoked on its own.
+## Create the Cloudflare token
+
+Use a dedicated token for Ogoune so it can be revoked on its own.
+
+1. Sign in to the Cloudflare dashboard and open `dash.cloudflare.com/profile/api-tokens` (top-right profile menu → *My Profile* → *API Tokens*).
+2. Under *API Tokens*, choose **Create Token**. Next to *Create Custom Token*, choose **Get started**. Do not pick a template: they grant more than Ogoune needs.
+3. Give the token a name, for example `ogoune`.
+4. Under **Permissions**, add one row per permission. Each row has three dropdowns (category, resource, access level):
+   - first dropdown **Zone**, second **Zone**, third **Read**
+   - choose *Add more*: **Zone**, **DNS**, **Read**
+   - optionally *Add more*: **User**, **API Tokens**, **Read** (see above)
+5. Under **Zone Resources**, keep **Include** and choose **All zones** (or **Specific zone** and pick the zones to cover). Ogoune only sees the zones you select here.
+6. Leave *Client IP Address Filtering* empty unless your Ogoune instance has a fixed outbound IP you want to restrict the token to. Optionally set a **TTL** (end date). An expired token shows as **needs attention** in Ogoune and must be rotated.
+7. Choose **Continue to summary**, check that only read permissions are listed, then **Create Token**.
+8. **Copy the token now.** Cloudflare shows it once. You can use the *Test this token* `curl` command on that page to check it works.
+
+If you lose the token, roll or recreate it in the same Cloudflare page, then use **Rotate** in Ogoune.
+
+If the dashboard layout changes, the requirement stays the same: a token that can read zones and DNS records, and nothing else.
 
 ## Connect and import
 
