@@ -135,10 +135,9 @@ Community Edition — expanding monitoring coverage, observability, and security
   Depends on credential encryption (AES-256-GCM) shipped in H2. **Community Edition.**
 - [x] **Protocol-aware checks — broker support** — RabbitMQ (AMQP handshake), Kafka (Metadata Request).
   Community contribution candidates — architecture is extensible from H2. **Community Edition.**
-- [ ] **Database health checks** — service-health signals collected on the connection the Postgres and
-  MySQL protocol checks already open: connection pool saturation, replication lag, longest running
-  query. No server extension, no server restart, no extra credential. **Community Edition.**
-  Extension naturelle des protocol-aware checks.
+- [x] **Database health checks** — shipped in v1.0.0-beta.5. Service-health signals collected on the
+  connection the Postgres and MySQL protocol checks already open: connection saturation, replication
+  lag, longest running query. No server extension, no server restart, no extra credential. **Community Edition.**
 - [x] **Multi-location checks (self-hosted)** — shipped in v1.0.0-beta.10. Register probes
   (`ogoune-agent probe`, outbound HTTPS only), pick per monitor which locations check it and how many
   must fail ("N of M"). Silent or offline probes are never counted as failures. **Community Edition.**
