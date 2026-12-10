@@ -193,6 +193,8 @@ type Querier interface {
 	FindResourceByID(ctx context.Context, id string) (Resource, error)
 	FindResourceHealth(ctx context.Context, resourceID string) (ResourceHealth, error)
 	FindResourceIDsByTagName(ctx context.Context, arg FindResourceIDsByTagNameParams) ([]string, error)
+	// The origin of one live monitor, for the monitor detail view.
+	FindResourceOriginByResource(ctx context.Context, resourceID string) (ResourceOrigin, error)
 	FindResourcesByComponentID(ctx context.Context, componentID sql.NullString) ([]Resource, error)
 	FindResourcesByIDs(ctx context.Context, ids []string) ([]Resource, error)
 	FindSessionByID(ctx context.Context, id string) (Session, error)

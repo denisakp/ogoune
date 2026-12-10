@@ -79,7 +79,7 @@ func InitRouter(app *App) {
 	sessionHandler := handler.NewSessionHandler(app.SessionService)
 
 	// V1 handlers
-	monitorV1Handler := v1handler.NewMonitorHandler(app.ResourceService, liveSnapshotService, activityService)
+	monitorV1Handler := v1handler.NewMonitorHandler(app.ResourceService, liveSnapshotService, activityService).WithOrigins(app.ResourceOriginRepo)
 	incidentV1Handler := v1handler.NewIncidentHandler(incidentAPIService)
 	searchV1Handler := v1handler.NewSearchHandler(service.NewSearchService(app.ResourceRepo, app.IncidentRepo))
 	channelV1Handler := v1handler.NewNotificationChannelHandler(notificationService)

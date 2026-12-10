@@ -96,6 +96,19 @@ type ResourceResponse struct {
 	// monitor whose last check collected nothing. Detail path only -- never loaded
 	// on a list path, which sits under a benchmark gate.
 	DatabaseHealth *DatabaseHealthResponse `json:"database_health"`
+	// Origin is set when the monitor was imported from a cloud account (spec 100).
+	// Null for every other monitor. Detail path only, like DatabaseHealth.
+	Origin *ResourceOriginResponse `json:"origin"`
+}
+
+// ResourceOriginResponse says which cloud account a monitor was imported from.
+// It is plain information and outlives the connection: ConnectionID is empty
+// once the connection has been removed, ConnectionName is kept.
+type ResourceOriginResponse struct {
+	Provider       string `json:"provider"`
+	ConnectionName string `json:"connection_name"`
+	ConnectionID   string `json:"connection_id,omitempty"`
+	ImportedAt     string `json:"imported_at"`
 }
 
 // DatabaseHealthResponse is the v1 shape of a database monitor's latest health.
