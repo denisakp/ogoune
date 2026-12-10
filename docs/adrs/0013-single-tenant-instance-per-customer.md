@@ -1,7 +1,7 @@
 # ADR 0013 — Ogoune stays single-tenant; hosted offers isolate customers by instance
 
-- **Status**: Proposed
-- **Date**: 2026-12-08
+- **Status**: Accepted
+- **Date**: 2026-12-08 (accepted 2026-12-10)
 - **Deciders**: @denisakp
 - **Scope**: Both (the data model is shared; the hosted offer is EE)
 - **Tags**: architecture, tenancy, storage, security, business
@@ -98,8 +98,8 @@ No compatibility impact. No migration, API, environment or Community behaviour c
 
 ## Implementation checklist
 
-- [ ] Add the index row to `docs/adrs/README.md`.
-- [ ] Link this ADR from the multi-tenancy entry in the private decisions notes (`.private/active/decisions/multi-tenancy.md`, edited in place, not committed).
+- [x] Add the index row to `docs/adrs/README.md`.
+- [x] Link this ADR from the multi-tenancy entry in the private decisions notes (`.private/active/decisions/multi-tenancy.md`, edited in place, not committed).
 - [ ] When the hosted offer is scheduled, write its provisioning plan as a spec (`specs/NNN-hosted-provisioning/`), separate from this decision.
 
 ## References
