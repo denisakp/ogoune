@@ -1,6 +1,8 @@
 # ADR 0001 — Open-core relicense to Apache 2.0 + LicenseRef-Ogoune-EE
 
-- **Status**: Accepted
+> **Superseded by [ADR-0014](./0014-fully-open-source.md)** (2026-12-31): Ogoune is Apache 2.0 throughout, with no Enterprise Edition and no licence key.
+
+- **Status**: Superseded by ADR-0014
 - **Date**: 2026-05-29
 - **Deciders**: Denis Akpagnonite
 - **Scope**: Both

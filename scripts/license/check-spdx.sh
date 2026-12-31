@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# check-spdx.sh — SPDX coverage guard
-# Implements FR-004, FR-005, SC-002.
-# Contract: specs/040-relicense-apache-ee/contracts/spdx-coverage.contract.md
+# check-spdx.sh — single-licence guard (ADR 0014)
 #
-# Rules:
-#   1. Every file under internal/ee/**/*.{go,sql} MUST contain the EE SPDX line
-#      in its first 20 lines.
-#   2. No file outside internal/ee/** MAY contain the EE SPDX identifier anywhere.
-#   3. Exclusions: internal/ee/**/testdata/**, internal/ee/**/*_generated.go,
-#      internal/ee/**/mocks/**.
+# The whole repository is Apache 2.0. This fails if the former Enterprise
+# licence comes back:
+#   1. the internal/ee/ directory or the LICENSE.ee file exists;
+#   2. any file carries an SPDX header naming the EE licence.
+#
+# Rule 2 targets the header form only. Prose mentions (ADRs, changelog,
+# release notes) are history and harmless.
 
 set -euo pipefail
 
@@ -16,61 +15,34 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
 EE_ID="LicenseRef-Ogoune-EE"
-GO_LINE="// SPDX-License-Identifier: ${EE_ID}"
-SQL_LINE="-- SPDX-License-Identifier: ${EE_ID}"
+HEADER_RE="^[[:space:]]*(//|--|#|/?\*|<!--)[[:space:]]*SPDX-License-Identifier:[[:space:]]*${EE_ID}"
 
 fail=0
-ee_count=0
 
-is_excluded() {
-  case "$1" in
-    internal/ee/*/testdata/*|internal/ee/*_generated.go|internal/ee/*/mocks/*)
-      return 0
-      ;;
-  esac
-  return 1
-}
-
-# Rule 1: MUST-be-present on internal/ee/**/*.{go,sql}
 while IFS= read -r f; do
-  [ -z "$f" ] && continue
-  if is_excluded "$f"; then continue; fi
-  ee_count=$((ee_count + 1))
-  case "$f" in
-    *.go)  needle="$GO_LINE"  ;;
-    *.sql) needle="$SQL_LINE" ;;
-    *)     continue ;;
-  esac
-  if ! head -n 20 "$f" | grep -qxF "$needle"; then
-    printf '::error file=%s::missing SPDX header: expected %q in first 20 lines\n' "$f" "$needle"
+  if [ -n "$f" ] && [ -e "$f" ]; then
+    printf '::error file=%s::belongs to the removed Enterprise Edition — everything is Apache 2.0 (ADR 0014)\n' "$f"
     fail=1
   fi
-done < <(find internal/ee -type f \( -name '*.go' -o -name '*.sql' \) 2>/dev/null | sort)
+done < <(git ls-files --cached --others --exclude-standard -- LICENSE.ee internal/ee)
 
-# Rule 2: MUST-NOT-be-present outside internal/ee/**
-# Targets the SPDX HEADER form only (not prose references). The header form is
-# what misleads downstream tooling (SPDX scanners, SBOM generators) about a
-# file's licence. Prose mentions in user docs, this script, the EE licence text
-# itself, and design artefacts are intentional and harmless.
-#
-# Header form regex: a line containing 'SPDX-License-Identifier:' followed by
-# any whitespace, then the EE identifier as a stand-alone token.
-LEAK_RE='SPDX-License-Identifier:[[:space:]]*'"$EE_ID"'([[:space:]]|$)'
-
-leaks=$(grep -rlnE "$LEAK_RE" . 2>/dev/null \
-  | grep -vE '^\./(internal/ee/|scripts/license/|\.git/|node_modules/|web/node_modules/)' \
-  || true)
-if [ -n "$leaks" ]; then
-  while IFS= read -r f; do
-    printf '::error file=%s::EE SPDX identifier present outside internal/ee/ — move the file or remove the header\n' "${f#./}"
-    fail=1
-  done <<< "$leaks"
+# git grep exits 1 on "no match" and >1 on a real error; only the first is fine.
+rc=0
+leaks="$(git grep --untracked -lE -e "$HEADER_RE")" || rc=$?
+if [ "$rc" -gt 1 ]; then
+  printf 'single-licence: git grep failed (exit %d)\n' "$rc" >&2
+  exit 2
 fi
+while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  printf '::error file=%s::SPDX header names the removed EE licence — everything is Apache 2.0 (ADR 0014)\n' "$f"
+  fail=1
+done <<< "$leaks"
 
 if [ "$fail" -eq 0 ]; then
-  printf 'spdx-coverage: OK — %d files under internal/ee/ checked, all carry the header\n' "$ee_count" >&2
+  printf 'single-licence: OK — no Enterprise licence in the tree\n' >&2
   exit 0
 fi
 
-printf 'spdx-coverage: FAILED\n' >&2
+printf 'single-licence: FAILED\n' >&2
 exit 1

@@ -15,13 +15,13 @@ describe('useRuntimeConfig', () => {
   it('first call invokes the service and caches the result', async () => {
     const spy = vi.spyOn(runtimeConfigService, 'get').mockResolvedValue({
       ssl_provider: 'letsencrypt',
-      edition: 'enterprise',
+      edition: 'community',
       version: '1.0.0',
     })
     const cfg = await loadRuntimeConfig()
     expect(spy).toHaveBeenCalledTimes(1)
     expect(cfg.ssl_provider).toBe('letsencrypt')
-    expect(useRuntimeConfig().edition).toBe('enterprise')
+    expect(useRuntimeConfig().version).toBe('1.0.0')
   })
 
   it('second call returns the cached value without a second fetch', async () => {

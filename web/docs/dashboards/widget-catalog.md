@@ -33,15 +33,3 @@ Additional widgets (SSL/Domain Expiry, MTTR, Recent Activity, …) are deferred.
 4. Update this catalog markdown.
 
 That's it — no edits to gallery, wizard, or detail orchestration code (FR-032 / SC-007).
-
-## EE upsell targets
-
-Where Community Edition users see EE-gated affordances (per spec 070 US5):
-
-| Surface | Component | Upgrade CTA target |
-|---|---|---|
-| Reports page banner | `web/src/views/reports/ReportsView.vue` (T017) — `data-testid="reports-ee-banner"` + `reports-upgrade-cta` | `/settings/account?tab=plan` (TBD — may change to marketing page pre-launch) |
-| Wizard Step 3 "Team" + "Public" visibility cards | `web/src/components/dashboards/DashboardWizardModal.vue` (T029) | Same target |
-| Gallery "Shared" filter empty state | `web/src/views/dashboards/DashboardsView.vue` (T030) | Same target |
-
-When the marketing/pricing page URL is finalised, update all three call-sites.

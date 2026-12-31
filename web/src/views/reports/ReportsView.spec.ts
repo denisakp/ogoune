@@ -86,14 +86,6 @@ describe('ReportsView', () => {
     expect(loadAllMock).toHaveBeenCalled()
   })
 
-  it('renders the EE upsell banner + upgrade CTA', () => {
-    const wrapper = mount(ReportsView, { global: { stubs } })
-    expect(wrapper.find('[data-testid="reports-ee-banner"]').exists()).toBe(true)
-    const html = wrapper.html()
-    expect(html).toContain('reports-upgrade-cta')
-    expect(html).toContain('/settings/account?tab=plan')
-  })
-
   it('shows the preview empty state when no history exists', async () => {
     const wrapper = mount(ReportsView, { global: { stubs } })
     await nextTick()

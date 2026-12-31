@@ -11,14 +11,6 @@ vi.mock('@/services/statusPublicService', () => ({
   fetchPublicStatusResourceWindows: vi.fn(),
   fetchPublicIncidentDetail: vi.fn(),
 }))
-vi.mock('@/composables/useRuntimeConfig', () => ({
-  loadRuntimeConfig: vi.fn().mockResolvedValue({
-    ssl_provider: 'external',
-    edition: 'community',
-    version: 'test',
-    powered_by_required: true,
-  }),
-}))
 
 import * as svc from '@/services/statusPublicService'
 

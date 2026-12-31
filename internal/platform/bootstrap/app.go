@@ -4,12 +4,10 @@ package bootstrap
 
 import (
 	"github.com/denisakp/ogoune/internal/monitoring"
-	"log/slog"
 	"net/http"
 
 	"github.com/denisakp/ogoune/internal/config"
 	"github.com/denisakp/ogoune/internal/domain"
-	"github.com/denisakp/ogoune/internal/ee/license"
 	"github.com/denisakp/ogoune/internal/metrics"
 	"github.com/denisakp/ogoune/internal/port"
 	"github.com/denisakp/ogoune/internal/scheduler"
@@ -119,12 +117,4 @@ type App struct {
 	// Router phase
 	RootRouter *chi.Mux
 	Server     *http.Server
-}
-
-func LogStartupEdition() {
-	if license.IsEnterprise() {
-		slog.Info("Ogoune Enterprise Edition")
-	} else {
-		slog.Info("Ogoune Community Edition")
-	}
 }

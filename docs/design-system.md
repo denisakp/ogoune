@@ -64,9 +64,8 @@ Composants Pencil (réutilisables) → leur équivalent `U*` à créer.
 | `UKbd` | Keyboard shortcuts modal `e6bDNg` | ❌ à ajouter |
 | `USkeleton` | Loading gallery `ACS9s` (table/card/list skeletons) | ❌ à ajouter |
 | `UStepper` | Onboarding `cyQw4`, Dashboard Wizard `sQVmQ`, 2FA Setup `ijrWr` | ❌ à ajouter |
-| `UEditionBadge` | Pill `EE` sur features Enterprise | ❌ à ajouter |
 
-→ **Action** : compléter 003 avec ces 8 composants additionnels, ou créer une PRD `003b-extended-components.md`.
+→ **Action** : compléter 003 avec ces 7 composants additionnels, ou créer une PRD `003b-extended-components.md`.
 
 ---
 
@@ -313,38 +312,9 @@ Toggle dans `UAppHeader` (003 AppLayout).
 
 ---
 
-## 6. Roadmap CE / EE — gating UI
+## 6. Une seule édition
 
-> Voir [`roadmap.md`](./roadmap.md) pour la liste à jour. La refonte mai 2026 a basculé 12 features EE → CE. EE est désormais beaucoup plus restreint.
-
-**EE features avec UI dans le périmètre actuel (PRDs 001-012)** :
-- *(aucune)* — toutes les EE features actuelles (Team management, SSO, audit logs, billing, multi-tenancy) feront l'objet d'une PRD séparée future quand le périmètre Cloud sera lancé.
-- Le composable `useLicence()` et le composant `UEditionBadge` sont posés en 003 **par anticipation** pour les écrans EE futurs.
-
-**EE features dans le `.pen` mais non implémentées encore** :
-- Status Page : suppression du "Powered by Ogoune" (white-label strict)
-- Reports : configuration EE (custom frequency, scope, multi-recipients)
-- Dashboards : Team / Public visibility
-
-Composant `UEditionBadge` à créer + composable `useLicence()` :
-
-```ts
-const { isEE, edition } = useLicence(); // 'community' | 'enterprise'
-```
-
-Pattern sur action EE-only (à appliquer quand on ajoute les écrans EE) :
-
-```vue
-<UButton
-  :disabled="!isEE"
-  :ui="{ tooltip: !isEE ? 'Available on Enterprise — Upgrade' : undefined }"
->
-  Add team member
-  <UEditionBadge v-if="!isEE" edition="ee" />
-</UButton>
-```
-
-Items disabled, **pas cachés** — montre la valeur EE sans frustrer.
+Ogoune n'a qu'une édition, entièrement sous Apache 2.0 ([ADR 0014](./adrs/0014-fully-open-source.md)). Aucune action n'est désactivée pour cause de licence, et l'interface n'annonce pas de fonctionnalité qui n'existe pas.
 
 ---
 

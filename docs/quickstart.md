@@ -7,7 +7,7 @@ Everything you need to go from zero to a running Ogoune instance.
 ## Table of Contents
 
 - [Choose your setup](#choose-your-setup)
-- [Option 1 — Community Edition (recommended)](#option-1--community-edition-recommended)
+- [Option 1 — Single container (recommended)](#option-1--single-container-recommended)
 - [Option 2 — Full Stack (PostgreSQL + Redis)](#option-2--full-stack-postgresql--redis)
 - [Option 3 — Build from source](#option-3--build-from-source)
 - [First login](#first-login)
@@ -20,7 +20,7 @@ Everything you need to go from zero to a running Ogoune instance.
 
 ## Choose your setup
 
-| | Community Edition | Full Stack | Build from source |
+| | Single container | Full Stack | Build from source |
 |---|---|---|---|
 | External dependencies | None | PostgreSQL + Redis | None |
 | Best for | Homelabs, solo devs, quick eval | Teams, production | Contributors, customization |
@@ -30,7 +30,7 @@ Everything you need to go from zero to a running Ogoune instance.
 
 ---
 
-## Option 1 — Community Edition (recommended)
+## Option 1 — Single container (recommended)
 
 Zero external dependencies. One container. Data stored in an embedded SQLite file.
 
@@ -602,7 +602,7 @@ ICMP:
 ```env
 # ── Database ────────────────────────────────────────────────────────────────
 DB_DRIVER=sqlite              # sqlite | postgres
-SQLITE_PATH=/data/ogoune.db  # Path to SQLite file (Community Edition)
+SQLITE_PATH=/data/ogoune.db  # Path to SQLite file
 DATABASE_URL=postgres://user:pass@host:5432/dbname  # Required if postgres
 DB_LOG_LEVEL=error            # silent | error | warn | info
 

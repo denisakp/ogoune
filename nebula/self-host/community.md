@@ -1,6 +1,6 @@
-# Community (SQLite)
+# Single binary (SQLite)
 
-The Community Edition runs as a single binary with **no external dependencies** — SQLite for storage, an in-process TimingWheel scheduler.
+Ogoune runs as a single binary with **no external dependencies** — SQLite for storage, an in-process TimingWheel scheduler.
 
 ## Run
 

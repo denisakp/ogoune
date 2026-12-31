@@ -43,7 +43,7 @@ jobs:
         working-directory: web
         run: pnpm install --frozen-lockfile
 
-      - name: SPDX coverage guard
+      - name: Single-licence guard (Apache 2.0 only)
         run: scripts/license/check-spdx.sh
 
       - name: Runtime-deps license guard

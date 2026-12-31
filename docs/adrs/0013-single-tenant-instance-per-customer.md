@@ -1,5 +1,7 @@
 # ADR 0013 — Ogoune stays single-tenant; hosted offers isolate customers by instance
 
+> **Note 2026-12-31**: still in force. [ADR-0014](./0014-fully-open-source.md) drops the hosted offer, so only the single-tenant part of this decision applies; the parts about hosted customers are moot.
+
 - **Status**: Accepted
 - **Date**: 2026-12-08 (accepted 2026-12-10)
 - **Deciders**: @denisakp

@@ -1,6 +1,6 @@
 # Quickstart
 
-Run Ogoune in Community mode (zero external dependencies).
+Run Ogoune with zero external dependencies.
 
 ## Prerequisites
 

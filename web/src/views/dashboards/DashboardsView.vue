@@ -18,7 +18,6 @@ onMounted(() => {
 const filters: { value: ComposableFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'mine', label: 'Mine' },
-  { value: 'shared', label: 'Shared' },
   { value: 'starred', label: 'Starred' },
 ]
 
@@ -45,10 +44,6 @@ function healthFor(d: Dashboard): DashboardHealth {
 
 const cards = computed(() => dashboardsState.filteredSorted.value)
 
-const showSharedEEEmpty = computed(
-  () => dashboardsState.filter.value === 'shared' && cards.value.length === 0,
-)
-
 const showStarredEmpty = computed(
   () => dashboardsState.filter.value === 'starred' && cards.value.length === 0,
 )
@@ -60,7 +55,7 @@ const showStarredEmpty = computed(
       <div>
         <h1 class="text-2xl font-bold text-default">Dashboards</h1>
         <p class="text-sm text-muted mt-1">
-          Personal monitoring views — read by your organisation, edited by their owner.
+          Personal monitoring views — visible to everyone on this install, edited by their owner.
         </p>
       </div>
       <UButton
@@ -106,21 +101,7 @@ const showStarredEmpty = computed(
     </div>
 
     <div
-      v-if="showSharedEEEmpty"
-      class="p-8 border border-dashed border-default rounded text-center bg-muted"
-      data-testid="dashboards-shared-empty"
-    >
-      <UIcon name="i-lucide-share-2" class="size-8 text-muted mx-auto mb-2" />
-      <p class="text-sm text-default font-medium">
-        Shared dashboards are an Enterprise feature
-      </p>
-      <p class="text-xs text-muted mt-1">
-        Upgrade to share dashboards across teams or publish them publicly.
-      </p>
-    </div>
-
-    <div
-      v-else-if="showStarredEmpty"
+      v-if="showStarredEmpty"
       class="p-8 border border-dashed border-default rounded text-center bg-muted"
       data-testid="dashboards-starred-empty"
     >

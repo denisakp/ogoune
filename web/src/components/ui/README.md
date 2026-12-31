@@ -11,7 +11,6 @@ calls (use `web/src/services/*` + the Ky client).
 | Component | Purpose |
 |---|---|
 | `UStatusBadge` | Status pill (`up`/`down`/`warning`/`maintenance`/`unknown`), `size`, optional `dot`. |
-| `UEditionBadge` | Community/Enterprise edition tag (driven by `useLicence`). |
 | `UFilterChip` | A single removable active-filter chip (`kind` + `value`, emits `remove`). |
 | `UStatCard` | Compact metric/stat card (label + value + optional trend). |
 | `UUptimeBar` | Horizontal uptime ratio bar over a window. |

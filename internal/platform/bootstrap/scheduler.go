@@ -65,7 +65,7 @@ func initTimingWheelScheduler(app *App, schedulerCfg *scheduler.Config) {
 		os.Exit(1)
 	}
 
-	slog.Info("using TimingWheel scheduler (Community Edition - no Redis required)")
+	slog.Info("using TimingWheel scheduler (in-process, no Redis required)")
 	app.SchedulerAdapter = scheduler.NewRepositorySchedulerAdapter(app.RuntimeScheduler)
 	if rs, ok := app.SchedulerAdapter.(port.ConfirmationRescheduler); ok {
 		app.ConfirmationScheduler = rs

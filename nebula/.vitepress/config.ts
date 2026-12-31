@@ -1,8 +1,7 @@
 import { defineConfig } from 'vitepress'
 import { withMermaid } from 'vitepress-plugin-mermaid'
 
-// Ogoune public docs. Covers Community (CE) + Enterprise (EE) — same codebase,
-// EE features documented publicly (Portainer model). Cloud = the managed offering.
+// Ogoune public docs.
 export default withMermaid(defineConfig({
   title: 'Ogoune',
   description: 'Uptime monitoring that confirms before it cries wolf.',
@@ -29,9 +28,7 @@ export default withMermaid(defineConfig({
     nav: [
       { text: 'Guide', link: '/guide/' },
       { text: 'Self-host', link: '/self-host/' },
-      { text: 'Enterprise', link: '/enterprise/' },
       { text: 'API', link: '/api/' },
-      { text: 'Cloud', link: '/cloud/' },
     ],
 
     sidebar: {
@@ -81,7 +78,7 @@ export default withMermaid(defineConfig({
           text: 'Self-hosting',
           items: [
             { text: 'Overview', link: '/self-host/' },
-            { text: 'Community (SQLite)', link: '/self-host/community' },
+            { text: 'Single binary (SQLite)', link: '/self-host/community' },
             { text: 'Production (Postgres + Redis)', link: '/self-host/production' },
             { text: 'Configuration', link: '/self-host/configuration' },
             { text: 'Encryption keys & Vault', link: '/self-host/encryption-keys' },
@@ -91,15 +88,6 @@ export default withMermaid(defineConfig({
             { text: 'Observability (Prometheus)', link: '/self-host/observability' },
             { text: 'Upgrading', link: '/self-host/upgrading' },
             { text: 'Compatibility', link: '/self-host/compatibility' },
-          ],
-        },
-      ],
-      '/enterprise/': [
-        {
-          text: 'Enterprise Edition',
-          items: [
-            { text: 'Overview', link: '/enterprise/' },
-            { text: 'Licensing', link: '/enterprise/licensing' },
           ],
         },
       ],
@@ -128,7 +116,7 @@ export default withMermaid(defineConfig({
     },
 
     footer: {
-      message: 'Community Edition under Apache 2.0.',
+      message: 'Open source under Apache 2.0.',
       copyright: 'Copyright © Ogoune',
     },
   },

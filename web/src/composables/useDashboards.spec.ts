@@ -117,15 +117,6 @@ describe('useDashboards', () => {
     expect(d.filteredSorted.value.map((x) => x.id)).toEqual(['d1'])
   })
 
-  it('filter `shared` is empty on CE (FR-013)', async () => {
-    const feed = makeFakeFeed([makeDashboard({ id: 'd1' })])
-    __setDashboardsFeedActiveForTests(feed)
-    const d = useDashboards()
-    await d.load()
-    d.setFilter('shared')
-    expect(d.filteredSorted.value).toEqual([])
-  })
-
   it('filter `starred` reflects toggleStar state', async () => {
     const feed = makeFakeFeed([
       makeDashboard({ id: 'd1' }),
