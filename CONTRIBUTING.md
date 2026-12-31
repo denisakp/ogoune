@@ -21,7 +21,7 @@ This document tells you everything you need to know to go from "I want to help" 
 - [Issue labels explained](#issue-labels-explained)
 - [Code of conduct](#code-of-conduct)
 - [AI-assisted development](#ai-assisted-development)
-- [Outbound licensing of your contributions](#outbound-licensing-of-your-contributions)
+- [Licensing of your contributions](#licensing-of-your-contributions)
 
 ---
 
@@ -468,9 +468,10 @@ Ogoune is built with AI assistance, and we say so openly.
 
 **How the project is developed**
 
-- Most of the code is written by [Claude Code](https://claude.com/claude-code) following the [spec-kit](https://github.com/github/spec-kit) cycle: specify → clarify → plan → tasks → analyze → implement. Specs live under `specs/` (local only); architecture decisions are recorded in [`docs/adrs/`](./docs/adrs/).
-- The maintainer defines the scope, makes the architecture decisions, reviews and merges every change, and is accountable for every release. AI is a tool; it is not an author with its own authority.
+- By the maintainer's estimate, more than 80% of the code is attributable to AI. It is written with [Claude Code](https://claude.com/claude-code) following the [Spec Kit](https://github.com/github/spec-kit) cycle: specify → clarify → plan → tasks → analyze → implement. Specs live under `specs/` (local only); architecture decisions are recorded in [`docs/adrs/`](./docs/adrs/).
+- The maintainer defines the scope, makes the architecture decisions, reviews and merges every change, tests the features, and is accountable for every release. AI is a tool; it is not an author with its own authority.
 - Agent configuration is part of the repo on purpose (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.specify/`), so the workflow is inspectable.
+- AI can still be wrong. If you hit a bug that neither the maintainer nor the agents found, [open an issue](https://github.com/denisakp/ogoune/issues); security problems go through [SECURITY.md](./SECURITY.md).
 
 **Quality gates (the same for AI-written and human-written code)**
 
@@ -482,20 +483,17 @@ You are welcome to. The rules are the same as for any contribution:
 
 - **You are the author of record.** Read, understand and test what you submit. "The AI wrote it" is not an answer to a review comment.
 - **Disclose significant use** in the PR description (a short note is enough). It helps reviewers know where to look closely.
-- **You must have the right to submit it.** Do not submit output that reproduces code you cannot license under the terms in [Outbound licensing](#outbound-licensing-of-your-contributions), and the CLA applies as usual.
+- **You must have the right to submit it.** Do not submit output that reproduces code you cannot license under the terms in [Licensing of your contributions](#licensing-of-your-contributions).
 - Unreviewed, bulk-generated PRs will be closed.
 
 ---
 
-## Outbound licensing of your contributions
+## Licensing of your contributions
 
-Ogoune follows an **Open Core** dual-licensing model:
+Ogoune is licensed under the **Apache License 2.0** (see [`LICENSE`](./LICENSE)), and so are contributions to it. As section 5 of the licence says, anything you intentionally submit for inclusion is under the same terms, unless you state otherwise explicitly. You keep the copyright on your work.
 
-- The **core** (everything outside `internal/ee/`) is distributed under **Apache License 2.0** — see [`LICENSE`](./LICENSE).
-- The **Enterprise Edition** (`internal/ee/` and any file carrying the SPDX identifier `LicenseRef-Ogoune-EE`) is distributed under a separate commercial source-available licence — see [`LICENSE.ee`](./LICENSE.ee).
+There is no Contributor License Agreement to sign. By opening a pull request you confirm that you have the right to submit the code under Apache 2.0.
 
-All contributions are subject to the Ogoune **Contributor License Agreement** ([`cla.md`](./cla.md), currently v1.1). By signing the CLA you grant us the right to distribute your contribution under any OSI-approved open source licence and/or any proprietary or commercial licence. In concrete terms today: a contribution to the core ships under Apache 2.0; a contribution to `internal/ee/` ships under `LicenseRef-Ogoune-EE`. The CLA bot prompts you to accept the current CLA version on your first pull request.
-
-**Prior licensing**: Ogoune's core was previously licensed under **AGPL v3**. The relicensing to Apache 2.0 predates any tagged release. Any copy obtained under AGPL remains AGPL; the dual model above governs the current tree and all releases from `v1.0.0-beta` onward.
+**Prior licensing**: Ogoune's core was previously licensed under **AGPL v3**. The relicensing to Apache 2.0 predates any tagged release. Any copy obtained under AGPL remains AGPL.
 
 If you have a question about how the licence applies to a specific contribution, open a GitHub Discussion or email `hello@ogoune.com` before submitting the PR.

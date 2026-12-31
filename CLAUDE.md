@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What is Ogoune
 
-Uptime monitoring app that confirms failures before alerting (N consecutive failures required). Open-core model: Community Edition (Apache 2.0, SQLite + TimingWheel) and Enterprise Edition (LicenseRef-Ogoune-EE, Postgres + Redis/Asynq).
+Uptime monitoring app that confirms failures before alerting (N consecutive failures required). Fully open source under Apache 2.0, one edition (ADR 0014): no licence key, no gated feature, no hosted offer. Runs on SQLite + TimingWheel (single binary) or Postgres + Redis/Asynq.
 
 ## Commands
 
@@ -101,7 +101,7 @@ Handlers never run checks or query DB directly. Scheduling goes through the Sche
 - **Multi-location checks** (spec 099): `internal/monitoring/round_runner.go` replaces the single `ExecuteCheck` call in `ProcessTask`; a monitor with no remote location takes the unchanged path and writes nothing. `quorum.go` `Decide` is the pure N-of-M rule (silent is neither failure nor success; undecided rounds change nothing). Probes are `ogoune-agent probe` (`lc_live_` credential, pull model: `GET /api/v1/probe/work` long-poll over the `location_check_requests` table, `POST /api/v1/probe/results`). Plan: `specs/099-multi-location-checks/`
 - **Cloud integrations** (spec 100): `internal/cloud` holds the provider-neutral `Provider` interface, typed `ProviderError` kinds, discovery `Limits` and the redacting `cloud.Secret`; `internal/cloud/cloudflare` is the first provider (fixed host, `safenet` transport, no redirects, capped bodies). `CloudConnectionService` stores tokens encrypted (`crypto.EncryptCloudToken`, `ogv1` envelope, rekey target `cloud_connections.token_enc`); `CloudImportService` discovers and imports, rebuilding every target server-side and creating monitors only through `ResourceService.CreateResource`. `resource_origins` is keyed by `(provider, external_key)` so re-discovery never duplicates. Routes under `/api/v1/cloud` (writes, `test`, `discoveries` and `import` need read-write scope). Plan: `specs/100-cloud-integrations/`
 - **Feature plans**: `specs/NNN-name/` — speckit-driven plan/spec/tasks for each feature. Read the relevant `plan.md` before touching a feature area
-- **Edition detection**: `internal/ee/license/` — `License.Get()` returns `community` or `enterprise` based on `ENTERPRISE_LICENSE_KEY` prefix (`pg_ent_` → enterprise). Gates exactly one user-visible behavior today: `PoweredByRequired()` — the "Powered by Ogoune" attribution on the public status page (`GET /api/config/runtime` → `PublicPageFooter.vue`) plus the `x-ogoune-license` meta tag in the static status build. Everything else is runtime metadata
+- **Edition**: there is only one (ADR 0014). `config.Edition` (`community`) and `powered_by_required: true` are constants kept in API responses for compatibility; the "Powered by Ogoune" credit on the public status page (`PublicPageFooter.vue`) is always shown. `scripts/license/check-spdx.sh` fails if `internal/ee/` or the EE licence comes back
 - **Migrations**: `internal/database/migrations/sqlite/` and `postgres/` — dual trees, keep in sync
 
 ### Frontend (web/)

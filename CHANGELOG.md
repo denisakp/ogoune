@@ -5,6 +5,22 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Ogoune is now fully open source.** Everything is under Apache 2.0; the planned Enterprise Edition and managed Cloud are dropped (ADR 0014). No Enterprise feature had ever shipped, so no feature is lost. If you redistribute Ogoune, keep `LICENSE` and `NOTICE`.
+- **`ENTERPRISE_LICENSE_KEY` is ignored.** You can remove it from your environment. The only thing it did was hide "Powered by Ogoune" on the public status page; that credit is now always shown.
+- **The "Powered by Ogoune" link points to the GitHub repository.** It pointed to a domain that does not answer.
+- **Contributions no longer need a CLA.** They are accepted under Apache 2.0.
+- API responses keep the `edition` field, always `community`, and `powered_by_required`, always `true`. No database migration.
+
+### Removed
+
+- **"Available on Enterprise" placeholders.** The disabled Share button, Team and Public dashboard cards, the empty Shared filter and the Custom Reports banner advertised features that did not exist.
+
+### Documentation
+
+- **AI disclosure.** The README, the contributing guide and the docs site now say that, by the maintainer's estimate, more than 80% of the code is attributable to AI, that bugs may remain, and where to report them.
+
 ## [1.0.0-beta.12] - 2026-12-10
 
 ### Added

@@ -301,17 +301,6 @@ async function onCancel() {
           >
             Edit
           </UButton>
-          <UButton
-            v-if="isOwner"
-            color="primary"
-            size="sm"
-            icon="i-lucide-share-2"
-            data-testid="dashboard-share-button"
-            disabled
-            :title="'Share — Available on Enterprise'"
-          >
-            Share
-          </UButton>
         </div>
       </header>
 

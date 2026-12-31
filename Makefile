@@ -191,7 +191,7 @@ test-agent-kernel:
 	sudo OGOUNE_REQUIRE_KERNEL_CAPTURE=1 /tmp/ogoune-agent.test -test.run TestRealKernel -test.v
 
 license-audit:
-	@echo "=== SPDX coverage guard ==="
+	@echo "=== Single-licence guard ==="
 	scripts/license/check-spdx.sh
 	@echo "=== Runtime-deps license guard ==="
 	scripts/license/check-deps.sh

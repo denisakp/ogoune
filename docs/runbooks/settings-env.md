@@ -36,7 +36,7 @@ Defaults to `http://localhost:5173`. Set it to the public origin in production:
 APP_BASE_URL=https://status.example.com ./ogoune
 ```
 
-When no SMTP mailer is configured (e.g. Community Edition dev), the magic link
+When no SMTP mailer is configured (e.g. local dev), the magic link
 is **not delivered** but printed to stdout with the prefix `MAGIC_LINK_DEV` so
 operators can copy/paste it during testing:
 

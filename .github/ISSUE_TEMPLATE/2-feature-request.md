@@ -33,14 +33,6 @@ If this is an edge case or niche use, say so — it helps us prioritise correctl
 
 
 
-## Open Core Boundary
-
-<!-- Where do you think this feature belongs? -->
-
-- [ ] **Community Edition** — everyone should have this for free
-- [ ] **Enterprise Edition** — makes sense only in a hosted / multi-tenant context
-- [ ] **Not sure** — happy to discuss
-
 ## Target Persona
 
 <!-- Who is the primary beneficiary of this feature? Check all that apply. -->
@@ -48,7 +40,7 @@ If this is an edge case or niche use, say so — it helps us prioritise correctl
 - [ ] Solo developer / indie hacker
 - [ ] SRE / DevOps in a startup
 - [ ] Platform team in a scale-up
-- [ ] Enterprise / DSI
+- [ ] IT department in a large organisation
 
 ## Acceptance Criteria
 

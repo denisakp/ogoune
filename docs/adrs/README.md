@@ -9,7 +9,7 @@ Write one when a decision is:
 - **Structural** — touches multiple layers (DB + scheduler + bootstrap, or backend + frontend + license)
 - **Non-obvious trade-off** — you anticipate "why not X" questions in 6 months
 - **Irreversible or costly to reverse** — relicense, on-disk format, wire protocol, public API contract
-- **Crosses the open-core boundary** — CE/EE split, license gating, telemetry posture
+- **Changes the project's commitments** — licence, telemetry posture
 
 Do **not** write an ADR for: a new v1 endpoint, a new monitoring strategy (HTTP/TCP/DNS/…), bug fixes, local refactors. Those live in `CLAUDE.md` patterns and `specs/NNN-name/`.
 
@@ -42,12 +42,12 @@ When `CLAUDE.md` describes a non-obvious pattern, it should link the ADR that ju
 
 | # | Title | Status | Date | Scope | Tags |
 |---|---|---|---|---|---|
-| [0001](./0001-open-core-apache-2.0-ee.md) | Open-core relicense to Apache 2.0 + LicenseRef-Ogoune-EE | Accepted | 2026-05-29 | Both | license, business |
+| [0001](./0001-open-core-apache-2.0-ee.md) | Open-core relicense to Apache 2.0 + LicenseRef-Ogoune-EE | Superseded by 0014 | 2026-05-29 | Both | license, business |
 | [0002](./0002-dual-dialect-sqlite-postgres.md) | Dual-dialect SQLite (CE) + Postgres (prod) with enforced parity | Accepted | 2026-05-30 | Both | storage, schema |
 | [0003](./0003-sqlc-replaces-gorm.md) | sqlc replaces GORM for all repositories | Accepted | 2026-05-29 | Both | storage, repositories |
 | [0004](./0004-confirmation-window-hardcoded-3.md) | Hardcoded N=3 confirmation window before alerting | Accepted | 2026-05-29 | Both | monitoring, incident |
 | [0005](./0005-scheduler-dual-timingwheel-asynq.md) | Dual scheduler: TimingWheel (CE) and Asynq (production) | Accepted | 2026-05-29 | Both | scheduler, runtime |
-| [0006](./0006-license-key-prefix-defer-crypto.md) | Prefix-based license metadata, defer cryptographic enforcement | Accepted | 2026-05-29 | EE | license, crypto |
+| [0006](./0006-license-key-prefix-defer-crypto.md) | Prefix-based license metadata, defer cryptographic enforcement | Superseded by 0014 | 2026-05-29 | EE | license, crypto |
 | [0007](./0007-zero-telemetry-ce.md) | Zero telemetry in Community Edition | Accepted | 2026-05-29 | CE | privacy, business |
 | [0008](./0008-ulid-as-primary-id.md) | ULIDs as primary IDs across all domain entities | Accepted | 2026-05-30 | Both | schema, identifiers |
 | [0009](./0009-aes-256-gcm-credential-encryption.md) | AES-256-GCM for notification credential encryption at rest | Accepted | 2026-05-30 | Both | crypto, security |
@@ -55,5 +55,6 @@ When `CLAUDE.md` describes a non-obvious pattern, it should link the ADR that ju
 | [0011](./0011-host-metrics-retention-and-incident-correlation.md) | Host metrics retention and incident correlation | Proposed | 2026-09-09 | CE | storage, agent, observability, retention |
 | [0012](./0012-correlation-is-a-projection.md) | The incident causal narrative is a projection, never a record | Proposed | 2026-09-10 | CE | observability, correlation, storage, api |
 | [0013](./0013-single-tenant-instance-per-customer.md) | Ogoune stays single-tenant; hosted offers isolate customers by instance | Accepted | 2026-12-08 | Both | architecture, tenancy, storage, security, business |
+| [0014](./0014-fully-open-source.md) | Fully open source: no Enterprise Edition, no hosted offer | Accepted | 2026-12-31 | Whole project | license, business, governance |
 
 <!-- New ADRs added below as accepted. Keep chronological by ADR number. -->

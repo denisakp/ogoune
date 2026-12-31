@@ -30,8 +30,6 @@ services:
       # Security — required, generate with: openssl rand -hex 32
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       APP_SECRET_KEY: ${APP_SECRET_KEY:?APP_SECRET_KEY is required}
-      # Enterprise Edition — leave empty for Community Edition
-      ENTERPRISE_LICENSE_KEY: ${ENTERPRISE_LICENSE_KEY:-}
       STATIC_DIR: /app/static
     volumes:
       - ogoune-data:/data

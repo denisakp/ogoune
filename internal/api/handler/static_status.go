@@ -1,9 +1,8 @@
 // Package handler — StaticStatusHandler serves the public bundle on the
-// custom domain with two server-side injections:
-//  1. <meta name="x-ogoune-license"> reflecting the current edition.
-//  2. <title> reflecting the current verdict (e.g. "Acme Status — All
-//     Systems Operational"). Falls back to a generic label when the
-//     verdict cannot be computed.
+// custom domain with server-side injections: the <title> reflecting the
+// current verdict (e.g. "Acme Status — All Systems Operational", or a
+// generic label when the verdict cannot be computed) and, when configured,
+// the Umami analytics script.
 //
 // The bundle itself (status.html + assets) is read from STATIC_DIR. Asset
 // requests (anything that doesn't end with "status.html" and exists on
@@ -20,7 +19,6 @@ import (
 	"strings"
 
 	"github.com/denisakp/ogoune/internal/dto"
-	"github.com/denisakp/ogoune/internal/ee/license"
 )
 
 type StaticStatusHandler struct {
@@ -65,18 +63,14 @@ func (h *StaticStatusHandler) serveTemplated(w http.ResponseWriter, r *http.Requ
 	_, _ = w.Write(rendered)
 }
 
-// inject mutates status.html to set the title, the license meta tag, and
-// (when configured) the Umami analytics script tag.
+// inject mutates status.html to set the title and (when configured)
+// the Umami analytics script tag.
 func (h *StaticStatusHandler) inject(ctx context.Context, raw []byte) []byte {
 	title := h.computeTitle(ctx)
-	meta := licenseMetaTag()
 	umamiTag := h.computeUmamiScript(ctx)
 	out := raw
 
 	out = replaceTag(out, []byte("<title>"), []byte("</title>"), []byte(title))
-
-	// Inject (or replace) the license meta tag right after <head>.
-	out = ensureLicenseMeta(out, meta)
 
 	// Inject the Umami <script> tag right before </head> when the operator
 	// has set umami_website_id on the status page settings.
@@ -157,13 +151,6 @@ func insertBeforeHeadClose(in []byte, tag string) []byte {
 	return buf.Bytes()
 }
 
-func licenseMetaTag() string {
-	if license.IsEnterprise() {
-		return `<meta name="x-ogoune-license" content="enterprise-suppressed">`
-	}
-	return `<meta name="x-ogoune-license" content="community">`
-}
-
 // replaceTag swaps the content between start and end markers (open + close
 // tags). When the markers are absent the input is returned unchanged.
 func replaceTag(in, open, close, body []byte) []byte {
@@ -180,40 +167,5 @@ func replaceTag(in, open, close, body []byte) []byte {
 	buf.Write(in[:openIdx+len(open)])
 	buf.WriteString(html.EscapeString(string(body)))
 	buf.Write(in[closeIdx:])
-	return buf.Bytes()
-}
-
-// ensureLicenseMeta replaces an existing x-ogoune-license tag or injects a
-// fresh one right after the opening <head>.
-func ensureLicenseMeta(in []byte, tag string) []byte {
-	const marker = `name="x-ogoune-license"`
-	if i := strings.Index(string(in), marker); i >= 0 {
-		// Replace the whole existing tag.
-		start := bytes.LastIndex(in[:i], []byte("<meta"))
-		if start < 0 {
-			return in
-		}
-		end := bytes.IndexByte(in[start:], '>')
-		if end < 0 {
-			return in
-		}
-		end += start
-		var buf bytes.Buffer
-		buf.Write(in[:start])
-		buf.WriteString(tag)
-		buf.Write(in[end+1:])
-		return buf.Bytes()
-	}
-	// Insert after <head>.
-	headIdx := bytes.Index(in, []byte("<head>"))
-	if headIdx < 0 {
-		return in
-	}
-	headIdx += len("<head>")
-	var buf bytes.Buffer
-	buf.Write(in[:headIdx])
-	buf.WriteString("\n  ")
-	buf.WriteString(tag)
-	buf.Write(in[headIdx:])
 	return buf.Bytes()
 }

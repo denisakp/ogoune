@@ -4,7 +4,7 @@ import { nextTick } from 'vue'
 
 const filterRef = await vi.hoisted(async () => {
   const vue = await import('vue')
-  return vue.ref<'all' | 'mine' | 'shared' | 'starred'>('all')
+  return vue.ref<'all' | 'mine' | 'starred'>('all')
 })
 const sortRef = await vi.hoisted(async () => {
   const vue = await import('vue')
@@ -20,7 +20,7 @@ const filteredSortedRef = await vi.hoisted(async () => {
 })
 
 const loadMock = vi.fn(async () => {})
-const setFilterMock = vi.fn((f: 'all' | 'mine' | 'shared' | 'starred') => {
+const setFilterMock = vi.fn((f: 'all' | 'mine' | 'starred') => {
   filterRef.value = f
 })
 const setSortMock = vi.fn((s: 'updated' | 'name') => {
@@ -133,14 +133,6 @@ describe('DashboardsView', () => {
     await wrapper.find('[data-testid="dashboards-placeholder-card"]').trigger('click')
     await nextTick()
     expect(wrapper.find('[data-testid="wizard-mount"]').exists()).toBe(true)
-  })
-
-  it('"Shared" filter on CE shows the EE empty state', async () => {
-    dashboardsRef.value = []
-    filterRef.value = 'shared'
-    const wrapper = mount(DashboardsView, { global: { stubs } })
-    await nextTick()
-    expect(wrapper.find('[data-testid="dashboards-shared-empty"]').exists()).toBe(true)
   })
 
   it('filter pill click calls setFilter', async () => {

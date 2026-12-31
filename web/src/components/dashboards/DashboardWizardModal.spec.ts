@@ -65,10 +65,6 @@ const stubs = {
   },
   UIcon: { template: '<span />', props: ['name'] },
   UTooltip: { template: '<div><slot /></div>', props: ['text'] },
-  UEditionBadge: {
-    template: '<span data-testid="edition-badge" :data-edition="edition">{{ edition }}</span>',
-    props: ['edition', 'size'],
-  },
   DashboardScopeResolver: {
     template:
       '<button data-testid="scope-resolver-trigger" type="button" @click="emitMatch">Trigger match</button>',
@@ -160,28 +156,6 @@ describe('DashboardWizardModal', () => {
     await settle()
     expect($('[data-testid="wizard-widget-counter"]')!.textContent).toContain('1 of 2')
     expect(($('[data-testid="wizard-continue"]') as HTMLButtonElement).disabled).toBe(false)
-  })
-
-  it('Step 3 disables Team and Public visibility cards (EE)', async () => {
-    wrapper = mount(DashboardWizardModal, {
-      global: { stubs },
-      props: { open: true },
-      attachTo: document.body,
-    })
-    await settle()
-    const input = $('[data-testid="wizard-name-input"]') as HTMLInputElement
-    input.value = 'x'
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    ;($('[data-testid="scope-resolver-trigger"]') as HTMLButtonElement).click()
-    await settle()
-    ;($('[data-testid="wizard-continue"]') as HTMLButtonElement).click()
-    await settle()
-    ;($('[data-testid="wizard-widget-uptime-stat"]') as HTMLButtonElement).click()
-    await settle()
-    ;($('[data-testid="wizard-continue"]') as HTMLButtonElement).click()
-    await settle()
-    expect(($('[data-testid="wizard-visibility-team"]') as HTMLButtonElement).disabled).toBe(true)
-    expect(($('[data-testid="wizard-visibility-public"]') as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('clicking close after a modification triggers the discard confirm', async () => {

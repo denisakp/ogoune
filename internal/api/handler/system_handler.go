@@ -7,7 +7,6 @@ import (
 	"github.com/denisakp/ogoune/internal/api/response"
 	"github.com/denisakp/ogoune/internal/config"
 	"github.com/denisakp/ogoune/internal/dto"
-	"github.com/denisakp/ogoune/internal/ee/license"
 	icmppkg "github.com/denisakp/ogoune/internal/icmp"
 )
 
@@ -29,7 +28,7 @@ func (h *SystemHandler) GetEdition(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.JSON(w, http.StatusOK, editionResponse{
-		Edition: string(license.Get()),
+		Edition: config.Edition,
 		Version: version,
 	})
 }

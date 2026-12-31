@@ -6,7 +6,7 @@
 
 **Uptime monitoring that confirms before it cries wolf.**
 
-![License: Apache 2.0 (core)](https://img.shields.io/badge/license-Apache_2.0-blue) ![License: EE](https://img.shields.io/badge/internal%2Fee-LicenseRef--Ogoune--EE-orange)
+![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)
 ![Version](https://img.shields.io/badge/version-v1.0.0--beta-yellow)
 ![Go](https://img.shields.io/badge/go-1.24%2B-00ADD8)
 ![Vue](https://img.shields.io/badge/vue-3.x-4FC08D)
@@ -23,7 +23,7 @@ alerting you. No more 3am pages for a 2-second network blip.
 
 <img src="./docs/assets/dashboard.png" alt="Ogoune Dashboard" width="100%" style="border-radius: 8px; margin-top: 16px;" />
 
-📚 **Documentation:** [docs.ogoune.com](https://docs.ogoune.com) — guides, self-hosting, Enterprise, and the API reference. Source in [`nebula/`](./nebula/) (VitePress).
+📚 **Documentation:** [docs.ogoune.com](https://docs.ogoune.com) — guides, self-hosting, and the API reference. Source in [`nebula/`](./nebula/) (VitePress).
 
 ---
 
@@ -73,8 +73,6 @@ DATABASE_URL=postgres://ogoune:ogoune@postgres:5432/ogoune?sslmode=disable
 SCHEDULER_MODE=asynq
 REDIS_URL=redis://redis:6379
 ```
-
-Add `ENTERPRISE_LICENSE_KEY=<your-key>` to activate Enterprise Edition features.
 
 </details>
 
@@ -138,12 +136,12 @@ Set `confirmation_checks: 1` to restore immediate alerts.
 
 ## Zero dependencies
 
-The Community Edition runs on **embedded SQLite** with an **in-process scheduler**.
+By default, Ogoune runs on **embedded SQLite** with an **in-process scheduler**.
 
 ```env
-DB_DRIVER=sqlite               # Community (default)
+DB_DRIVER=sqlite               # Default
 DB_DRIVER=postgres             # Production
-SCHEDULER_DRIVER=timingwheel   # Community (default)
+SCHEDULER_DRIVER=timingwheel   # Default
 SCHEDULER_DRIVER=asynq         # Production (requires Redis)
 ```
 
@@ -198,9 +196,11 @@ and scrape config: [`docs/observability/prometheus.md`](./docs/observability/pro
 
 ## How it's built
 
-Ogoune is developed with AI assistance: most of the code is written by [Claude Code](https://claude.com/claude-code) following a spec-driven workflow ([spec-kit](https://github.com/github/spec-kit)). The maintainer sets the direction, owns the architecture decisions ([ADRs](./docs/adrs/)), reviews and merges every change, and is accountable for each release.
+Ogoune began as a hand-written project, without AI, while its maintainer was learning Go. As AI coding tools matured, they took over most of the writing: by the maintainer's estimate, **more than 80% of the code in this repository is now attributable to AI**. It is written with [Claude Code](https://claude.com/claude-code) using spec-driven development with GitHub's [Spec Kit](https://github.com/github/spec-kit).
 
-What keeps it trustworthy is the process, not the author: every feature starts from a written spec, and every change must pass the race-detector test suite, dual-dialect (SQLite + Postgres) contract tests, linting, SonarQube and a license audit before merge. Details in [CONTRIBUTING.md](./CONTRIBUTING.md#ai-assisted-development).
+The maintainer sets the direction, owns the architecture decisions ([ADRs](./docs/adrs/)), reviews and merges every change, tests the features, and is accountable for each release. Every feature starts from a written spec, and every change must pass the race-detector test suite, dual-dialect (SQLite + Postgres) contract tests, linting, SonarQube and a license audit before merge. Details in [CONTRIBUTING.md](./CONTRIBUTING.md#ai-assisted-development).
+
+**AI can still be wrong.** You may hit bugs that neither the maintainer nor the agents found during development. If you do, please [open an issue](https://github.com/denisakp/ogoune/issues). For a security problem, follow [SECURITY.md](./SECURITY.md) instead of opening a public issue.
 
 ---
 
@@ -208,7 +208,7 @@ What keeps it trustworthy is the process, not the author: every feature starts f
 
 Ogoune welcomes contributions. See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
-All contributors must sign the **CLA** — the bot handles this automatically on your first PR.
+Contributions are accepted under Apache 2.0, the licence of the project. There is no CLA to sign.
 
 - **Report bugs** → [GitHub Issues](https://github.com/denisakp/ogoune/issues)
 - **Request features** → [GitHub Discussions](https://github.com/denisakp/ogoune/discussions)
@@ -218,15 +218,15 @@ All contributors must sign the **CLA** — the bot handles this automatically on
 
 ## Licence
 
-Ogoune uses an Open Core dual-licensing model:
+Ogoune is fully open source under the **Apache License 2.0** — see [LICENSE](./LICENSE). There is no paid edition and no locked feature. You can use, modify, self-host and redistribute it, including commercially.
 
-- **Core** (everything outside `internal/ee/`): **Apache License 2.0** — see [LICENSE](./LICENSE). Free, self-hostable, modifiable, and redistributable under standard permissive terms.
-- **Enterprise Edition**: any file under `internal/ee/` or carrying the SPDX identifier `LicenseRef-Ogoune-EE` is governed by a separate commercial source-available licence — see [LICENSE.ee](./LICENSE.ee). The source is visible for evaluation, development, testing, and contribution, but production use requires a commercial licence (`hello@ogoune.com`).
+**If you redistribute Ogoune or something based on it**, the licence requires you to pass on the licence text and the copyright and attribution notices, including the content of [NOTICE](./NOTICE).
 
-Contributions to either scope require accepting the Contributor License Agreement — see [cla.md](./cla.md). The CLA bot prompts you on your first pull request.
+**If you use Ogoune in your own project**, a visible mention with a link to this repository is appreciated. It is a request, not a licence condition.
 
-**Prior licensing**: Ogoune's core was previously licensed under **AGPL v3**. The relicensing to Apache 2.0 predates any tagged release — no version was ever published under AGPL. Any copy obtained under AGPL remains governed by AGPL; the open-core model above governs the current source tree and all releases from `v1.0.0-beta` onward.
+The name has its own short policy for forks: see [TRADEMARK.md](./TRADEMARK.md). How the project is run: [docs/business-model.md](./docs/business-model.md).
 
+**Prior licensing**: Ogoune's core was previously licensed under **AGPL v3**. The relicensing to Apache 2.0 predates any tagged release — no version was ever published under AGPL. Any copy obtained under AGPL remains governed by AGPL.
 
 ---
 

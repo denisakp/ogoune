@@ -8,8 +8,7 @@ import (
 	"testing"
 )
 
-func TestSystemHandlerGetEditionCommunity(t *testing.T) {
-	os.Unsetenv("ENTERPRISE_LICENSE_KEY")
+func TestSystemHandlerGetEdition(t *testing.T) {
 	os.Unsetenv("APP_VERSION")
 
 	h := NewSystemHandler()
@@ -35,11 +34,9 @@ func TestSystemHandlerGetEditionCommunity(t *testing.T) {
 	}
 }
 
-func TestSystemHandlerGetEditionEnterprise(t *testing.T) {
-	os.Setenv("ENTERPRISE_LICENSE_KEY", "pg_ent_abc123")
-	os.Setenv("APP_VERSION", "1.2.3")
-	defer os.Unsetenv("ENTERPRISE_LICENSE_KEY")
-	defer os.Unsetenv("APP_VERSION")
+func TestSystemHandlerGetEditionIgnoresLeftoverLicenseKey(t *testing.T) {
+	t.Setenv("ENTERPRISE_LICENSE_KEY", "pg_ent_abc123")
+	t.Setenv("APP_VERSION", "1.2.3")
 
 	h := NewSystemHandler()
 	req := httptest.NewRequest(http.MethodGet, "/api/system/edition", nil)
@@ -52,8 +49,8 @@ func TestSystemHandlerGetEditionEnterprise(t *testing.T) {
 		t.Fatalf("failed to decode response: %v", err)
 	}
 
-	if body["edition"] != "enterprise" {
-		t.Fatalf("expected edition enterprise, got %q", body["edition"])
+	if body["edition"] != "community" {
+		t.Fatalf("expected edition community, got %q", body["edition"])
 	}
 	if body["version"] != "1.2.3" {
 		t.Fatalf("expected version 1.2.3, got %q", body["version"])

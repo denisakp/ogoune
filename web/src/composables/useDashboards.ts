@@ -5,7 +5,7 @@ import dashboardsService from '@/services/dashboardsService'
 import type { DashboardsFeed } from '@/services/dashboardsService'
 import { useAuthStore } from '@/stores/authStore'
 
-export type DashboardFilter = 'all' | 'mine' | 'shared' | 'starred'
+export type DashboardFilter = 'all' | 'mine' | 'starred'
 export type DashboardSort = 'updated' | 'name'
 
 const dashboards = ref<Dashboard[]>([])
@@ -43,10 +43,6 @@ export function useDashboards() {
         break
       case 'starred':
         out = out.filter((d) => starred.value.includes(d.id))
-        break
-      case 'shared':
-        // CE — sharing not available, always empty (FR-013).
-        out = []
         break
       case 'all':
       default:

@@ -118,11 +118,6 @@ export const baselineHandlers = [
   // Status pages
   http.get(`${API}/status-pages`, () => HttpResponse.json([])),
 
-  // System / edition
-  http.get(`${API}/system/edition`, () =>
-    HttpResponse.json({ edition: 'community', version: '1.0.0' }),
-  ),
-
   // Tags (v1) — list is paginated `{ data, meta }`
   http.get(`${API}/tags`, () =>
     HttpResponse.json({ data: [], meta: { page: 1, per_page: 100, total: 0 } }),

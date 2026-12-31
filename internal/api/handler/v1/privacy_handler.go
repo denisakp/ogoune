@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/denisakp/ogoune/internal/config"
 	"github.com/denisakp/ogoune/internal/domain"
 	dtoV1 "github.com/denisakp/ogoune/internal/dto/v1"
-	"github.com/denisakp/ogoune/internal/ee/license"
 	"github.com/denisakp/ogoune/internal/service"
 )
 
@@ -156,7 +156,7 @@ func (h *PrivacyHandler) render(inv *domain.PersonalDataInventory) dtoV1.Persona
 	doc := dtoV1.PersonalDataExport{
 		Format:          "ogoune-personal-data/1",
 		GeneratedAt:     inv.GeneratedAt.UTC().Format(time.RFC3339),
-		Install:         dtoV1.PersonalDataInstall{Version: h.version, Edition: string(license.Get()), BaseURL: h.baseURL},
+		Install:         dtoV1.PersonalDataInstall{Version: h.version, Edition: config.Edition, BaseURL: h.baseURL},
 		Covers:          domain.PrivacyCategories,
 		NotPersonalData: domain.NotPersonalData,
 		Account: dtoV1.PersonalDataAccount{
