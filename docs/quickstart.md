@@ -40,20 +40,30 @@ Zero external dependencies. One container. Data stored in an embedded SQLite fil
 
 ### Run
 
+Choose your own email and password in the first block (avoid `$` in the password), then run both:
+
 ```bash
+cat > ogoune.env <<EOF
+APP_SECRET_KEY=$(openssl rand -hex 32)
+AUTH_EMAIL=admin@example.com
+AUTH_PASSWORD=change-me-now
+SQLITE_PATH=/data/ogoune.db
+EOF
+
 docker run -d \
   --name ogoune \
   --restart unless-stopped \
-  -p 8080:8080 \
+  -p 9596:9596 \
   -v ogoune_data:/data \
-  -e APP_SECRET_KEY=$(openssl rand -hex 32) \
-  -e JWT_SECRET=change-me-before-production \
-  ghcr.io/denisakp/ogoune:latest
+  --env-file ogoune.env \
+  ghcr.io/denisakp/ogoune:v1.0.0-beta.12
 ```
 
-Open **http://localhost:8080**
+Open **http://localhost:9596** and log in with that email and password.
 
-That's it. Your data is persisted in the `ogoune_data` Docker volume.
+Your data is persisted in the `ogoune_data` Docker volume. `SQLITE_PATH` must point inside `/data`: without it the database is written inside the container and lost with it.
+
+Keep `ogoune.env`: it holds the key that encrypts your stored credentials. If you lose it, they cannot be recovered.
 
 ### Or with Docker Compose
 
@@ -62,20 +72,20 @@ Create a `compose.yml`:
 ```yaml
 services:
   ogoune:
-    image: ghcr.io/denisakp/ogoune:latest
+    image: ghcr.io/denisakp/ogoune:v1.0.0-beta.12
     container_name: ogoune
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "9596:9596"
     volumes:
       - ogoune_data:/data
     environment:
       DB_DRIVER: sqlite
       SQLITE_PATH: /data/ogoune.db
-      SCHEDULER_DRIVER: timingwheel
+      SCHEDULER_MODE: timingwheel
       APP_SECRET_KEY: change-me-generate-with-openssl-rand-hex-32
-      JWT_SECRET: change-me-before-production
-      ADMIN_EMAIL: admin@ogoune.test
+      AUTH_EMAIL: admin@example.com
+      AUTH_PASSWORD: change-me-now
 
 volumes:
   ogoune_data:
@@ -88,16 +98,16 @@ docker compose up -d
 ### Verify it's running
 
 ```bash
-curl http://localhost:8080/health
-# → {"status":"ok"}
+curl http://localhost:9596/health
+# → OK
 ```
 
 ### Verify status entrypoint routing
 
 ```bash
-curl -i http://localhost:8080/status
-curl -i http://localhost:8080/status/test-resource
-curl -i http://localhost:8080/api/non-existent-route
+curl -i http://localhost:9596/status
+curl -i http://localhost:9596/status/test-resource
+curl -i http://localhost:9596/api/non-existent-route
 ```
 
 Expected:
@@ -125,10 +135,14 @@ cp .env.example .env
 Open `.env` and set at minimum:
 
 ```env
-DATABASE_URL=postgres://ogoune:ogoune@postgres:5432/ogoune
-REDIS_URL=redis://redis:6379
-JWT_SECRET=a-long-random-secret-string
-ADMIN_EMAIL=admin@yourdomain.com
+COMPOSE_PROFILES=full
+DB_DRIVER=postgres
+DATABASE_URL=postgres://ogoune:ogoune@postgres:5432/ogoune?sslmode=disable
+SCHEDULER_MODE=asynq
+REDIS_URL=redis:6379   # host:port, no redis:// prefix
+JWT_SECRET=<output of: openssl rand -hex 32>
+AUTH_EMAIL=admin@yourdomain.com
+AUTH_PASSWORD=<your admin password>
 APP_SECRET_KEY=<output of: openssl rand -hex 32>
 ```
 
@@ -146,7 +160,7 @@ Start everything:
 docker compose up -d
 ```
 
-This starts: the Ogoune app, PostgreSQL, Redis, and a reverse proxy.
+This starts the Ogoune app, PostgreSQL and Redis. Put your own reverse proxy in front for TLS.
 
 ### Verify services are healthy
 
@@ -154,16 +168,16 @@ This starts: the Ogoune app, PostgreSQL, Redis, and a reverse proxy.
 docker compose ps
 # All services should show "healthy" or "running"
 
-curl http://localhost:8080/health
-# → {"status":"ok"}
+curl http://localhost:9596/health
+# → OK
 ```
 
 ### Data persistence
 
-PostgreSQL data is stored in the `postgres_data` Docker volume. Back it up regularly:
+PostgreSQL data is stored in the `ogoune_postgres-data` Docker volume. Back it up regularly:
 
 ```bash
-docker exec ogoune-postgres pg_dump -U ogoune ogoune > backup.sql
+docker compose exec -T postgres pg_dump -U ogoune ogoune > backup.sql
 ```
 
 ---
@@ -214,7 +228,8 @@ DB_DRIVER=sqlite
 SQLITE_PATH=./ogoune.db
 SCHEDULER_MODE=timingwheel
 JWT_SECRET=dev-secret-change-in-production
-AUTH_EMAIL=admin@ogoune.test
+AUTH_EMAIL=admin@example.com
+AUTH_PASSWORD=change-me-now
 APP_PORT=9596
 STATIC_DIR=web/dist
 APP_SECRET_KEY=<output of: openssl rand -hex 32>
@@ -229,7 +244,7 @@ APP_SECRET_KEY=<output of: openssl rand -hex 32>
 go run ./cmd/api
 ```
 
-Open **http://localhost:8080**
+Open **http://localhost:9596**
 
 The backend serves the frontend from `web/dist/` automatically.
 
@@ -240,7 +255,7 @@ In a second terminal:
 ```bash
 cd web
 pnpm dev
-# → http://localhost:5173 (proxies API to :8080)
+# → http://localhost:5173 (proxies API to :9596)
 ```
 
 ### Run tests
@@ -286,15 +301,9 @@ at the pinned version on first run.
 
 ## First login
 
-Regardless of which option you chose, the default credentials are:
+Open **http://localhost:9596** and log in with the `AUTH_EMAIL` and `AUTH_PASSWORD` you set.
 
-| | |
-|---|---|
-| **URL** | http://localhost:8080 |
-| **Email** | `admin@ogoune.test` |
-| **Password** | `password` |
-
-**Change your password immediately** — Settings → Account → Change password.
+There is no default password. If you did not set `AUTH_PASSWORD`, the server generates one on first start and prints it in its log (`docker logs ogoune | grep AUTH_PASSWORD`). These two variables create the first account only; change the password later in Settings → Account.
 
 Optionally, enable 2FA — Settings → Account → Two-Factor Authentication.
 
@@ -607,10 +616,10 @@ DATABASE_URL=postgres://user:pass@host:5432/dbname  # Required if postgres
 DB_LOG_LEVEL=error            # silent | error | warn | info
 
 # ── Scheduler ────────────────────────────────────────────────────────────────
-SCHEDULER_DRIVER=timingwheel  # timingwheel | asynq
-REDIS_URL=redis://localhost:6379  # Required if SCHEDULER_DRIVER=asynq
-SCHEDULER_CONCURRENCY=10      # Max parallel checks
-SCHEDULER_NOTIF_QUEUE_SIZE=100  # Notification queue buffer
+SCHEDULER_MODE=timingwheel    # timingwheel | asynq
+REDIS_URL=localhost:6379      # host:port, required if SCHEDULER_MODE=asynq
+SCHEDULER_MAX_WORKERS=10      # Max parallel checks
+SCHEDULER_NOTIFICATION_QUEUE_SIZE=100  # Notification queue buffer
 
 # ── Alerting defaults ────────────────────────────────────────────────────────
 CONFIRMATION_CHECKS=2         # Failures before alerting (per monitor override available)
@@ -618,13 +627,15 @@ CONFIRMATION_INTERVAL=30      # Seconds between confirmation checks
 EXPIRY_ALERT_THRESHOLDS=30,14,7,1  # Days before SSL/domain expiry to alert
 
 # ── Application ──────────────────────────────────────────────────────────────
-APP_APP_PORT=9596
+APP_PORT=9596
 APP_ENV=production            # development | production
 ENABLE_ICMP=false             # Optional ICMP monitoring
 
 # ── Security ─────────────────────────────────────────────────────────────────
-JWT_SECRET=                   # Required — use `openssl rand -hex 32` to generate
-ADMIN_EMAIL=admin@ogoune.test  # Default admin account email
+JWT_SECRET=                   # Generated and saved when empty (required by Compose) — use `openssl rand -hex 32` to generate
+APP_SECRET_KEY=               # Required, 64-char hex: `openssl rand -hex 32`
+AUTH_EMAIL=admin@example.com  # Email of the first account
+AUTH_PASSWORD=                # Its password; generated and logged when empty
 ```
 
 ---
@@ -657,12 +668,12 @@ docker ps | grep ogoune
 docker logs ogoune
 
 # Verify the health endpoint
-curl http://localhost:8080/health
+curl http://localhost:9596/health
 ```
 
 Common causes:
-- Port 8080 already in use → change `-p 8080:8080` to `-p 9090:8080`
-- `JWT_SECRET` not set → add `-e JWT_SECRET=any-random-string`
+- Port 9596 already in use → change `-p 9596:9596` to `-p 9090:9596`
+- `APP_SECRET_KEY` missing or malformed → the server exits at startup; generate it with `openssl rand -hex 32`
 
 ---
 
@@ -701,14 +712,10 @@ You must use an **App Password**, not your regular Gmail password. See [Step 2 �
 
 ### SQLite database file not persisting between restarts
 
-You must mount a volume. Without `-v ogoune_data:/data`, data is lost when the container stops.
+You must mount a volume **and** put the database in it with `SQLITE_PATH=/data/ogoune.db`. Otherwise the data is lost when the container is removed.
 
 ```bash
-# Correct
-docker run -v ogoune_data:/data ghcr.io/denisakp/ogoune:latest
-
-# Wrong — data lost on restart
-docker run ghcr.io/denisakp/ogoune:latest
+docker run -v ogoune_data:/data -e SQLITE_PATH=/data/ogoune.db ... ghcr.io/denisakp/ogoune:v1.0.0-beta.12
 ```
 
 ---
