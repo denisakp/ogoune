@@ -78,6 +78,20 @@ REDIS_URL=redis://redis:6379
 
 ---
 
+## The story
+
+Ogoune started in 2023 in a student room in Casablanca, Morocco. I was in my second year of engineering school, and we had just finished a course on distributed systems, part of which covered monitoring. I found it far too complicated to install and configure a whole stack of tools just to be told whether something is up or down. So I set out to build my own.
+
+The first version was in Node.js. On my professor's advice I soon moved to Go, which I learned along the way, writing it all by hand.
+
+I was convinced it would be the project of the century. It was not. I tried to turn it into a SaaS, and after nine months I had zero customers.
+
+So Ogoune is now fully open source. Everything I know, I learned for free from what other people shared online, and this is my way of saying thank you. A few people use it, and I will keep actively maintaining it for them.
+
+— [Denis](https://github.com/denisakp)
+
+---
+
 ## Why Ogoune
 
 **The false positive problem.** Most open-source monitors alert the moment a single check fails. Network hiccups, DNS
@@ -196,7 +210,7 @@ and scrape config: [`docs/observability/prometheus.md`](./docs/observability/pro
 
 ## How it's built
 
-Ogoune began as a hand-written project, without AI, while its maintainer was learning Go. As AI coding tools matured, they took over most of the writing: by the maintainer's estimate, **more than 80% of the code in this repository is now attributable to AI**. It is written with [Claude Code](https://claude.com/claude-code) using spec-driven development with GitHub's [Spec Kit](https://github.com/github/spec-kit).
+Ogoune began in 2023 as a student project written by hand, without AI ([the story](#the-story)). As AI coding tools matured, they took over most of the writing: by the maintainer's estimate, **more than 80% of the code in this repository is now attributable to AI**. It is written with [Claude Code](https://claude.com/claude-code) using spec-driven development with GitHub's [Spec Kit](https://github.com/github/spec-kit).
 
 The maintainer sets the direction, owns the architecture decisions ([ADRs](./docs/adrs/)), reviews and merges every change, tests the features, and is accountable for each release. Every feature starts from a written spec, and every change must pass the race-detector test suite, dual-dialect (SQLite + Postgres) contract tests, linting, SonarQube and a license audit before merge. Details in [CONTRIBUTING.md](./CONTRIBUTING.md#ai-assisted-development).
 

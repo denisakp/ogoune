@@ -19,6 +19,7 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ### Documentation
 
+- **The story of the project** is told in the README: where it comes from and why it is now fully open source.
 - **AI disclosure.** The README, the contributing guide and the docs site now say that, by the maintainer's estimate, more than 80% of the code is attributable to AI, that bugs may remain, and where to report them.
 
 ## [1.0.0-beta.12] - 2026-12-10
