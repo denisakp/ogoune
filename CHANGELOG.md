@@ -36,6 +36,10 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 - **A heartbeat monitor with values out of range is refused with a clear message.** Creating one, or importing it from YAML, answered 500. It now answers 422 and says which value is wrong.
 - **With PostgreSQL + Redis, the server starts 10 seconds sooner.** It waited for a worker that was already running.
 - **The web interface no longer calls an address that does not exist.** Every page load asked for `/api/v1/me/onboarding-state` and got a 404.
+- **With PostgreSQL + Redis, the daily tasks run.** They were queued in Redis but never executed: no certificate or domain expiry alert, no automatic monthly report, no cleanup of old data. They now run at startup, then once a day, as on SQLite. **The first start after the upgrade catches up:** it alerts for every certificate or domain already inside its alert window, sends last month's report if reports are enabled, and deletes what is older than your retention settings (in-app notifications 90 days, host metrics 30 days, kernel events 90 days by default). To keep more, raise `NOTIFICATION_RETENTION_DAYS`, `HOST_METRICS_RETENTION_DAYS` or `HOST_EVENTS_RETENTION_DAYS` before upgrading.
+- **One expiry alert instead of several.** A certificate found 6 days before its end alerted again on the next days, for the 14-day then the 30-day threshold. Only the closest threshold alerts now.
+- **Thinning old host metrics no longer blocks PostgreSQL.** With a few hosts the query could run without end.
+- **Old in-app notifications are also deleted at startup,** so an instance restarted every day does not keep them for ever.
 - **Cancelling the escalation policy form drops the changes.** They came back the next time the form was opened.
 - **Links to a page of the documentation site work.** `docs.ogoune.com/guide/quickstart` and every other direct link answered 404; only navigation from the home page worked.
 - **The documented heartbeat address is the right one.** The old guide gave `/ping/<slug>`; the server answers `200` there and records nothing, so the job looked dead. Use `/api/ping/<slug>`, as shown on the monitor's page.

@@ -8,7 +8,7 @@ import (
 	"github.com/hibiken/asynq"
 )
 
-// TypeNotificationRetention is the Asynq task type for the daily notification
+// TypeNotificationRetention is the name of the daily notification
 // feed retention job.
 const TypeNotificationRetention = "notification:retention"
 

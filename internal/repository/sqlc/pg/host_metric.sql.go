@@ -73,16 +73,20 @@ func (q *Queries) AggregateHostMetricsInWindow(ctx context.Context, arg Aggregat
 
 const decimateHostMetrics = `-- name: DecimateHostMetrics :execrows
 DELETE FROM host_metrics
-WHERE host_metrics.sampled_at < $1
-  AND host_metrics.id NOT IN (
-    SELECT MIN(hm.id) FROM host_metrics hm
-    WHERE hm.sampled_at < $1
-    GROUP BY hm.host_id, date_trunc('minute', hm.sampled_at)
-  )
+USING (
+  SELECT hm.id, row_number() OVER (
+    PARTITION BY hm.host_id, date_trunc('minute', hm.sampled_at) ORDER BY hm.id
+  ) AS rn
+  FROM host_metrics hm
+  WHERE hm.sampled_at < $1
+) ranked
+WHERE host_metrics.id = ranked.id AND ranked.rn > 1
 `
 
 // Keep at most one sample per (host, minute) for rows older than the cutoff,
-// deleting the rest. MIN(id) is the earliest ULID in each minute bucket.
+// deleting the rest. The smallest id is the earliest ULID in each minute bucket.
+// Ranked and joined, not "NOT IN (SELECT MIN(id) ...)": once that list is larger
+// than work_mem, PostgreSQL reads it again for every row and never ends.
 func (q *Queries) DecimateHostMetrics(ctx context.Context, sampledAt pgtype.Timestamptz) (int64, error) {
 	result, err := q.db.Exec(ctx, decimateHostMetrics, sampledAt)
 	if err != nil {

@@ -104,7 +104,9 @@ type Querier interface {
 	DeactivateAllHostCredentialsForHost(ctx context.Context, arg DeactivateAllHostCredentialsForHostParams) error
 	DeactivateHostCredentialByID(ctx context.Context, arg DeactivateHostCredentialByIDParams) (int64, error)
 	// Keep at most one sample per (host, minute) for rows older than the cutoff,
-	// deleting the rest. MIN(id) is the earliest ULID in each minute bucket.
+	// deleting the rest. The smallest id is the earliest ULID in each minute bucket.
+	// Ranked and joined, not "NOT IN (SELECT MIN(id) ...)": once that list is larger
+	// than work_mem, PostgreSQL reads it again for every row and never ends.
 	DecimateHostMetrics(ctx context.Context, sampledAt pgtype.Timestamptz) (int64, error)
 	DeleteAPIKeysByUser(ctx context.Context, userID string) (int64, error)
 	DeleteAnnouncement(ctx context.Context, id string) (int64, error)

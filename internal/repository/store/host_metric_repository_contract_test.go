@@ -115,9 +115,16 @@ func runHostMetricContract(t *testing.T, repo port.HostMetricsRepository) {
 		recent := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 		require.NoError(t, repo.Insert(ctx, newSample(hostID, recent)))
 
+		// Another host in the same minute keeps its own sample.
+		require.NoError(t, repo.Insert(ctx, newSample("host-decimate-2", bucket.Add(10*time.Second))))
+
 		cutoff := time.Date(2026, 1, 1, 11, 0, 0, 0, time.UTC)
-		_, err := repo.Decimate(ctx, cutoff)
+		deleted, err := repo.Decimate(ctx, cutoff)
 		require.NoError(t, err)
+		assert.EqualValues(t, 2, deleted)
+		other, err := repo.ListInRange(ctx, "host-decimate-2", bucket, bucket.Add(time.Minute))
+		require.NoError(t, err)
+		assert.Len(t, other, 1)
 
 		got, err := repo.ListInRange(ctx, hostID,
 			time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
