@@ -80,7 +80,7 @@ func (s *ExpiryNotificationService) CheckAndNotify(ctx context.Context, resource
 }
 
 // checkExpiry performs the threshold evaluation for a single expiry timeline (ssl or domain).
-// It finds the most urgent threshold that has not yet fired and dispatches the notification.
+// It dispatches the most urgent threshold crossed, once.
 func (s *ExpiryNotificationService) checkExpiry(
 	ctx context.Context,
 	resource *domain.Resource,
@@ -92,27 +92,23 @@ func (s *ExpiryNotificationService) checkExpiry(
 ) error {
 	daysRemaining := int(time.Until(expiresAt).Hours() / 24)
 
-	// Find the most urgent (smallest) threshold that has been crossed but not yet notified.
-	var targetThreshold int
-	found := false
+	// Only the most urgent (smallest) crossed threshold counts. The larger ones
+	// are older news: alerting on them after it would repeat the same expiry.
+	targetThreshold := 0
 	for _, t := range thresholds {
-		if daysRemaining <= t {
-			count, err := s.logs.CountByKey(ctx, resource.ID, expiryType, t)
-			if err != nil {
-				return fmt.Errorf("failed to count log entries for threshold %d: %w", t, err)
-			}
-			if count == 0 {
-				// Pick the smallest un-fired threshold that we've crossed
-				if !found || t < targetThreshold {
-					targetThreshold = t
-					found = true
-				}
-			}
+		if daysRemaining <= t && (targetThreshold == 0 || t < targetThreshold) {
+			targetThreshold = t
 		}
 	}
-
-	if !found {
-		return nil // All applicable thresholds already fired — nothing to do
+	if targetThreshold == 0 {
+		return nil
+	}
+	count, err := s.logs.CountByKey(ctx, resource.ID, expiryType, targetThreshold)
+	if err != nil {
+		return fmt.Errorf("failed to count log entries for threshold %d: %w", targetThreshold, err)
+	}
+	if count > 0 {
+		return nil // already sent
 	}
 
 	data := &notifier.ExpiryNotification{

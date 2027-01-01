@@ -198,6 +198,24 @@ func TestCheckAndNotify_CorrectThresholdSelected(t *testing.T) {
 // CheckAndNotify — dedup prevents second dispatch for same threshold
 // ---------------------------------------------------------------------------
 
+// A certificate first seen 6 days before its end crossed 30, 14 and 7 at once:
+// that is one alert, not one a day for three days.
+func TestCheckAndNotify_LateDiscoveryAlertsOnce(t *testing.T) {
+	logs := &mockExpiryLogRepo{}
+	svc := NewExpiryNotificationService(logs, &mockChannelRepo{}, []int{30, 14, 7, 1})
+
+	for range 4 {
+		require.NoError(t, svc.CheckAndNotify(context.Background(), newTestResource(6), nil))
+	}
+	require.Len(t, logs.entries, 1)
+	assert.Equal(t, 7, logs.entries[0].Threshold)
+
+	// The next threshold still alerts when its day comes.
+	require.NoError(t, svc.CheckAndNotify(context.Background(), newTestResource(1), nil))
+	require.Len(t, logs.entries, 2)
+	assert.Equal(t, 1, logs.entries[1].Threshold)
+}
+
 func TestCheckAndNotify_Dedup(t *testing.T) {
 	logs := &mockExpiryLogRepo{}
 	// Use a single threshold so dedup is unambiguous.
