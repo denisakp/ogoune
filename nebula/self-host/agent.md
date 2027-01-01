@@ -237,10 +237,9 @@ defaults. On a large fleet, lower both knobs; the cost is seeing less history on
 incidents, and nothing else. Existing installations keep whatever their `.env` already
 sets — only the defaults changed.
 
-> **Re-attaching a monitor rewrites what its past incidents show.** The monitor-to-host
-> link is read when you open the incident, not frozen when it happened. Point a monitor at
-> a different host and its older incidents will display the new host's metrics. Detach
-> rather than re-point if an incident's history matters to you.
+> **Moving a monitor does not change its past incidents.** An incident remembers the machine
+> its monitor was attached to when it opened. Only incidents created before v1.0.0-beta.7 have
+> no recorded machine: they show the monitor's current one, marked as such.
 
 ### One entry per filesystem, not per mount
 

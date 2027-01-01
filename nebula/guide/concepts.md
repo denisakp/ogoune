@@ -2,11 +2,11 @@
 
 ## Monitors
 
-A monitor defines _what_ to check and _how often_. Each monitor uses a **check strategy** (HTTP, TCP, DNS, ICMP, keyword, protocol).
+A monitor defines _what_ to check and _how often_. Each monitor uses a **check strategy** (HTTP, TCP, DNS, ICMP, keyword, protocol). A **heartbeat** monitor works the other way round: your job calls Ogoune, and silence is the failure. See [Monitor types](/guide/monitor-types).
 
 ## Checks
 
-The scheduler enqueues checks; a worker pool executes them via the strategy, persists the result, and manages incident state.
+The scheduler enqueues checks; workers inside the same process execute them via the strategy, persists the result, and manages incident state.
 
 ## Confirmation window
 

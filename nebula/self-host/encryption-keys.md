@@ -9,8 +9,8 @@ Nothing changes unless you opt in: a default install keeps working with `APP_SEC
 
 ::: warning One-way upgrade
 Starting with this release, new values are written in a versioned form (`ogv1:<key id>:…`). Older
-releases cannot read it. Back up your database before upgrading, upgrade **every** instance (API
-and workers) together, and do not roll back to an older release afterwards. Values written by
+releases cannot read it. Back up your database before upgrading, upgrade **every** instance
+together, and do not roll back to an older release afterwards. Values written by
 older releases are still read.
 :::
 
@@ -28,7 +28,7 @@ Secrets stored by earlier releases are in clear text until you convert them. Aft
 - New enrolments, and secrets still being enrolled, are stored protected right away.
 - `ogoune rekey` converts the old ones (its report has a `users.two_factor_secret` line), and
   `ogoune rekey --verify` exits 0 only when none is left in clear text or under an old key.
-- Upgrade the API and every worker together. Rolling back to a release older than this one after
+- Upgrade every instance together. Rolling back to a release older than this one after
   secrets were stored protected is not supported: the older release cannot read them and those
   users would not be able to sign in with a code.
 - If the key is unavailable, or a stored secret cannot be read, sign-in with an authenticator code

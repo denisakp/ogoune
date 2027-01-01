@@ -168,7 +168,8 @@ This quarter focuses on the differentiators that make Ogoune stand apart: kernel
 
 - [x] **PagerDuty channel** — Events API v2: opens an alert when an incident is confirmed and resolves the
   same alert on recovery.
-- [x] **Escalation policies** — native multi-step alert ladders. No PagerDuty required.
+- [ ] **Escalation policies** — native multi-step alert ladders. No PagerDuty required. Policies can be
+  created and ordered, but nothing runs them yet.
   Step N → wait X minutes → step N+1, with different channels per step.
 - [x] **Cloud integrations — Cloudflare** — shipped in v1.0.0-beta.11. Connect an account with a read-only
   API token, discover hostnames, review and import them as monitors. Imported monitors show their origin

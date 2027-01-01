@@ -67,10 +67,8 @@ things happening close together on one machine is exactly as much as the data
 knows. Both timestamps are always shown so you can overrule the sentence when it
 is wrong.
 
-One consequence worth knowing: a monitor's host is resolved when you open the
-page, not frozen when the incident happened. If you move a monitor to a different
-host, its old incidents will correlate against the new one. Check the host name in
-the sentence before acting on an old incident.
+The machine is the one the monitor was attached to when the incident opened. See
+[which machine it means](#which-machine-it-means).
 
 ### One sentence, however many events
 
