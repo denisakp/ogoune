@@ -10,7 +10,7 @@ Ogoune is configured via environment variables (`.env` supported).
 | `DB_DRIVER` | ✅ | `sqlite` or `postgres` |
 | `SCHEDULER_MODE` | ✅ | `timingwheel` (in-process) or `asynq` (Redis) |
 
-## SQLite (Community)
+## SQLite
 
 | Variable | Description |
 |---|---|

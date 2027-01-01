@@ -4,7 +4,7 @@
 # Contract: specs/040-relicense-apache-ee/contracts/deps-license.contract.md
 #
 # Scope:
-#   - Go: ./cmd/..., ./internal/... (excluding ./internal/ee/...), ./pkg/...
+#   - Go: ./cmd/..., ./internal/..., ./pkg/...
 #   - Web: web/package.json `dependencies` only (excluding `devDependencies`)
 #
 # Denied license families: GPL-*, LGPL-*, AGPL-*, SSPL-*, BUSL-*.
@@ -58,11 +58,8 @@ fail=0
 
 # --- Go audit -----------------------------------------------------------------
 # `go-licenses report` lists every transitive dep with its detected license.
-# We exclude internal/ee paths from the failure scan (EE scope governed separately)
-# but they still appear in the archived report for traceability.
 
 MODULE_PATH="$(awk '/^module /{print $2}' go.mod)"
-EE_PREFIX="${MODULE_PATH}/internal/ee/"
 
 # Known-good packages whose license go-licenses cannot detect from the upstream
 # module (no LICENSE file in distributed module; license is identified in the
@@ -103,7 +100,6 @@ if [ -s dist/license-report-go.csv ]; then
   while IFS=, read -r dep _repo license; do
     [ -z "$dep" ] && continue
     case "$dep" in
-      "$EE_PREFIX"*) continue ;;
       "$MODULE_PATH"*) continue ;;  # our own module
     esac
     if printf '%s' "$license" | grep -qE "^(${denied_regex})"; then

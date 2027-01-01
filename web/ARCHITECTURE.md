@@ -58,7 +58,7 @@ src/
 │   ├── resources/         Resource form, list items, group headers
 │   ├── settings/          Per-section settings panes (account, notifications, …)
 │   ├── status/            Public status page widgets
-│   ├── ui/                Local wrappers around NuxtUI (UEditionBadge, …)
+│   ├── ui/                Local wrappers around NuxtUI (UStatusBadge, …)
 │   └── …                  FeedbackModal, IncidentTimeline, UptimeSparkline, …
 ├── composables/           State + business logic. ~35 files
 ├── core/
@@ -224,7 +224,7 @@ Same pattern, every time. Example: a new "Postmortems" feature.
 - Vitest + jsdom + `@vue/test-utils`.
 - MSW intercepts all HTTP in the test environment (`src/test/setup.ts` calls `server.listen({ onUnhandledRequest: 'error' })` — every request must have a handler).
 - Co-located specs (`*.spec.ts` next to the source) for components, composables, services.
-- Cross-cutting specs (router, EE upsell hygiene, isolation) live in `src/test/` or `src/router/`.
+- Cross-cutting specs (router, isolation) live in `src/test/` or `src/router/`.
 
 ```bash
 pnpm test                 # all suites
@@ -242,14 +242,3 @@ NuxtUI v4 + Tailwind v4 with semantic tokens. The contract:
 Never write `bg-white`, `text-slate-*`, or `dark:*` overrides. Tokens flip automatically based on the user's color-mode preference (handled by `AppTopbar`'s theme toggle, persisted under `nuxt-color-mode`).
 
 UI primitives — empty states, skeletons, toasts, confirm modals, form banners — are documented in [docs/patterns/](./docs/patterns/) with "when to use" guidance.
-
-## 10. Editions & EE gating
-
-Edition detection is built-time (`useLicence` composable + `UEditionBadge` component). Pattern for EE-gated affordances on CE:
-
-- Render **disabled, not hidden**.
-- Surface a `UEditionBadge edition="ee"` + a tooltip ("Available on Enterprise").
-- Click is a no-op (no nav, no router push).
-- Upgrade CTA links to `/settings/account?tab=plan`.
-
-Canonical surfaces are catalogued in [docs/dashboards/widget-catalog.md](./docs/dashboards/widget-catalog.md) under "EE upsell targets".

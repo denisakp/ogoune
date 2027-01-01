@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/denisakp/ogoune/internal/ee/license"
 	icmppkg "github.com/denisakp/ogoune/internal/icmp"
 	"github.com/denisakp/ogoune/internal/service"
 	"github.com/go-chi/chi/v5"
@@ -18,14 +17,6 @@ import (
 
 // These functions are kept in cmd/api/ for backward compatibility with existing tests.
 // The canonical implementations live in internal/platform/bootstrap/helpers.go.
-
-func logStartupEdition() {
-	if license.IsEnterprise() {
-		slog.Info("Ogoune Enterprise Edition")
-	} else {
-		slog.Info("Ogoune Community Edition")
-	}
-}
 
 type pendingNotificationRetryRunner interface {
 	RetryPendingNotifications(ctx context.Context, limit int) (service.PendingNotificationRetrySummary, error)

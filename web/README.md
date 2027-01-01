@@ -2,7 +2,7 @@
 
 Vue 3 + TypeScript dashboard for the Ogoune monitoring platform. Vite-built, NuxtUI v4 + Tailwind v4, Pinia + composables, Ky for HTTP, Zod for schemas. Dual-entry: `index.html` for the authenticated dashboard, `status.html` for the public status page.
 
-For project-wide context (Community vs Enterprise editions, backend, deployment), see the [root README](../README.md).
+For project-wide context (backend, deployment), see the [root README](../README.md).
 
 ---
 
@@ -135,7 +135,6 @@ VITE_MAINTENANCE_MESSAGE="Upgrading DB"
 - **Pattern catalog first.** Before reaching for raw HTML + Tailwind, check [docs/patterns/](./docs/patterns/) for empty states, skeletons, toasts, confirm modals, and form banners.
 - **Forms = UForm + Zod.** Schemas under `src/schemas/`; reuse them client-side and to type request payloads.
 - **No `Options API`. No raw `<script>`. No `axios`.** All deprecated paths.
-- **EE gating** — render disabled-with-`UEditionBadge`, not hidden. See [docs/dashboards/widget-catalog.md](./docs/dashboards/widget-catalog.md) for the canonical EE upsell surfaces.
 
 ---
 
@@ -180,13 +179,13 @@ pnpm dev --port 5174
 
 ## License
 
-Frontend code is part of the **Community Edition** under Apache 2.0 — see [LICENSE](../LICENSE). Enterprise UI (when present) is governed by [LICENSE.ee](../LICENSE.ee).
+Apache 2.0, like the rest of the repository — see [LICENSE](../LICENSE).
 
 ---
 
 ## Related
 
-- [Root README](../README.md) — project overview, editions, monorepo layout
+- [Root README](../README.md) — project overview, monorepo layout
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — layers, data flow, file conventions
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — branch model, conventional commits, PR workflow
 - [Pattern catalog](./docs/patterns/) — when to use which UI primitive

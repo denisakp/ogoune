@@ -10,7 +10,7 @@ Heartbeat monitoring is a **push-based** model: instead of Ogoune polling a targ
 
 ## Prerequisites
 
-- Ogoune is running and accessible (default: `http://localhost:8080`)
+- Ogoune is running and accessible (default: `http://localhost:9596`)
 - You have created a **Heartbeat monitor** in the UI and copied its ping URL
 - `curl` is available in your shell
 

@@ -27,19 +27,20 @@ func TestRuntimeConfigHandler_Get(t *testing.T) {
 	if got.SSLProvider != "external" {
 		t.Errorf("ssl_provider: got %q want external", got.SSLProvider)
 	}
-	if got.Edition != "community" && got.Edition != "enterprise" {
-		t.Errorf("edition: got %q want community|enterprise", got.Edition)
+	if got.Edition != "community" {
+		t.Errorf("edition: got %q want community", got.Edition)
 	}
 	if got.Version != "0.4.2-test" {
 		t.Errorf("version: got %q want 0.4.2-test", got.Version)
 	}
-	// Community by default (no ENTERPRISE_LICENSE_KEY in test env) → powered_by_required must be true.
 	if !got.PoweredByRequired {
-		t.Errorf("powered_by_required: got false want true in community mode")
+		t.Errorf("powered_by_required: got false want true")
 	}
 }
 
-func TestRuntimeConfigHandler_PoweredByRequired_EnterpriseSuppresses(t *testing.T) {
+// Editions are gone (ADR 0014): a key left over from an earlier release must
+// change nothing.
+func TestRuntimeConfigHandler_IgnoresLeftoverLicenseKey(t *testing.T) {
 	t.Setenv("ENTERPRISE_LICENSE_KEY", "pg_ent_test_key")
 	cfg := &config.Config{SSLProvider: "external"}
 	h := NewRuntimeConfigHandler(cfg, "x")
@@ -47,11 +48,11 @@ func TestRuntimeConfigHandler_PoweredByRequired_EnterpriseSuppresses(t *testing.
 	h.Get(rec, httptest.NewRequest(http.MethodGet, "/api/config/runtime", nil))
 	var got runtimeConfigResponse
 	_ = json.Unmarshal(rec.Body.Bytes(), &got)
-	if got.Edition != "enterprise" {
-		t.Fatalf("edition: got %q want enterprise", got.Edition)
+	if got.Edition != "community" {
+		t.Fatalf("edition: got %q want community", got.Edition)
 	}
-	if got.PoweredByRequired {
-		t.Errorf("powered_by_required: got true want false in enterprise mode")
+	if !got.PoweredByRequired {
+		t.Errorf("powered_by_required: got false want true")
 	}
 }
 

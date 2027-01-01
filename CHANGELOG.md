@@ -5,6 +5,29 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Ogoune is now fully open source.** Everything is under Apache 2.0; the planned Enterprise Edition and managed Cloud are dropped (ADR 0014). No Enterprise feature had ever shipped, so no feature is lost. If you redistribute Ogoune, keep `LICENSE` and `NOTICE`.
+- **`ENTERPRISE_LICENSE_KEY` is ignored.** You can remove it from your environment. The only thing it did was hide "Powered by Ogoune" on the public status page; that credit is now always shown.
+- **The "Powered by Ogoune" link points to the GitHub repository.** It pointed to a domain that does not answer.
+- **Contributions no longer need a CLA.** They are accepted under Apache 2.0.
+- API responses keep the `edition` field, always `community`, and `powered_by_required`, always `true`. No database migration.
+
+### Removed
+
+- **"Available on Enterprise" placeholders.** The disabled Share button, Team and Public dashboard cards, the empty Shared filter and the Custom Reports banner advertised features that did not exist.
+
+### Fixed
+
+- **The quick start works again.** The documented `docker run` command used the wrong port, omitted the mandatory `APP_SECRET_KEY`, gave a default login that no longer exists, and would have written the database outside the volume. If you run the container without `SQLITE_PATH=/data/ogoune.db`, copy `/app/ogoune.db*` out of it before recreating it.
+- **Docker Compose starts on SQLite as documented.** `.env.example` selected PostgreSQL and Redis; it now selects SQLite and the in-process scheduler, and no longer ships a sample password or JWT secret. `docker-compose.yml` passes `AUTH_EMAIL` and `AUTH_PASSWORD` to the server.
+- **Full-stack instructions use a Redis address the server accepts.** `REDIS_URL` is a plain `host:port`; with the documented `redis://` prefix no check ever ran.
+
+### Documentation
+
+- **The story of the project** is told in the README: where it comes from and why it is now fully open source.
+- **AI disclosure.** The README, the contributing guide and the docs site now say that, by the maintainer's estimate, more than 80% of the code is attributable to AI, that bugs may remain, and where to report them.
+
 ## [1.0.0-beta.12] - 2026-12-10
 
 ### Added

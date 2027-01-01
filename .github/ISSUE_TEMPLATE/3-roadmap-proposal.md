@@ -9,9 +9,8 @@ assignees: ["denisakp"]
 > **This template is for strategic proposals** — things that would affect the product direction,
 > not a single feature. For individual features, use the Feature Request template instead.
 >
-> Good examples: "We should add multi-location checks before going Cloud",
-> "The Enterprise boundary between escalation and core feels wrong",
-> "H3 should prioritise the Public API before multi-tenancy".
+> Good examples: "Ogoune should support more cloud providers before adding new monitor types",
+> "The agent should come before new notification channels".
 
 ---
 
@@ -31,7 +30,7 @@ Reference specific horizon items if applicable (H1/H2/H3/H4). -->
 ## Proposed Change
 
 <!-- What specifically should change, be added, be removed, or be reprioritised?
-Be concrete: "Move Prometheus metrics from H2 to H1", "Gate multi-location checks behind Enterprise", etc. -->
+Be concrete: "Move Prometheus metrics from H2 to H1", "Drop phone call alerts", etc. -->
 
 
 
@@ -39,7 +38,7 @@ Be concrete: "Move Prometheus metrics from H2 to H1", "Gate multi-location check
 
 <!-- Why is this the right move? Consider:
 - Community adoption impact
-- Open Core boundary (does this attract or alienate contributors?)
+- Contributors (does this attract or alienate them?)
 - Competitive positioning vs Uptime Kuma, UptimeRobot, Better Uptime
 - Technical feasibility given the current Go/Vue 3 stack
 -->
@@ -48,7 +47,7 @@ Be concrete: "Move Prometheus metrics from H2 to H1", "Gate multi-location check
 
 ## Risks of Not Doing This
 
-<!-- What happens to the product / community / commercial trajectory if we ignore this proposal? -->
+<!-- What happens to the product and the community if we ignore this proposal? -->
 
 
 
@@ -68,7 +67,7 @@ Be concrete: "Move Prometheus metrics from H2 to H1", "Gate multi-location check
 
 <!-- How do we know this was the right call in 6 months?
 Example: "50+ GitHub stars from new users citing Heartbeat monitoring", 
-"First Enterprise customer using multi-tenancy", etc. -->
+"Three outside contributors added a provider", etc. -->
 
 
 

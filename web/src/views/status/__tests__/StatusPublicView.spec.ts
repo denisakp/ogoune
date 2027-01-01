@@ -10,17 +10,8 @@ vi.mock('@/services/statusPublicService', () => ({
   fetchPublicStatusUptime: vi.fn(),
   fetchPublicStatusResourceWindows: vi.fn(),
 }))
-vi.mock('@/composables/useRuntimeConfig', () => ({
-  loadRuntimeConfig: vi.fn().mockResolvedValue({
-    ssl_provider: 'external',
-    edition: 'community',
-    version: 'test',
-    powered_by_required: true,
-  }),
-}))
 
 import * as svc from '@/services/statusPublicService'
-import * as runtime from '@/composables/useRuntimeConfig'
 
 function mkResource(id: string, state: PublicResourceSummary['current_state'] = 'up'): PublicResourceSummary {
   return {
@@ -65,12 +56,6 @@ async function renderView(summary: PublicStatusSummary) {
 describe('StatusPublicView — US1', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(runtime.loadRuntimeConfig).mockResolvedValue({
-      ssl_provider: 'external',
-      edition: 'community',
-      version: 'test',
-      powered_by_required: true,
-    })
   })
 
   it('all up → banner shows operational', async () => {
@@ -111,18 +96,9 @@ describe('StatusPublicView — US1', () => {
     expect(populated.find('[data-section="standalone-resources"]').exists()).toBe(true)
   })
 
-  it('Powered by Ogoune visible in community / hidden when EE suppresses', async () => {
-    const ce = await renderView(mkSummary())
-    expect(ce.find('[data-testid="powered-by"]').exists()).toBe(true)
-
-    vi.mocked(runtime.loadRuntimeConfig).mockResolvedValue({
-      ssl_provider: 'external',
-      edition: 'enterprise',
-      version: 'test',
-      powered_by_required: false,
-    })
-    const ee = await renderView(mkSummary())
-    expect(ee.find('[data-testid="powered-by"]').exists()).toBe(false)
+  it('always shows the Powered by Ogoune credit', async () => {
+    const w = await renderView(mkSummary())
+    expect(w.find('[data-testid="powered-by"]').exists()).toBe(true)
   })
 
   it('renders brand name in header + copyright', async () => {

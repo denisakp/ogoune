@@ -22,10 +22,10 @@ hero:
 features:
   - title: Confirmed failures only
     details: Requires N consecutive failed checks before opening an incident. Flap detection and alert grouping built in.
-  - title: Open-core, self-hostable
-    details: Community Edition (Apache 2.0) runs as a single binary on SQLite. Enterprise adds Postgres + Redis for horizontal scale.
+  - title: Fully open source
+    details: Apache 2.0, no paid edition, no locked feature. Runs as a single binary on SQLite, or on Postgres + Redis for horizontal scale.
   - title: Many monitor types
     details: HTTP, TCP, DNS, ICMP, keyword, and protocol checks — with SMTP, Slack, Discord, Google Chat, Teams, and webhook alerts.
-  - title: Managed Cloud
-    details: Don't want to run it yourself? Ogoune Cloud is the managed version — same code, we host it.
+  - title: Your data stays yours
+    details: Self-hosted, with no telemetry and no phone-home.
 ---

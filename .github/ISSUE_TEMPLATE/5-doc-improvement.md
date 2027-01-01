@@ -40,7 +40,7 @@ Bad: "The docs are confusing." -->
 - [ ] First-time user setting up Ogoune
 - [ ] Self-hoster maintaining an instance
 - [ ] Developer contributing to the codebase
-- [ ] Enterprise evaluator
+- [ ] Someone evaluating Ogoune for their team
 - [ ] All of the above
 
 ## Suggested Content

@@ -13,7 +13,6 @@ import type {
   DashboardRefreshInterval,
   DashboardScope,
   DashboardTimeRange,
-  DashboardVisibility,
   WidgetInstance,
   WidgetTypeId,
 } from '@/types'
@@ -46,7 +45,6 @@ const selectedTypes = ref<WidgetTypeId[]>([])
 // Step 3
 const defaultTimeRange = ref<DashboardTimeRange>('24h')
 const refreshInterval = ref<DashboardRefreshInterval>('30s')
-const visibility = ref<DashboardVisibility>('private')
 
 const widgetsAvailable = computed(() => listWidgets())
 
@@ -62,7 +60,6 @@ function reset() {
   selectedTypes.value = []
   defaultTimeRange.value = '24h'
   refreshInterval.value = '30s'
-  visibility.value = 'private'
   dirty.value = false
 }
 
@@ -124,7 +121,7 @@ async function submit() {
       widgets,
       defaultTimeRange: defaultTimeRange.value,
       refreshInterval: refreshInterval.value,
-      visibility: visibility.value,
+      visibility: 'private',
       ownerId: authStore.userId ?? 'anonymous',
       ownerName: authStore.email ?? 'You',
     }
@@ -265,56 +262,9 @@ const refreshOptions: { value: DashboardRefreshInterval; label: string }[] = [
                 <option v-for="r in refreshOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
               </select>
             </div>
-            <div>
-              <label class="block text-xs font-medium text-default mb-2">Visibility</label>
-              <div class="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  class="flex flex-col items-start gap-1 p-3 border rounded text-left"
-                  :class="
-                    visibility === 'private'
-                      ? 'border-primary bg-primary/5'
-                      : 'border-default hover:bg-muted'
-                  "
-                  data-testid="wizard-visibility-private"
-                  @click="visibility = 'private'"
-                >
-                  <UIcon name="i-lucide-lock" class="size-4 text-primary" />
-                  <div class="text-sm font-medium text-default">Private</div>
-                  <div class="text-[11px] text-muted">Only you can edit; org can read.</div>
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  class="flex flex-col items-start gap-1 p-3 border border-default rounded opacity-50 cursor-not-allowed text-left"
-                  data-testid="wizard-visibility-team"
-                  :aria-label="'Team — Available on Enterprise'"
-                  :title="'Available on Enterprise'"
-                >
-                  <span class="flex items-center gap-1.5 w-full">
-                    <UIcon name="i-lucide-users" class="size-4 text-muted" />
-                    <UEditionBadge edition="ee" class="ml-auto" />
-                  </span>
-                  <div class="text-sm font-medium text-muted">Team</div>
-                  <div class="text-[11px] text-muted">Shared across orgs.</div>
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  class="flex flex-col items-start gap-1 p-3 border border-default rounded opacity-50 cursor-not-allowed text-left"
-                  data-testid="wizard-visibility-public"
-                  :aria-label="'Public — Available on Enterprise'"
-                  :title="'Available on Enterprise'"
-                >
-                  <span class="flex items-center gap-1.5 w-full">
-                    <UIcon name="i-lucide-globe" class="size-4 text-muted" />
-                    <UEditionBadge edition="ee" class="ml-auto" />
-                  </span>
-                  <div class="text-sm font-medium text-muted">Public</div>
-                  <div class="text-[11px] text-muted">Anonymous URL.</div>
-                </button>
-              </div>
-            </div>
+            <p class="text-xs text-muted">
+              Everyone on this install can view this dashboard; only you can edit it.
+            </p>
           </section>
         </div>
 

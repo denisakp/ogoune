@@ -23,7 +23,6 @@ func InitConfig(app *App) {
 	slog.SetDefault(l)
 
 	slog.Info("starting Ogoune application")
-	LogStartupEdition()
 
 	// Fail fast if the key source (APP_SECRET_KEY or Vault) is missing or malformed
 	if err := InitKeySource(); err != nil {

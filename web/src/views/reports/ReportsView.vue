@@ -37,26 +37,6 @@ function onSelect(id: string) {
       <div class="space-y-4">
         <MonthlyReportCard />
 
-        <UAlert
-          color="primary"
-          variant="subtle"
-          icon="i-lucide-sparkles"
-          title="Custom Reports — Enterprise"
-          description="Daily, weekly, or cron schedules · filterable scope · multiple recipients."
-          data-testid="reports-ee-banner"
-        >
-          <template #actions>
-            <UButton
-              color="primary"
-              size="sm"
-              to="/settings/account?tab=plan"
-              data-testid="reports-upgrade-cta"
-            >
-              Upgrade
-            </UButton>
-          </template>
-        </UAlert>
-
         <ReportHistoryList
           :entries="reports.history.value"
           :selected-id="selectedEntry?.id"

@@ -41,7 +41,7 @@ func writeStatusHTML(t *testing.T, dir, body string) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "status.html"), []byte(body), 0o644))
 }
 
-func TestStaticStatus_InjectsTitleAndMeta(t *testing.T) {
+func TestStaticStatus_InjectsTitle(t *testing.T) {
 	dir := t.TempDir()
 	writeStatusHTML(t, dir, `<html><head><title>placeholder</title></head><body><div id="app"></div></body></html>`)
 
@@ -56,7 +56,6 @@ func TestStaticStatus_InjectsTitleAndMeta(t *testing.T) {
 	body := rec.Body.String()
 
 	assert.Contains(t, body, "<title>Acme — All Systems Operational</title>")
-	assert.Contains(t, body, `name="x-ogoune-license"`)
 }
 
 func TestStaticStatus_FallsBackToGenericTitleOnError(t *testing.T) {

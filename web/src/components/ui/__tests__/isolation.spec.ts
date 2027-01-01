@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
  * `UStatusBadge`, `UUptimeBar`, `UUptimeCalendar` ship into the public status
  * bundle (Slice 4) where Pinia/router/auth context does not exist. They MUST
  * be strictly presentational: no `useAuthStore`, no `useRouter`, no
- * `useLicence`, no `useColorMode`, no `useToast`, no `useConfirm`.
+ * `useColorMode`, no `useToast`, no `useConfirm`.
  *
  * This spec greps each component's source and fails if any forbidden import
  * appears. Cheaper than tracking down a "white screen" symptom in Slice 4.

@@ -178,8 +178,7 @@ verification step compares against the record values shown in the UI.
 
 ### "Powered by Ogoune" attribution
 
-The public status page shows a "Powered by Ogoune" footer. In the Community Edition it is
-always displayed and cannot be turned off from the settings. Removing it is an Enterprise
-Edition capability, enabled by an Enterprise license key.
+The public status page shows a "Powered by Ogoune" footer that links to the project.
+It is always displayed and there is no setting to turn it off.
 
 Next: [Incidents](/guide/incidents).

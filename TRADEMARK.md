@@ -1,6 +1,6 @@
 # Trademark Policy
 
-> The name **Ogoune** and its logo are trademarks owned by Denis Akpagnonite. This policy clarifies when and how you may use them.
+> **Ogoune** and its logo identify this project, created by Denis Akpagnonite. They are **not registered trademarks**. This policy says how we ask people to use them, so that users can tell the original project from its forks.
 
 ---
 
@@ -13,7 +13,7 @@ You may:
 - ✅ Use the Ogoune logo in screenshots, articles, conferences, comparison sites
 - ✅ Build third-party integrations (`X for Ogoune`) when they are genuinely compatible
 
-You may not, without written permission:
+Please do not, without written permission:
 
 - ❌ Rename a fork **"Ogoune Pro"**, **"Ogoune Plus"**, **"Ogoune Enhanced"**, etc.
 - ❌ Sell a service using the name **Ogoune** or a confusingly similar derivative
@@ -23,21 +23,19 @@ You may not, without written permission:
 
 ---
 
-## Protected marks
+## What this covers
 
 - **Ogoune** (word mark)
 - The Ogoune logo (figurative mark)
 - The combined name + logo lockup
 
-Registered with:
-- OAPI (African Intellectual Property Organization) — covers 17 French-speaking African countries
-- *(WIPO Madrid extensions to follow as we expand internationally)*
+None of these is registered. Apache 2.0 (section 6) grants no right to use the project's names beyond describing where the work comes from.
 
 ---
 
 ## Forks and redistributions
 
-Apache 2.0 grants you the right to **fork, modify, and redistribute** Ogoune's code. This policy does not restrict that. But the name "Ogoune" itself is not covered by Apache 2.0 — it is separately protected by trademark law.
+Apache 2.0 grants you the right to **fork, modify, and redistribute** Ogoune's code. This policy does not restrict that. But the licence covers the code, not the name "Ogoune" (section 6).
 
 ### If you fork and redistribute
 
@@ -85,18 +83,18 @@ If you build a third-party integration that genuinely interfaces with Ogoune (no
 - ✅ "Connect to Ogoune": allowed
 - ✅ Using the Ogoune logo in your plugin's documentation: allowed
 
-Required attribution: "Ogoune is a trademark of Denis Akpagnonite, used with permission."
+Please make clear that the integration is not published by the Ogoune project.
 
 ---
 
 ## Commercial hosting
 
-If you offer a commercial service hosting Ogoune Community Edition for your customers:
+If you offer a commercial service hosting Ogoune for your customers:
 
 - ✅ You may do so (Apache 2.0 permits commercial use)
 - ✅ You may present it as "managed Ogoune hosting"
-- ❌ You may not use **"Ogoune Cloud"** or **"Ogoune Hosted"** — these names are reserved for Ogoune's official commercial offering
-- Rename: e.g., "AcmeHost Managed Monitoring (powered by Ogoune)"
+- ❌ Please do not call it **"Ogoune Cloud"** or **"Ogoune Hosted"**: the project runs no hosted service, and those names would suggest it does
+- Prefer e.g. "AcmeHost Managed Monitoring (powered by Ogoune)"
 
 ---
 
@@ -108,7 +106,7 @@ For personal, experimental, or educational forks without intent of commercial re
 
 ## In doubt
 
-Contact `legal@ogoune.com`. Response within 30 days.
+Ask in [GitHub Discussions](https://github.com/denisakp/ogoune/discussions) or write to `hello@ogoune.com`.
 
 This policy is inspired by:
 - [PostgreSQL Trademark Policy](https://www.postgresql.org/about/policies/trademarks/)
@@ -123,4 +121,4 @@ This policy may evolve. Existing uses compliant with the current version remain 
 
 ---
 
-*Last revised: 2026-05-31. Mark: © Denis Akpagnonite.*
+*Last revised: 2026-12-31.*

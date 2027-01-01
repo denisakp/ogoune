@@ -5,12 +5,14 @@ import (
 	"net/http"
 
 	"github.com/denisakp/ogoune/internal/config"
-	"github.com/denisakp/ogoune/internal/ee/license"
 )
 
 // RuntimeConfigHandler exposes read-only runtime config used by the SPA
-// to render edition-aware + SSL-aware wording on first paint (spec 059
-// FR-030 + FR-040). Unauthenticated by design — non-sensitive flags only.
+// to render SSL-aware wording on first paint (spec 059 FR-040).
+// Unauthenticated by design — non-sensitive flags only.
+//
+// `edition` and `powered_by_required` are constants since ADR 0014, kept for
+// clients that read them.
 type RuntimeConfigHandler struct {
 	cfg     *config.Config
 	version string
@@ -31,9 +33,9 @@ type runtimeConfigResponse struct {
 func (h *RuntimeConfigHandler) Get(w http.ResponseWriter, _ *http.Request) {
 	resp := runtimeConfigResponse{
 		SSLProvider:       h.cfg.SSLProvider,
-		Edition:           string(license.Get()),
+		Edition:           config.Edition,
 		Version:           h.version,
-		PoweredByRequired: license.PoweredByRequired(),
+		PoweredByRequired: true,
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(resp)
