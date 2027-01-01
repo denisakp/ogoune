@@ -7,7 +7,7 @@ import (
 	"github.com/hibiken/asynq"
 )
 
-// TypeHostMetricsRetention is the Asynq task type for the daily host-metrics
+// TypeHostMetricsRetention is the name of the daily host-metrics
 // retention job: decimate old samples, then purge beyond the window.
 const TypeHostMetricsRetention = "host:metrics:retention"
 

@@ -9,7 +9,7 @@ import (
 	"github.com/hibiken/asynq"
 )
 
-// TypeExpiryCheck is the Asynq task type for the daily expiry:check job.
+// TypeExpiryCheck is the name of the daily expiry:check job.
 const TypeExpiryCheck = "expiry:check"
 
 // enricher abstracts the EnrichmentService so unit tests can provide a fake.

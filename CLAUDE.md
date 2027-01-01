@@ -93,6 +93,7 @@ Handlers never run checks or query DB directly. Scheduling goes through the Sche
 - **Ports (contracts)**: `internal/port/` — all interface definitions (repository, scheduler, notifier, monitoring)
 - **Repositories**: `internal/repository/store/*_sqlc.go` — hand-written wrappers over sqlc-generated query bindings (under `internal/repository/sqlc/{pg,sqlite}/`). See `internal/repository/sqlc/README.md` for the contributor onboarding workflow. `internal/repository/interfaces.go` holds only error sentinels.
 - **Scheduler**: `internal/scheduler/` — TimingWheel and Asynq implementations of `port.Scheduler`
+- **Daily jobs**: `internal/platform/bootstrap/daily.go` runs expiry, monthly report and the retention jobs in-process in both modes, at startup then every 24 h. Never register a daily task in Asynq: the worker only reads the `monitoring` and `maintenance` queues
 - **Workers**: `internal/worker/` — `handler_monitoring.go` (check execution + incident triggering), `handler_expiry.go`, `handler_notification.go`, `handler_report.go` (spec 076: monthly report catch-up scan — daily tick generates the previous completed month if absent, idempotent per `period`; delivery via the oldest `smtp` notification channel with the report's recipient; failed send → `report_history.status=failed`, never aborts the job)
 - **Check strategies**: `internal/monitoring/strategy/` — HTTP, TCP, DNS, ICMP, Keyword, Protocol
 - **Incident logic**: `internal/monitoring/incident_service.go` — confirmation window, flap detection, alert grouping

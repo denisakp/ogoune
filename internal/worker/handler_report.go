@@ -8,7 +8,7 @@ import (
 	"github.com/hibiken/asynq"
 )
 
-// TypeReportCheck is the Asynq task type for the monthly report catch-up scan.
+// TypeReportCheck is the name of the monthly report catch-up scan.
 const TypeReportCheck = "report:check"
 
 // reportGenerator is the slice of *service.ReportService the worker depends on.

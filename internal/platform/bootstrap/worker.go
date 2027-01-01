@@ -20,7 +20,6 @@ import (
 
 // InitWorker starts the scheduler runtime, dispatchers, heartbeat detector, and Asynq processor.
 func InitWorker(app *App) {
-	enrichmentService := service.NewEnrichmentService(30 * time.Second)
 	app.ComponentService = service.NewComponentService(app.ComponentRepo, app.ResourceRepo, app.NotificationChannelRepo)
 	pendingRetryService := service.NewPendingNotificationRetryService(
 		app.NotificationRepo,
@@ -43,7 +42,7 @@ func InitWorker(app *App) {
 	app.DetectorIncidentSvc = incidents
 
 	if app.SchedulerCfg.Mode == scheduler.ModeTimingWheel {
-		initTimingWheelWorker(app, enrichmentService)
+		initTimingWheelWorker(app)
 	} else {
 		bootstrapAsynqScheduling(app)
 	}
@@ -97,10 +96,12 @@ func InitWorker(app *App) {
 	}
 
 	if app.SchedulerCfg.Mode == scheduler.ModeAsynq {
-		initAsynqProcessor(app, enrichmentService)
+		initAsynqProcessor(app)
 	} else {
 		slog.Info("skipping Asynq worker initialization (TimingWheel mode)")
 	}
+
+	startDailyJobs(context.Background(), dailyJobs(app, service.NewEnrichmentService(30*time.Second)), 24*time.Hour)
 }
 
 // newMonitoringIncidentService builds the incident lifecycle service. There is
@@ -144,8 +145,8 @@ func startEscalationEngine(app *App, incidents *monitoring.IncidentService) {
 	engine.Start(escalation.ScanInterval)
 }
 
-// initTimingWheelWorker sets up the in-process dispatcher and daily expiry check for TimingWheel mode.
-func initTimingWheelWorker(app *App, enrichmentService *service.EnrichmentService) {
+// initTimingWheelWorker sets up the in-process dispatcher for TimingWheel mode.
+func initTimingWheelWorker(app *App) {
 	slog.Info("TimingWheel scheduler started")
 
 	activeResources, err := app.ResourceRepo.FindActive(context.Background(), 10000, 0)
@@ -166,87 +167,6 @@ func initTimingWheelWorker(app *App, enrichmentService *service.EnrichmentServic
 		WithRounds(newRoundRunner(app, executor))
 
 	startTimingWheelDispatcher(tw, monitoringHandler, app.SchedulerCfg.TimingWheel.MaxWorkers)
-	startTimingWheelExpiryCheck(app, enrichmentService)
-	startTimingWheelNotificationRetention(app)
-	startTimingWheelReportCheck(app)
-	startTimingWheelHostMetricsRetention(app)
-	startTimingWheelHostEventsRetention(app)
-}
-
-// startTimingWheelHostEventsRetention runs the daily kernel event purge
-// in-process: once at startup, then daily. Deletion only, never decimation.
-func startTimingWheelHostEventsRetention(app *App) {
-	if app.HostEventRepo == nil {
-		return
-	}
-	handler := worker.NewHostEventsRetentionHandler(app.HostEventRepo, app.Cfg.HostEventsRetentionDays)
-	_ = handler.ProcessTask(context.Background(), asynq.NewTask(worker.TypeHostEventsRetention, nil)) // startup catch-up
-	go func() {
-		ticker := time.NewTicker(24 * time.Hour)
-		defer ticker.Stop()
-		for range ticker.C {
-			if err := handler.ProcessTask(context.Background(), asynq.NewTask(worker.TypeHostEventsRetention, nil)); err != nil {
-				slog.Error("TimingWheel host:events:retention failed", "error", err)
-			}
-		}
-	}()
-	slog.Info("TimingWheel daily host events retention scheduled")
-}
-
-// startTimingWheelHostMetricsRetention runs the daily host-metrics retention
-// (decimate + purge) in-process: once at startup, then daily.
-func startTimingWheelHostMetricsRetention(app *App) {
-	if app.HostMetricsService == nil {
-		return
-	}
-	handler := worker.NewHostMetricsRetentionHandler(app.HostMetricsService)
-	_ = handler.ProcessTask(context.Background(), asynq.NewTask(worker.TypeHostMetricsRetention, nil)) // startup catch-up
-	go func() {
-		ticker := time.NewTicker(24 * time.Hour)
-		defer ticker.Stop()
-		for range ticker.C {
-			if err := handler.ProcessTask(context.Background(), asynq.NewTask(worker.TypeHostMetricsRetention, nil)); err != nil {
-				slog.Error("TimingWheel host:metrics:retention failed", "error", err)
-			}
-		}
-	}()
-	slog.Info("TimingWheel daily host metrics retention scheduled")
-}
-
-// startTimingWheelReportCheck runs the monthly report catch-up scan in-process
-// once at startup (self-heals a missed month on restart) then daily.
-func startTimingWheelReportCheck(app *App) {
-	if app.ReportService == nil {
-		return
-	}
-	handler := worker.NewReportTaskHandler(app.ReportService)
-	_ = handler.ProcessTask(context.Background(), asynq.NewTask(worker.TypeReportCheck, nil)) // startup catch-up
-	go func() {
-		ticker := time.NewTicker(24 * time.Hour)
-		defer ticker.Stop()
-		for range ticker.C {
-			_ = handler.ProcessTask(context.Background(), asynq.NewTask(worker.TypeReportCheck, nil))
-		}
-	}()
-	slog.Info("TimingWheel daily report check scheduled")
-}
-
-// startTimingWheelNotificationRetention runs the daily feed-retention prune in-process.
-func startTimingWheelNotificationRetention(app *App) {
-	if app.NotificationFeedRepo == nil {
-		return
-	}
-	handler := worker.NewNotificationRetentionHandler(app.NotificationFeedRepo, app.Cfg.NotificationRetentionDays)
-	go func() {
-		ticker := time.NewTicker(24 * time.Hour)
-		defer ticker.Stop()
-		for range ticker.C {
-			if err := handler.ProcessTask(context.Background(), asynq.NewTask(worker.TypeNotificationRetention, nil)); err != nil {
-				slog.Error("TimingWheel notification:retention failed", "error", err)
-			}
-		}
-	}()
-	slog.Info("TimingWheel daily notification retention scheduled", "retention_days", app.Cfg.NotificationRetentionDays)
 }
 
 func startTimingWheelDispatcher(tw *scheduler.TimingWheelScheduler, handler *worker.MonitoringTaskHandler, maxWorkers int) {
@@ -280,32 +200,6 @@ func processTimingWheelJob(job *scheduler.CheckJob, handler *worker.MonitoringTa
 	if err := handler.ProcessTask(context.Background(), task); err != nil {
 		slog.Error("TimingWheel check failed", "resource_id", job.ResourceID, "error", err)
 	}
-}
-
-func startTimingWheelExpiryCheck(app *App, enrichmentService *service.EnrichmentService) {
-	twExpiryNotificationLogRepo := app.ExpiryNotificationLogRepo
-	twExpiryService := service.NewExpiryNotificationService(
-		twExpiryNotificationLogRepo,
-		app.NotificationChannelRepo,
-		service.ParseGlobalThresholds(app.Cfg.ExpiryAlertThresholds),
-	)
-	twExpiryHandler := worker.NewExpiryTaskHandler(app.ResourceRepo, app.NotificationChannelRepo, enrichmentService, twExpiryService)
-	go func() {
-		runExpiry := func() {
-			if err := twExpiryHandler.ProcessTask(context.Background(), asynq.NewTask(worker.TypeExpiryCheck, nil)); err != nil {
-				slog.Error("TimingWheel expiry:check failed", "error", err)
-			}
-		}
-		// Startup catch-up so freshly-renewed certificates are refreshed without
-		// waiting up to 24h for the first tick.
-		runExpiry()
-		ticker := time.NewTicker(24 * time.Hour)
-		defer ticker.Stop()
-		for range ticker.C {
-			runExpiry()
-		}
-	}()
-	slog.Info("TimingWheel daily expiry check scheduled")
 }
 
 // bootstrapAsynqScheduling schedules all active resources via the Asynq adapter at startup.
@@ -348,7 +242,7 @@ func bootstrapAsynqScheduling(app *App) {
 }
 
 // initAsynqProcessor creates and starts the Asynq worker processor with all task handlers.
-func initAsynqProcessor(app *App, enrichmentService *service.EnrichmentService) {
+func initAsynqProcessor(app *App) {
 	slog.Info("initializing background worker for Asynq")
 
 	strategies := BuildStrategies(app.MetricsRecorder)
@@ -359,45 +253,7 @@ func initAsynqProcessor(app *App, enrichmentService *service.EnrichmentService) 
 		WithRounds(newRoundRunner(app, executor))
 	maintenanceTaskHandler := maintenance.NewTaskHandler(app.MaintenanceRepo, &maintenance.AsynqClientAdapter{Client: app.AsynqClient})
 
-	expiryNotificationLogRepo := app.ExpiryNotificationLogRepo
-	expiryService := service.NewExpiryNotificationService(
-		expiryNotificationLogRepo,
-		app.NotificationChannelRepo,
-		service.ParseGlobalThresholds(app.Cfg.ExpiryAlertThresholds),
-	)
-	expiryTaskHandler := worker.NewExpiryTaskHandler(app.ResourceRepo, app.NotificationChannelRepo, enrichmentService, expiryService)
-
-	if _, err := app.AsynqScheduler.Register("@daily", asynq.NewTask(worker.TypeExpiryCheck, nil)); err != nil {
-		slog.Error("failed to register expiry:check scheduler", "error", err)
-	}
-
-	var retentionHandler *worker.NotificationRetentionHandler
-	if app.NotificationFeedRepo != nil {
-		retentionHandler = worker.NewNotificationRetentionHandler(app.NotificationFeedRepo, app.Cfg.NotificationRetentionDays)
-		if _, err := app.AsynqScheduler.Register("@daily", asynq.NewTask(worker.TypeNotificationRetention, nil)); err != nil {
-			slog.Error("failed to register notification:retention scheduler", "error", err)
-		}
-	}
-
-	// Monthly report catch-up scan — daily tick, idempotent per period.
-	var reportHandler *worker.ReportTaskHandler
-	if app.ReportService != nil {
-		reportHandler = worker.NewReportTaskHandler(app.ReportService)
-		if _, err := app.AsynqScheduler.Register("@daily", asynq.NewTask(worker.TypeReportCheck, nil)); err != nil {
-			slog.Error("failed to register report:check scheduler", "error", err)
-		}
-	}
-
-	// Host metrics retention — daily decimate + purge.
-	var hostMetricsRetentionHandler *worker.HostMetricsRetentionHandler
-	if app.HostMetricsService != nil {
-		hostMetricsRetentionHandler = worker.NewHostMetricsRetentionHandler(app.HostMetricsService)
-		if _, err := app.AsynqScheduler.Register("@daily", asynq.NewTask(worker.TypeHostMetricsRetention, nil)); err != nil {
-			slog.Error("failed to register host:metrics:retention scheduler", "error", err)
-		}
-	}
-
-	app.Processor = worker.NewProcessor(app.RedisOpt, monitoringHandler, maintenanceTaskHandler, expiryTaskHandler, retentionHandler, reportHandler, hostMetricsRetentionHandler, worker.Config{
+	app.Processor = worker.NewProcessor(app.RedisOpt, monitoringHandler, maintenanceTaskHandler, worker.Config{
 		Concurrency: app.SchedulerCfg.Asynq.Concurrency,
 	})
 

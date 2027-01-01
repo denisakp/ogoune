@@ -13,10 +13,6 @@ type Processor struct {
 	server             *asynq.Server
 	monitoringHandler  *MonitoringTaskHandler
 	maintenanceHandler *mhandler.TaskHandler
-	expiryHandler      *ExpiryTaskHandler
-	retentionHandler   *NotificationRetentionHandler
-	reportHandler      *ReportTaskHandler
-	hostRetention      *HostMetricsRetentionHandler
 }
 
 // Config controls worker concurrency and queue weights for the Asynq worker.
@@ -31,10 +27,6 @@ func NewProcessor(
 	redisOpt asynq.RedisConnOpt,
 	monitoringHandler *MonitoringTaskHandler,
 	maintenanceHandler *mhandler.TaskHandler,
-	expiryHandler *ExpiryTaskHandler,
-	retentionHandler *NotificationRetentionHandler,
-	reportHandler *ReportTaskHandler,
-	hostRetention *HostMetricsRetentionHandler,
 	config Config,
 ) *Processor {
 	if config.Concurrency <= 0 {
@@ -60,10 +52,6 @@ func NewProcessor(
 		server:             server,
 		monitoringHandler:  monitoringHandler,
 		maintenanceHandler: maintenanceHandler,
-		expiryHandler:      expiryHandler,
-		retentionHandler:   retentionHandler,
-		reportHandler:      reportHandler,
-		hostRetention:      hostRetention,
 	}
 }
 
@@ -74,16 +62,7 @@ func (p *Processor) Start(ctx context.Context) error {
 	mux.HandleFunc("monitoring:check", p.monitoringHandler.ProcessTask)
 	mux.HandleFunc("maintenance:start", p.maintenanceHandler.ProcessStart)
 	mux.HandleFunc("maintenance:end", p.maintenanceHandler.ProcessEnd)
-	mux.HandleFunc(TypeExpiryCheck, p.expiryHandler.ProcessTask)
-	if p.retentionHandler != nil {
-		mux.HandleFunc(TypeNotificationRetention, p.retentionHandler.ProcessTask)
-	}
-	if p.reportHandler != nil {
-		mux.HandleFunc(TypeReportCheck, p.reportHandler.ProcessTask)
-	}
-	if p.hostRetention != nil {
-		mux.HandleFunc(TypeHostMetricsRetention, p.hostRetention.ProcessTask)
-	}
+	// The daily tasks are not here: they run in-process in both modes (bootstrap/daily.go).
 	// Note: notification:send handler removed - notifications are now sent directly by IncidentService
 
 	// Start the server

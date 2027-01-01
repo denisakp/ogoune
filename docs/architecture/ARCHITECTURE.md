@@ -16,7 +16,8 @@ Runtime components:
 
 - HTTP API server (Chi router)
 - Scheduler (Asynq or in-process timingwheel depending on mode)
-- Worker processors (monitoring checks and expiry checks)
+- Worker processors (monitoring checks, maintenance windows)
+- Daily jobs, in-process in both modes (expiry checks, monthly report, retention)
 - SQL database (PostgreSQL or SQLite)
 - Redis (required for Asynq lane)
 
@@ -41,7 +42,7 @@ Runtime components:
 - `internal/repository/store/*`: SQL-backed repository implementations
 - `internal/monitoring/*`: scheduling and incident orchestration
 - `internal/monitoring/strategy/*`: check strategies (HTTP/TCP)
-- `internal/worker/*`: task processors (`monitoring:check`, `expiry:check`)
+- `internal/worker/*`: task processors (`monitoring:check`) and daily job handlers (`expiry:check`, `report:check`, retention), started by `internal/platform/bootstrap/daily.go`
 - `internal/database/*`: driver initialization and migrations
 - `internal/domain/*`: entities and domain rules
 - `pkg/notifier/*`: channel notifier implementations and factory
@@ -105,10 +106,10 @@ Selection is controlled by `DB_DRIVER` and optional `SCHEDULER_MODE`.
 
 ## 7) Expiry Monitoring
 
-A daily `expiry:check` task evaluates SSL/domain expiry for active HTTP resources:
+An `expiry:check` job, run at startup then daily, evaluates SSL/domain expiry for active HTTP resources:
 
 - Applies global thresholds (configurable) or per-resource overrides
-- Deduplicates alerts to avoid repeated notifications at the same threshold
+- Alerts once for the most urgent threshold crossed; larger thresholds crossed earlier are not sent after it
 - Uses the same channel-based notification system as incidents
 
 ## 8) API Surface (High Level)
