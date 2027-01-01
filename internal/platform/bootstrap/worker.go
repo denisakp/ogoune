@@ -401,16 +401,12 @@ func initAsynqProcessor(app *App, enrichmentService *service.EnrichmentService) 
 		Concurrency: app.SchedulerCfg.Asynq.Concurrency,
 	})
 
-	go func() {
-		slog.Info("starting Asynq worker server")
-		if err := app.Processor.Start(context.Background()); err != nil {
-			slog.Error("could not run Asynq worker server", "error", err)
-			os.Exit(1)
-		}
-	}()
-
-	slog.Info("waiting for worker to start", "delay", "10s")
-	time.Sleep(10 * time.Second)
+	// Start does not block: it returns once the workers run, or with the error
+	// that stopped them.
+	if err := app.Processor.Start(context.Background()); err != nil {
+		slog.Error("could not run Asynq worker server", "error", err)
+		os.Exit(1)
+	}
 	slog.Info("background worker started")
 }
 
