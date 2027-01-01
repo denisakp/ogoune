@@ -34,8 +34,15 @@ const (
 	// heartbeatSettle is how long a heartbeat monitor must stay down after a
 	// hold: it is never checked, and its detector runs every minute.
 	heartbeatSettle = time.Minute
-	// workers is how many chains are handled at once.
+	// workers is how many chains use the database at once. A chain that waits for
+	// a channel does not count.
 	workers = 10
+	// perChannel is how many messages one channel receives at once, and
+	// channelWait how long a chain waits for its turn before it goes on with its
+	// other channels. Together they keep a channel that never answers from
+	// delaying the messages of the others.
+	perChannel  = 10
+	channelWait = 10 * time.Second
 )
 
 var errSendTimeout = errors.New("timed out")
@@ -72,6 +79,7 @@ type Engine struct {
 	Deps
 	now         func() time.Time
 	sendTimeout time.Duration
+	channelWait time.Duration
 	// beforeSend is a test hook, called once a message is claimed.
 	beforeSend func(d domain.StepDelivery)
 
@@ -82,8 +90,9 @@ type Engine struct {
 	loop     sync.WaitGroup // the scan loop
 	tasks    sync.WaitGroup // chains and recoveries being handled
 
-	mu   sync.Mutex
-	busy map[string]bool // tasks queued or running in this process
+	mu    sync.Mutex
+	busy  map[string]bool          // tasks queued or running in this process
+	turns map[string]chan struct{} // by channel identifier
 }
 
 // New checks that nothing is missing: otherwise it would only show as a panic
@@ -94,9 +103,9 @@ func New(d Deps) (*Engine, error) {
 		return nil, errors.New("escalation engine: missing dependency")
 	}
 	return &Engine{
-		Deps: d, now: time.Now, sendTimeout: sendTimeout,
+		Deps: d, now: time.Now, sendTimeout: sendTimeout, channelWait: channelWait,
 		pool: make(chan struct{}, workers), wake: make(chan struct{}, 1), stopping: make(chan struct{}),
-		busy: map[string]bool{},
+		busy: map[string]bool{}, turns: map[string]chan struct{}{},
 	}, nil
 }
 
@@ -207,6 +216,44 @@ func (e *Engine) dispatch(key string, fn func()) {
 			e.safely(key, fn)
 		}
 	}()
+}
+
+// outsidePool lets another chain work while this one waits. Only for work
+// started by dispatch.
+func (e *Engine) outsidePool(wait func()) {
+	<-e.pool
+	defer func() { e.pool <- struct{}{} }()
+	wait()
+}
+
+// takeTurn waits for the right to send to a channel. Without an answer in time
+// it returns false, and the message is tried again at a later scan.
+func (e *Engine) takeTurn(channelID string) (release func(), ok bool) {
+	e.mu.Lock()
+	turn := e.turns[channelID]
+	if turn == nil {
+		turn = make(chan struct{}, perChannel)
+		e.turns[channelID] = turn
+	}
+	e.mu.Unlock()
+
+	release = func() { <-turn }
+	select {
+	case turn <- struct{}{}:
+		return release, true
+	default:
+	}
+	e.outsidePool(func() {
+		timer := time.NewTimer(e.channelWait)
+		defer timer.Stop()
+		select {
+		case turn <- struct{}{}:
+			ok = true
+		case <-timer.C:
+		case <-e.stopping:
+		}
+	})
+	return release, ok
 }
 
 // safely keeps a defect here from stopping the server, and the checks with it.

@@ -110,3 +110,23 @@ func TestNoSecretIsStored(t *testing.T) {
 		assert.NotContains(t, s, "http://")
 	}
 }
+
+func TestBusyChannel_DoesNotDelayTheOthers(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.policy("Payments", step{5, []string{"busy", "a"}}, step{5, []string{"b"}})
+	id := r.open(r.monitor())
+	r.engine.channelWait = time.Millisecond
+	turns := make(chan struct{}, perChannel)
+	for range perChannel {
+		turns <- struct{}{}
+	}
+	r.engine.turns[r.byName["busy"].ID] = turns
+
+	assert.Equal(t, []string{"usual:DOWN", "a:step1"}, r.after(5*minute+time.Second))
+	assert.Equal(t, 1, r.run(id).NextStep, "the step is not finished")
+
+	<-turns
+	assert.Equal(t, []string{"busy:step1"}, r.after(0), "sent once its turn comes, and only there")
+	assert.Equal(t, 2, r.run(id).NextStep)
+}

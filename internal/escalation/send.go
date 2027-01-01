@@ -13,11 +13,13 @@ import (
 
 // sendStep sends the current step to each of its channels, one after another.
 // It returns false when the chain must not move on: it has ended, the lease was
-// lost, the server is stopping, or a message may still be on its way.
+// lost, the server is stopping, a channel is too busy, or a message may still be
+// on its way.
 func (e *Engine) sendStep(ctx context.Context, run *domain.EscalationRun, incident *domain.Incident, owner string) (bool, error) {
 	step := run.Steps[run.NextStep-1]
 	explanation := e.Sender.Explain(ctx, incident)
 	seen := map[string]bool{}
+	complete := true
 	for _, channelID := range step.ChannelIDs {
 		if seen[channelID] {
 			continue
@@ -29,11 +31,20 @@ func (e *Engine) sendStep(ctx context.Context, run *domain.EscalationRun, incide
 		if ok, err := e.Runs.RenewLease(ctx, run.IncidentID, owner, e.now().Add(leaseFor)); err != nil || !ok {
 			return false, err
 		}
-		if next, err := e.sendStepTo(ctx, run, channelID, explanation); err != nil || !next {
+		release, ok := e.takeTurn(channelID)
+		if !ok {
+			complete = false // the other channels do not wait for this one
+			continue
+		}
+		next, err := func() (bool, error) {
+			defer release()
+			return e.sendStepTo(ctx, run, channelID, explanation)
+		}()
+		if err != nil || !next {
 			return false, err
 		}
 	}
-	return true, nil
+	return complete, nil
 }
 
 // sendStepTo handles one channel of a step. The order of the writes matters:
@@ -160,12 +171,14 @@ func (e *Engine) send(ctx context.Context, ch *domain.NotificationChannel, p not
 		}()
 		result <- e.Sender.SendToChannel(ctx, ch, p)
 	}()
-	select {
-	case err := <-result:
-		return err
-	case <-ctx.Done():
-		return errSendTimeout
-	}
+	err := errSendTimeout
+	e.outsidePool(func() {
+		select {
+		case err = <-result:
+		case <-ctx.Done():
+		}
+	})
+	return err
 }
 
 // recordResult stores the outcome of a message and updates the counters of the

@@ -117,6 +117,11 @@ func (e *Engine) sendRecovery(ctx context.Context, incidentID, channelID string)
 }
 
 func (e *Engine) trySendRecovery(ctx context.Context, incidentID, channelID string) error {
+	release, ok := e.takeTurn(channelID)
+	if !ok {
+		return nil // still owed: the next scan tries again
+	}
+	defer release()
 	state, err := e.channelState(ctx, incidentID, channelID)
 	if err != nil || state.sending {
 		return err
