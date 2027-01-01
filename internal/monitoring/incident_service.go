@@ -87,9 +87,10 @@ func (s *IncidentService) Explain(ctx context.Context, incident *domain.Incident
 	return s.explainIncident(ctx, incident)
 }
 
-// UsualChannels returns the channels alerted without any policy.
-func (s *IncidentService) UsualChannels(ctx context.Context, r *domain.Resource) []*domain.NotificationChannel {
-	return s.resolveNotificationChannels(ctx, r)
+// UsualChannels returns the channels alerted without any policy. With an error,
+// the list may come from a later level than it should.
+func (s *IncidentService) UsualChannels(ctx context.Context, r *domain.Resource) ([]*domain.NotificationChannel, error) {
+	return s.findUsualChannels(ctx, r)
 }
 
 // NotificationEmitter is the optional in-app notification-feed producer.
@@ -789,36 +790,47 @@ func (s *IncidentService) dispatchNotification(ctx context.Context, payload noti
 // 2. Component-level channels (if resource belongs to a component)
 // 3. Global default channels (lowest priority, fallback)
 func (s *IncidentService) resolveNotificationChannels(ctx context.Context, r *domain.Resource) []*domain.NotificationChannel {
-	var channels []*domain.NotificationChannel
+	channels, _ := s.findUsualChannels(ctx, r) // alert whoever was found
+	return channels
+}
+
+func (s *IncidentService) findUsualChannels(ctx context.Context, r *domain.Resource) ([]*domain.NotificationChannel, error) {
+	var failed error
 
 	// Step 1: Try resource-specific channels
 	resourceChannels, err := s.notificationChannels.FindByResourceID(ctx, r.ID)
+	failed = errors.Join(failed, err)
 	if err == nil && len(resourceChannels) > 0 {
 		slog.Debug("resolved notification channels from resource", "count", len(resourceChannels), "resource_id", r.ID)
-		return resourceChannels
+		return resourceChannels, nil
 	}
 
 	// Step 2: If resource belongs to a component, try component-level channels
 	if r.ComponentID != nil && s.components != nil {
 		component, err := s.components.FindByID(ctx, *r.ComponentID)
+		if !errors.Is(err, repository.ErrNotFound) {
+			failed = errors.Join(failed, err)
+		}
 		if err == nil && component != nil {
 			componentChannels, err := s.notificationChannels.FindByComponentID(ctx, component.ID)
+			failed = errors.Join(failed, err)
 			if err == nil && len(componentChannels) > 0 {
 				slog.Debug("resolved notification channels from component", "count", len(componentChannels), "component_id", component.ID)
-				return componentChannels
+				return componentChannels, failed
 			}
 		}
 	}
 
 	// Step 3: Fall back to default/global channels
 	defaultChannels, err := s.notificationChannels.FindDefaultChannels(ctx)
+	failed = errors.Join(failed, err)
 	if err == nil && len(defaultChannels) > 0 {
 		slog.Debug("resolved global default notification channels", "count", len(defaultChannels))
-		return defaultChannels
+		return defaultChannels, failed
 	}
 
 	slog.Debug("no notification channels found for resource", "resource_id", r.ID)
-	return channels
+	return nil, failed
 }
 
 // stringPtr is a helper to create string pointers.

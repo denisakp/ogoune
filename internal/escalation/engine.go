@@ -54,7 +54,7 @@ type Sender interface {
 	// Explain returns the cause found on the host, or nil.
 	Explain(ctx context.Context, incident *domain.Incident) *domain.IncidentExplanation
 	// UsualChannels are the channels alerted without any policy.
-	UsualChannels(ctx context.Context, r *domain.Resource) []*domain.NotificationChannel
+	UsualChannels(ctx context.Context, r *domain.Resource) ([]*domain.NotificationChannel, error)
 }
 
 type maintenanceWindows interface {

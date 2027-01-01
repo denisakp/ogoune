@@ -134,6 +134,12 @@ func (e *Engine) trySendRecovery(ctx context.Context, incidentID, channelID stri
 	if err != nil {
 		return err
 	}
+	wanted := state.alerted
+	if !wanted {
+		if wanted, err = e.isUsual(ctx, &incident.Resource, channelID); err != nil {
+			return err
+		}
+	}
 	ch, unusable := e.usableChannel(ctx, channelID)
 	now := e.now()
 	d := domain.StepDelivery{IncidentID: incidentID, Step: domain.RecoveryStep, ChannelID: channelID, AttemptedAt: now, UpdatedAt: now}
@@ -152,7 +158,7 @@ func (e *Engine) trySendRecovery(ctx context.Context, incidentID, channelID stri
 	if deleted && ch.Type != domain.NotificationChannelTypePagerDuty {
 		return e.finish(ctx, d, domain.DeliverySkipped, string(domain.EscalationEndMonitorPaused))
 	}
-	if !state.alerted && !e.isUsual(ctx, &incident.Resource, channelID) {
+	if !wanted {
 		return e.finish(ctx, d, domain.DeliverySkipped, detailNotAlerted)
 	}
 	status, cause := e.recordResult(ctx, d, e.send(ctx, ch, notifier.NotificationPayload{Incident: incident}))
@@ -160,11 +166,12 @@ func (e *Engine) trySendRecovery(ctx context.Context, incidentID, channelID stri
 	return nil
 }
 
-func (e *Engine) isUsual(ctx context.Context, r *domain.Resource, channelID string) bool {
-	for _, ch := range e.Sender.UsualChannels(ctx, r) {
+func (e *Engine) isUsual(ctx context.Context, r *domain.Resource, channelID string) (bool, error) {
+	usual, err := e.Sender.UsualChannels(ctx, r)
+	for _, ch := range usual {
 		if ch.ID == channelID {
-			return true
+			return true, nil
 		}
 	}
-	return false
+	return false, err
 }

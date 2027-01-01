@@ -1,6 +1,7 @@
 package escalation
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -82,4 +83,32 @@ func TestAcknowledgedAroundTheSend(t *testing.T) {
 		r.resolve(during)
 		assert.Equal(t, []string{"usual:UP", "a:UP"}, r.after(0))
 	})
+}
+
+// brokenLookup cannot tell the usual channels.
+type brokenLookup struct {
+	Sender
+	err error
+}
+
+func (b *brokenLookup) UsualChannels(ctx context.Context, m *domain.Resource) ([]*domain.NotificationChannel, error) {
+	if b.err != nil {
+		return nil, b.err
+	}
+	return b.Sender.UsualChannels(ctx, m)
+}
+
+func TestUsualChannelsUnreadable_TheRecoveryWaits(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.policy("Payments", step{5, []string{"usual"}})
+	m := r.monitor()
+	r.open(m)
+	r.received()
+	lookup := &brokenLookup{Sender: r.engine.Sender, err: errBroken}
+	r.engine.Sender = lookup
+	r.engine.beforeSend = func(domain.StepDelivery) { r.resolve(m) }
+	assert.Empty(t, r.after(due))
+	lookup.err = nil
+	assert.Equal(t, []string{"usual:UP"}, r.after(time.Second))
 }

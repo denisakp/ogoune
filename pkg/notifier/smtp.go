@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"html/template"
 	"log/slog"
+	"net"
 	"strconv"
 	"time"
 
@@ -22,6 +23,22 @@ const (
 	errParseEmailTemplate   = "failed to parse email template"
 	errExecuteEmailTemplate = "failed to execute email template"
 )
+
+// The mail library sets its deadline only once the server has greeted it: one
+// that accepts the connection and says nothing would hold the send for ever.
+func init() { gomail.NetDialTimeout = dialWithDeadline }
+
+func dialWithDeadline(network, address string, timeout time.Duration) (net.Conn, error) {
+	conn, err := net.DialTimeout(network, address, timeout)
+	if err != nil {
+		return nil, err
+	}
+	if err := conn.SetDeadline(time.Now().Add(timeout)); err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+	return conn, nil
+}
 
 // SMTPNotifier implements email notifications using SMTP.
 type SMTPNotifier struct {
