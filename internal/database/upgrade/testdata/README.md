@@ -31,6 +31,12 @@ pg_dump -d ogoune_rel --inserts --no-owner --no-privileges --no-comments --no-ta
 Seed at least: one host, one monitor linked to it, one incident, one tag — and, from
 beta.7 on, have an agent connected before the incident opens so the frozen capability
 declaration is exercised (any build of the agent works; macOS declares `platform`).
+From beta.13 on, also seed a notification channel, an escalation policy, a heartbeat
+monitor and a recurring maintenance window.
+
+Host metrics list the mount points of the machine that runs the agent: replace your
+user name in them before committing.
+
 The test refuses a fixture with no `resources` rows, and one dumped from a build
 newer than the tree. A fixture already at the current schema is fine: it proves this
 build starts on it untouched, and becomes a real upgrade at the next migration.
