@@ -54,6 +54,7 @@ const CHANGE_LABELS: Record<string, string> = {
   api_keys: 'API keys removed',
   cloud_connections: 'cloud connections removed (their monitors are kept)',
   incident_updates_unlinked: 'incident updates kept, author removed',
+  incident_acknowledgements_unlinked: 'incident acknowledgements kept, author removed',
 }
 
 const expectedEmail = computed(() => preview.value?.account?.email ?? address.value.trim())
@@ -69,6 +70,7 @@ const isEmpty = computed(() => {
     p.api_keys === 0 &&
     (p.cloud_connections ?? 0) === 0 &&
     p.updates_unlinked === 0 &&
+    (p.acknowledgements_unlinked ?? 0) === 0 &&
     p.manual_review.length === 0 &&
     p.kind === 'address'
   )
@@ -300,13 +302,16 @@ defineExpose({
         </div>
 
         <div
-          v-if="preview.updates_unlinked"
+          v-if="preview.updates_unlinked || preview.acknowledgements_unlinked"
           class="rounded-xl border border-default bg-default px-4 py-3"
           data-test="erasure-kept"
         >
           <p class="text-sm font-semibold text-highlighted">Kept</p>
-          <p class="text-sm text-default">
+          <p v-if="preview.updates_unlinked" class="text-sm text-default">
             {{ preview.updates_unlinked }} incident updates — kept, author removed
+          </p>
+          <p v-if="preview.acknowledgements_unlinked" class="text-sm text-default">
+            {{ preview.acknowledgements_unlinked }} incident acknowledgements — kept, author removed
           </p>
         </div>
 
