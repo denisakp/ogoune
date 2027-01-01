@@ -12,6 +12,7 @@ Ogoune is self-hosted: whoever runs the install decides what happens to the pers
 | Sessions | for each sign-in, revoked ones included: address, browser, system, approximate location, when |
 | API keys | name, prefix, scope, expiry, last use and the address it came from — never the key |
 | Incident updates you posted | status updates you wrote; they are shown on the public status page |
+| Incidents you acknowledged | which incident, when, and whether from the interface or with an API key |
 | Notification channels | channels whose configuration contains your email address — which channel, which field, never the value |
 | Monthly reports | whether you are the report recipient, and the reports sent to you |
 
@@ -45,7 +46,7 @@ The preview shows, before anything changes:
 | | |
 |---|---|
 | **Will be removed** | each notification channel holding the address and in which field; whether it is the monthly report recipient; how many reports were sent to it; for an account, its sessions and API keys |
-| **Kept** | incident updates the account posted — they stay on the public status page, without an author |
+| **Kept** | incident updates the account posted — they stay on the public status page, without an author; its incident acknowledgements — kept without a name |
 | **Review by hand** | channels whose configuration could not be decrypted, and channels where the address is inside a URL (a webhook parameter, for instance): Ogoune does not rewrite a URL |
 | **Erased before** | when the same address was already erased, and on which date |
 
@@ -58,7 +59,7 @@ The erasure is **all or nothing**: either every item listed changes, or nothing 
 ### What happens
 
 - **Channels with other recipients** lose only that address and keep notifying the others.
-- **Channels left with no recipient are disabled, not deleted.** A disabled channel sends nothing — no alerts, reminders, escalations, reports or tests — and counts no failures. The channel list shows it as *Disabled by an erasure on …*. Add a recipient, save, then **Enable** it; enabling is refused while it has none. A monitor whose only linked channels are disabled behaves as if it had none linked: its alerts go to the component's channels or the default channels.
+- **Channels left with no recipient are disabled, not deleted.** A disabled channel sends nothing — no alerts, reminders, escalations, reports or tests — and counts no failures. The channel list shows it as *Disabled by an erasure on …*. Add a recipient, save, then **Enable** it; enabling is refused while it has none. A monitor whose only linked channels are disabled behaves as if it had none linked: its alerts go to the default channels.
 - **Monthly reports and escalation digests** are sent through the oldest email channel. If the erasure disables that channel, the preview says which channel takes over — or that none is left.
 - **The monthly report recipient** is cleared and **reports are switched off**. Set a new recipient and switch them back on in Reports.
 - **Report history** keeps each month's period, status and figures; only the address is removed.

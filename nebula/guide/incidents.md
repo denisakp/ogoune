@@ -37,6 +37,24 @@ Not every incident carries all four steps — e.g. a resolved incident with no c
 notification channel skips the alert steps but still records `detected` and `resolved`.
 :::
 
+The timeline also records reminders, flapping, [escalation](/guide/escalation) steps and the acknowledgement.
+
+## Acknowledge an incident
+
+Press **Acknowledge** on the page of an open incident to say that you are on it. For that incident:
+
+- no further escalation step is sent, and reminders stop;
+- a message already being sent may still arrive;
+- the incident stays open, and the recovery message is still sent to every channel that was alerted.
+
+The page shows who acknowledged and when. The first acknowledgement is kept: a second one changes nothing. A resolved incident cannot be acknowledged.
+
+With the API, use a read-write key: `POST /api/v1/incidents/{id}/acknowledge`.
+
+## What the escalation did
+
+When a policy applied, the incident page shows each step, the channels it was sent to and the result, then when the next step is due, why it waits, or why the escalation ended.
+
 ## What happened around it
 
 When an incident's monitor is attached to a host, and that host's kernel reported

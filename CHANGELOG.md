@@ -5,6 +5,22 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Escalation policies are now run. Check yours before upgrading.** Policies you saved earlier were never executed; every enabled one starts alerting its channels at the next incident. Disable those you do not want. Incidents already open at the upgrade do not escalate.
+
+### Added
+
+- **Escalation.** While an incident stays open, a policy alerts more channels step by step, on top of the usual alert. Steps wait during maintenance and flapping, survive a restart, and each alerted channel gets one recovery message. It works the same on SQLite and on PostgreSQL + Redis. See [the guide](https://docs.ogoune.com/guide/escalation).
+- **Acknowledge an incident,** from its page or with `POST /api/v1/incidents/{id}/acknowledge`. The escalation and the reminders stop; the incident stays open. The page shows who acknowledged and when.
+- **The incident page shows what the escalation did:** each step, its channels and results, when the next one is due and why it waits or ended.
+- **The Escalation page shows real figures** and flags a policy that covers no monitor or a step that reaches nobody. `GET /api/v1/escalation/overview` returns the same data.
+- Acknowledgements are part of the personal data export, and erasing an account removes its name from them.
+
+### Security
+
+- **The address of a webhook or Slack channel is no longer written in clear when a send fails.** The error kept the full URL, which holds the secret, in the incident timeline, the notification records and the logs. Entries already stored are not rewritten: if a send failed and others can read your incidents or logs, renew that address.
+
 ### Fixed
 
 - **A heartbeat monitor alerts every time, and says when the job is back.** When a ping was missed, the monitor stayed "up" and its incident was never closed: no recovery alert, and no alert at all for later misses. It now goes down, recovers at the next ping, and alerts again. It also stays silent during a maintenance window. **Heartbeat monitors can now appear as down on your status page.**
@@ -14,7 +30,8 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 - **Recurring maintenance windows work on SQLite.** They were saved but never became active, so checks went on alerting during the slot. They now open and close on time, in the timezone you chose, and a restart in the middle of a slot changes nothing. **A recurring window you created earlier on SQLite starts applying after the upgrade:** check that you still want it.
 - **The "until" date of a recurring window includes that day** when set from the web interface.
 - **An uploaded status page logo is displayed and kept.** It was stored where the server did not serve it, outside the volume. Logos now go to `UPLOADS_DIR` (`/data/uploads` in the image) and also show on a custom domain. Upload your logo again after upgrading.
-- **The Escalation page says that policies are not run yet.**
+- **A policy can be created from the Escalation page.** The form sent the wrong value for channels and every save was refused. Components, tags and channels are now picked by name.
+- **The incident page no longer shows a failed notification as sent.**
 - **Links to a page of the documentation site work.** `docs.ogoune.com/guide/quickstart` and every other direct link answered 404; only navigation from the home page worked.
 - **The documented heartbeat address is the right one.** The old guide gave `/ping/<slug>`; the server answers `200` there and records nothing, so the job looked dead. Use `/api/ping/<slug>`, as shown on the monitor's page.
 - **The import example and its JSON Schema match the server.** They used keyword modes that do not exist (`present`, `absent`) instead of `contains` and `not_contains`.
@@ -29,7 +46,6 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ### Known issues
 
-- **Escalation policies are saved but never run.** Use notification channels, reminders or PagerDuty.
 - **With PostgreSQL + Redis, a recurring maintenance window ignores its timezone and effective dates.** It starts at the time of the cron expression in UTC.
 - **The dark logo and the favicon of the status page are stored but not shown.**
 
