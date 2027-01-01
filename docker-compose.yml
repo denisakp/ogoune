@@ -38,7 +38,7 @@ services:
       timeout: 5s
       retries: 5
   ogoune:
-    image: ghcr.io/denisakp/ogoune:15c16cc
+    image: ghcr.io/denisakp/ogoune:737d77c
     restart: unless-stopped
     ports:
       - "${APP_PORT:-9596}:9596"
