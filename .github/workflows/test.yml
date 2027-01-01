@@ -1,27 +1,48 @@
 name: Run Tests
 
+# Heavy suites run once a week, and only when dev moved, to save Actions
+# minutes. Day-to-day changes are checked locally. For an extra run (an external
+# contribution, a release): Actions > Run Tests > Run workflow, on the branch.
 on:
-  push:
-    branches:
-      - dev
-    paths:
-      - '**/*.go'
-      - 'go.mod'
-      - 'go.sum'
-      - 'web/**'
-      - '.github/workflows/test.yml'
-  pull_request:
-    branches:
-      - dev
-    paths:
-      - '**/*.go'
-      - 'go.mod'
-      - 'go.sum'
-      - 'web/**'
-      - '.github/workflows/test.yml'
+  schedule:
+    - cron: '17 3 * * 1' # Monday 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # A scheduled run starts from the default branch; the work is on dev.
+  TEST_REF: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TEST_REF }}
+          fetch-depth: 50
+
+      - name: skip the week when nothing changed
+        id: check
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != schedule ] || [ -n "$(git log -1 --since='7 days ago' --format=%h)" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -30,6 +51,8 @@ jobs:
       DB_LOG_LEVEL: error
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TEST_REF }}
 
       - name: setup Go
         uses: actions/setup-go@v6
@@ -66,10 +89,14 @@ jobs:
         run: go test -race -count=1 -timeout 90s -run TestResourceRepository_Update_ConcurrentSoak ./internal/repository/store/...
 
   test-be-postgres:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TEST_REF }}
 
       - name: setup Go
         uses: actions/setup-go@v6
@@ -106,9 +133,13 @@ jobs:
   # image change would quietly stop verifying anything while the badge stayed
   # green, which is the failure mode this job exists to end.
   agent-kernel-capture:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TEST_REF }}
 
       - name: setup Go
         uses: actions/setup-go@v6

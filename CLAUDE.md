@@ -20,8 +20,8 @@ make test-be            # go test -race ./... (SQLite-only; Postgres tests skip)
 make test-be-pg         # dual-dialect (SQLite + Postgres via testcontainers); needs Docker
 make test-fe            # cd web && pnpm test
 go test -race ./internal/scheduler/...  # single package
-make ci-local           # full local CI gate: sqlc-check + drift + lint + fe type-check (vue-tsc) + race tests + frontend tests + license-audit
-                        # `make run-ci` kept as alias. Run before every push to catch CI breaks locally.
+make ci-local           # full local gate (heavy): sqlc-check + drift + lint + fe type-check (vue-tsc) + race tests + frontend tests + license-audit
+                        # `make run-ci` kept as alias. GitHub runs the heavy suites once a week (`test.yml`), so check what you touched locally.
 
 # Lint
 make lint               # go vet + pnpm lint
@@ -206,7 +206,7 @@ sqlc-only workflow. Full walkthrough at `internal/repository/sqlc/README.md`; ca
 - Repository contract tests are dual-dialect (SQLite + Postgres) via `internal/repository/internaltest.ForEachDialect`. See `internal/repository/internaltest/README.md` for usage
 - Table-driven tests for multi-case scenarios
 - `go test -race ./...` must pass (SQLite-only path; Postgres tests skip gracefully)
-- `make test-be-pg` runs the dual-dialect matrix locally; requires Docker. CI job `test-be-postgres` runs it on every PR
+- `make test-be-pg` runs the dual-dialect matrix locally; requires Docker. The weekly CI run covers it (job `test-be-postgres`)
 - Frontend: Vitest + jsdom, `*.spec.ts` colocated next to source or under `web/src/test/`
 
 ## Code Quality — SonarQube (MANDATORY)
