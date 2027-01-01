@@ -82,14 +82,16 @@ mode) and `favicon`.
 - Maximum size: **500 KB** per file. Larger files are rejected.
 - Uploading a new file into a slot replaces the previous URL; deleting a slot clears it
   and removes the file from disk on a best-effort basis.
-- Files are written under `<STATIC_DIR>/uploads/statuspage/`, which is
-  `/app/static/uploads/statuspage/` in the container image.
+- Files are stored under `UPLOADS_DIR`: `/data/uploads` in the container image, so they
+  are kept with the database when `/data` is a volume. Include that folder in your
+  backups.
 
-::: danger Uploaded images are not displayed yet
-In v1.0.0-beta.13 the upload succeeds and the file is stored, but its address
-(`/static/uploads/statuspage/…`) answers with the web page instead of the image, so the
-logo does not appear. The file is also outside the `/data` volume: it is lost when the
-container is recreated. Name, colours and theme are not affected.
+The public page shows the **light** logo. The dark logo and the favicon are stored but
+not shown yet.
+
+::: info Before v1.0.0-beta.14
+An uploaded logo was stored but never displayed, and was lost when the container was
+recreated. Upload it again after upgrading.
 :::
 
 The upload endpoint is `POST /api/settings/statuspage/logo?slot=light|dark|favicon`

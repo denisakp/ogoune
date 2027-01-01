@@ -120,6 +120,16 @@ describe('EscalationView', () => {
     expect(vm.stats[1].tip).toContain('Backend metric pending')
   })
 
+  it('warns that policies are not run, with and without policies', async () => {
+    fetchChannelsMock.mockResolvedValue([])
+    for (const list of [[], [mkPolicy({ id: 'a' })]]) {
+      listMock.mockResolvedValue(list)
+      const w = mount(EscalationView)
+      await flushPromises()
+      expect(w.find('[data-testid="escalation-not-running"]').exists()).toBe(true)
+    }
+  })
+
   it('moveUp swaps two cards and debounces reorder service call', async () => {
     listMock.mockResolvedValue([
       mkPolicy({ id: 'a', name: 'A', priority: 1 }),

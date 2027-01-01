@@ -73,7 +73,7 @@ func validateThemeOverrides(m map[string]string) error {
 }
 
 // Logo slot persistence. Blob storage is handled
-// by the handler (writes to STATIC_DIR); the service only persists the URL.
+// by the handler (writes to UPLOADS_DIR); the service only persists the URL.
 
 var ErrInvalidLogoSlot = errors.New("invalid logo slot")
 

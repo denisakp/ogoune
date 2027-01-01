@@ -186,7 +186,7 @@ func InitRouter(app *App) {
 	app.RootRouter = rootRouter
 	app.Server = &http.Server{
 		Addr:         ":" + cfg.Port,
-		Handler:      topHandler,
+		Handler:      handler.WithUploadedLogos(topHandler),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,

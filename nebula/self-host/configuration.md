@@ -21,6 +21,7 @@ Only `APP_SECRET_KEY` is required. Durations are written like `30s`, `15m` or `1
 | `APP_ENV` | `development` | Set to `production` to always send the HSTS header. Otherwise it is sent only on TLS requests. |
 | `APP_BASE_URL` | `http://localhost:5173` | Public address of your instance. Used in links: PagerDuty alerts and two-factor resets. |
 | `STATIC_DIR` | `web/dist` | Where the web interface is served from. Already set in the container image. |
+| `UPLOADS_DIR` | `uploads` | Where uploaded status page logos are stored. Already set to `/data/uploads` in the container image. |
 | `LOG_FORMAT` | `json` | `json` or `text`. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. |
 | `ENABLE_SWAGGER` | `false` | Serves the interactive API documentation at `/api/v1/docs/`. |

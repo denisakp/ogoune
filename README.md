@@ -152,7 +152,7 @@ Set `confirmation_checks: 1` to restore immediate alerts.
 | SMTP notifications | Email alerts |
 | Slack, PagerDuty, webhook | Chat alerts, on-call paging, or JSON to any HTTP endpoint |
 | Status page | Public page for your customers |
-| Maintenance windows | One-time, and recurring (cron) with PostgreSQL + Redis |
+| Maintenance windows | One-time and recurring (cron) |
 | 2FA | TOTP-based two-factor auth |
 | Tags & components | Organize your monitors |
 | API keys | Programmatic access (`read` / `read_write`) |

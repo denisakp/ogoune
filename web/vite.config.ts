@@ -54,6 +54,11 @@ export default defineConfig({
         target: 'http://localhost:9596',
         changeOrigin: true,
       },
+      // Uploaded status page logos.
+      '/static/uploads': {
+        target: 'http://localhost:9596',
+        changeOrigin: true,
+      },
     },
   },
   test: {

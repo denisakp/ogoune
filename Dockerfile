@@ -73,6 +73,8 @@ RUN chown -R ogoune:ogoune /app /data
 USER ogoune
 
 ENV STATIC_DIR=/app/static
+# Uploaded logos go to the volume, next to the database.
+ENV UPLOADS_DIR=/data/uploads
 EXPOSE 9596
 
 CMD ["./ogoune"]

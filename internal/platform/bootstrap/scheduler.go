@@ -71,7 +71,13 @@ func initTimingWheelScheduler(app *App, schedulerCfg *scheduler.Config) {
 		app.ConfirmationScheduler = rs
 	}
 
-	app.MaintenanceScheduler = nil
+	maintenanceScheduler := maintenance.NewInProcessScheduler(app.MaintenanceRepo)
+	app.MaintenanceScheduler = maintenanceScheduler
+	// Before the first check runs: a window already open must suppress it.
+	if err := maintenanceScheduler.EnsureScheduled(context.Background()); err != nil {
+		slog.Error("failed to apply maintenance windows", "error", err)
+	}
+	maintenanceScheduler.Start(context.Background())
 }
 
 func initAsynqScheduler(app *App, schedulerCfg *scheduler.Config) {

@@ -260,9 +260,11 @@ function onSubmit() {
       cron_expr: cronExpr.value,
       window_minutes: durationMinutes.value,
       timezone: cronTimezone.value,
-      effective_from: effectiveFrom.value ? new Date(effectiveFrom.value).toISOString() : undefined,
+      effective_from: effectiveFrom.value
+        ? new Date(`${effectiveFrom.value}T00:00:00`).toISOString()
+        : undefined,
       effective_until: effectiveUntil.value
-        ? new Date(effectiveUntil.value).toISOString()
+        ? new Date(`${effectiveUntil.value}T23:59:59`).toISOString() // last day included
         : undefined,
       resource_ids: resourceIds,
     })
