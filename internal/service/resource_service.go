@@ -207,7 +207,7 @@ func applyTypeSpecificFields(resource *domain.Resource, payload *dto.CreateResou
 			return fmt.Errorf("%w: heartbeat_interval and heartbeat_grace are required", ErrValidationFailed)
 		}
 		if err := domain.ValidateHeartbeatSettings(*payload.HeartbeatInterval, *payload.HeartbeatGrace); err != nil {
-			return err
+			return fmt.Errorf("%w: %w", ErrValidationFailed, err)
 		}
 		slug := uuid.NewString()
 		resource.HeartbeatSlug = &slug

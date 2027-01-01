@@ -1,9 +1,10 @@
-import { describe, expect, it, beforeEach } from 'vitest'
+import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 import AppLayout from './AppLayout.vue'
 import { useAnnouncementStore } from '@/stores/announcementStore'
+import accountService from '@/services/accountService'
 import { __setAnnouncementsFeedForTests } from '@/services/announcementsService'
 
 function mountLayout() {
@@ -13,7 +14,6 @@ function mountLayout() {
       stubs: {
         AppSidebar: { template: '<aside data-test="sidebar" />' },
         AppTopbar: { template: '<header data-test="topbar" />' },
-        OnboardingWizardModal: true,
       },
     },
   })
@@ -36,6 +36,14 @@ describe('AppLayout', () => {
     expect(wrapper.find('[data-test="sidebar"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="topbar"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="slot"]').text()).toBe('page-content')
+  })
+
+  it('does not ask for the onboarding state, which the server does not have', async () => {
+    const call = vi.spyOn(accountService, 'getOnboardingState')
+    mountLayout()
+    await nextTick()
+    expect(call).not.toHaveBeenCalled()
+    call.mockRestore()
   })
 
   it('shows no announcement banner by default', () => {

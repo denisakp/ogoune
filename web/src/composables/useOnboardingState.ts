@@ -5,6 +5,9 @@ const state = ref<'pending' | 'done' | null>(null)
 const isLoaded = ref(false)
 const isLoading = ref(false)
 
+// Not used by the app for now: the server has no onboarding-state endpoint and
+// the wizard does not save what is typed in it. Both are needed before it is
+// mounted again in AppLayout.
 export function useOnboardingState() {
   const isPending = computed(() => state.value === 'pending')
 

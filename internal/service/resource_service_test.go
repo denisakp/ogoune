@@ -172,4 +172,25 @@ func TestResourceService_CreateResource_HeartbeatValidation(t *testing.T) {
 		require.Error(t, err)
 		assert.True(t, errors.Is(err, domain.ErrInvalidHeartbeatInterval))
 	})
+
+	// The API answers 422 only for ErrValidationFailed, 500 for anything else.
+	for name, tc := range map[string]struct {
+		interval, grace int
+		want            error
+	}{
+		"interval too short":       {30, 60, domain.ErrInvalidHeartbeatInterval},
+		"interval too long":        {86401, 60, domain.ErrInvalidHeartbeatInterval},
+		"grace too short":          {300, 59, domain.ErrInvalidHeartbeatGrace},
+		"grace too long":           {7200, 3601, domain.ErrInvalidHeartbeatGrace},
+		"grace above the interval": {60, 120, domain.ErrInvalidHeartbeatGraceRange},
+	} {
+		t.Run(name+" is a validation error", func(t *testing.T) {
+			_, err := service.CreateResource(context.Background(), &dto.CreateResourcePayload{
+				Name: "Heartbeat Invalid", Type: domain.ResourceHeartbeat, Interval: 300, Timeout: 10,
+				HeartbeatInterval: &tc.interval, HeartbeatGrace: &tc.grace,
+			})
+			assert.ErrorIs(t, err, ErrValidationFailed)
+			assert.ErrorIs(t, err, tc.want)
+		})
+	}
 }
