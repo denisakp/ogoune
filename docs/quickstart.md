@@ -56,7 +56,7 @@ docker run -d \
   -p 9596:9596 \
   -v ogoune_data:/data \
   --env-file ogoune.env \
-  ghcr.io/denisakp/ogoune:v1.0.0-beta.12
+  ghcr.io/denisakp/ogoune:v1.0.0-beta.13
 ```
 
 Open **http://localhost:9596** and log in with that email and password.
@@ -72,7 +72,7 @@ Create a `compose.yml`:
 ```yaml
 services:
   ogoune:
-    image: ghcr.io/denisakp/ogoune:v1.0.0-beta.12
+    image: ghcr.io/denisakp/ogoune:v1.0.0-beta.13
     container_name: ogoune
     restart: unless-stopped
     ports:
@@ -715,7 +715,7 @@ You must use an **App Password**, not your regular Gmail password. See [Step 2 â
 You must mount a volume **and** put the database in it with `SQLITE_PATH=/data/ogoune.db`. Otherwise the data is lost when the container is removed.
 
 ```bash
-docker run -v ogoune_data:/data -e SQLITE_PATH=/data/ogoune.db ... ghcr.io/denisakp/ogoune:v1.0.0-beta.12
+docker run -v ogoune_data:/data -e SQLITE_PATH=/data/ogoune.db ... ghcr.io/denisakp/ogoune:v1.0.0-beta.13
 ```
 
 ---
