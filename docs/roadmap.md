@@ -4,7 +4,7 @@ This document is public and intentionally transparent. It shows what we have bui
 we are going.
 
 > **Last updated:** January 2027 — v1.0.0-beta.13
-> **How the project is run:** see [`business-model.md`](./business-model.md).
+> **How the project is run:** see [`GOVERNANCE.md`](../GOVERNANCE.md).
 
 ---
 
@@ -277,4 +277,4 @@ We read everything. We always explain when we decline something.
 
 ---
 
-*Built by [@denisakp](https://github.com/denisakp). See [business-model.md](./business-model.md) for how the project is run.*
+*Built by [@denisakp](https://github.com/denisakp). See [GOVERNANCE.md](../GOVERNANCE.md) for how the project is run.*

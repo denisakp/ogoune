@@ -6,11 +6,11 @@ Ogoune is an uptime monitoring app that **confirms failures before alerting**. I
 
 Ogoune is fully open source under Apache 2.0. There is no paid edition: every feature is available in both setups.
 
-| | Single binary | Production |
+| | Single instance | PostgreSQL + Redis |
 |---|---|---|
 | Database | SQLite (in-process) | PostgreSQL |
 | Scheduler | TimingWheel (in-process) | Asynq (Redis) |
-| Scaling | Single binary | Stateless API + external workers |
+| To run | One container | Three containers |
 
 ## Built with AI
 

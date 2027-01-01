@@ -2,14 +2,15 @@
 
 Ogoune runs in two modes depending on your scale.
 
-| | Single binary | Production |
+| | Single instance | PostgreSQL + Redis |
 |---|---|---|
 | Database | SQLite (in-process) | PostgreSQL |
 | Scheduler | TimingWheel (in-process) | Asynq (Redis) |
-| Scaling | Single binary | Stateless API + external workers |
+| To run | One container | Three containers |
 
-- [Single binary (SQLite)](/self-host/community) — one binary, zero external deps
-- [Production (Postgres + Redis)](/self-host/production) — horizontal scale
+- [Single instance (SQLite)](/self-host/community) — one container, no external dependency
+- [PostgreSQL + Redis](/self-host/production) — for a larger fleet
 - [Configuration](/self-host/configuration) — environment variables
 - [Upgrading](/self-host/upgrading) — backup, order, what is guaranteed, per-version notes
+- [Troubleshooting](/self-host/troubleshooting) — the usual problems and their fix
 - [Compatibility](/self-host/compatibility) — what semver covers, and what it does not

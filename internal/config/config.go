@@ -52,7 +52,7 @@ type Config struct {
 
 	// AllowPrivateTargets, when true, lets monitors and toolbox tools reach
 	// private/loopback/link-local addresses (RFC1918 etc.). Default false keeps
-	// the SSRF guard on for public/SaaS instances; self-hosters monitoring their
+	// the SSRF guard on for public instances; self-hosters monitoring their
 	// own LAN set ALLOW_PRIVATE_TARGETS=true.
 	AllowPrivateTargets bool
 

@@ -40,6 +40,10 @@ resources:
     heartbeat_grace: 300
 ```
 
+Start from the [example manifest](https://docs.ogoune.com/import/example-manifest.yaml), which has one
+row per type. The [JSON Schema](https://docs.ogoune.com/import/manifest.schema.json) lets an editor check
+yours as you type.
+
 Every row needs a `name` and `type` (`http`, `tcp`, `dns`, `icmp`, `keyword`,
 `protocol`, or `heartbeat`). All types except `heartbeat` require a `target`.
 Type-specific fields: `keyword` needs `keyword`; `protocol` needs `protocol_type`

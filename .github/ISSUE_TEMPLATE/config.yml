@@ -8,7 +8,7 @@ contact_links:
       Start a Discussion — it's the right place for open-ended conversations.
 
   - name: "🗺️ Public Roadmap"
-    url: https://github.com/denisakp/ogoune/blob/main/roadmap.md
+    url: https://github.com/denisakp/ogoune/blob/main/docs/roadmap.md
     about: >
       Check what we're building, what's planned, and what's intentionally out of scope
       before opening an issue.

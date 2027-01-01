@@ -59,8 +59,10 @@ under **Account → Security → Enable 2FA**:
 
 Once enabled, logging in becomes two steps: after your password, Ogoune returns a
 short-lived 2FA challenge and asks for the current authenticator code before
-issuing your session. Lost your device? Use one of the backup codes, or trigger
-an **email-based 2FA reset** from the login screen.
+issuing your session. Lost your device? Use one of the backup codes, or ask for a
+**2FA reset** from the login screen. Ogoune does not email the reset link yet: whoever
+runs the server finds it in the log, on the `MAGIC_LINK_DEV` line. It works for 15
+minutes, and it starts with `APP_BASE_URL`, so set that to your public address.
 
 ::: warning
 Backup codes are shown once and each works only once — at sign-in, or when
