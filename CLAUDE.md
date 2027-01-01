@@ -30,7 +30,7 @@ make lint               # go vet + pnpm lint
 make bench-api          # Go httptest bench of GET /api/v1/{monitors,incidents} — SC-005/006 baseline + post-change check
 make fuzz-dynquery      # 30s × 2 fuzz campaigns over the dynquery SQL builders (SQL injection guard)
 
-# Run locally (community mode, zero deps)
+# Run locally (SQLite, zero deps)
 cp .env.example .env    # set APP_SECRET_KEY (openssl rand -hex 32)
 DB_DRIVER=sqlite SQLITE_PATH=./ogoune.db SCHEDULER_MODE=timingwheel go run ./cmd/api
 
@@ -78,9 +78,9 @@ Handlers never run checks or query DB directly. Scheduling goes through the Sche
 
 ### Two runtime modes
 
-| | Community | Production |
+| | SQLite (default) | PostgreSQL + Redis |
 |---|---|---|
-| DB | SQLite (in-process) | PostgreSQL |
+| DB | In-process | PostgreSQL |
 | Scheduler | TimingWheel (in-process) | Asynq (Redis) |
 | Runs as | One process | One process (API + Asynq workers) + Postgres + Redis |
 

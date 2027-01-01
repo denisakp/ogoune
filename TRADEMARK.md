@@ -48,7 +48,7 @@ Rename your fork. Acceptable examples:
 Refused examples:
 
 - ❌ "Ogoune Enhanced"
-- ❌ "Ogoune Community Plus"
+- ❌ "Ogoune Plus"
 - ❌ "OgouneX"
 
 The code stays under Apache 2.0. You publish whatever you want. But under a different name.

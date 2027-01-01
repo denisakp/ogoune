@@ -32,7 +32,7 @@ Even if you are unsure whether the issue is real, report it anyway.
 
 - A clear description of the vulnerability and its impact.
 - Steps to reproduce (proof-of-concept code, requests, or configuration).
-- Affected version / commit and deployment mode (Community SQLite or
+- Affected version / commit and deployment mode (SQLite or
   Postgres + Redis).
 - Any suggested remediation, if you have one.
 

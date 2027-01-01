@@ -10,11 +10,20 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 - **Links to a page of the documentation site work.** `docs.ogoune.com/guide/quickstart` and every other direct link answered 404; only navigation from the home page worked.
 - **The documented heartbeat address is the right one.** The old guide gave `/ping/<slug>`; the server answers `200` there and records nothing, so the job looked dead. Use `/api/ping/<slug>`, as shown on the monitor's page.
 - **The import example and its JSON Schema match the server.** They used keyword modes that do not exist (`present`, `absent`) instead of `contains` and `not_contains`.
+- **The "Community" badge is gone from the monthly report card.** There is only one edition.
 
 ### Documentation
 
 - **One place for user documentation: [docs.ogoune.com](https://docs.ogoune.com).** The long guide, the import, Prometheus and settings pages in `docs/` are merged into the site, checked against the code, with a full configuration reference and a troubleshooting page. `docs/` keeps decisions, architecture, the roadmap and runbooks.
 - `docs/business-model.md` is now `GOVERNANCE.md`. A pull request template is added, and the contributing guide gives commands that work.
+- The remaining "Community" and "hosted" wording is replaced by what it meant: SQLite, or PostgreSQL + Redis. The page `/self-host/community` is now `/self-host/single-instance`; the old address redirects.
+- New pages: announcements, toolbox and escalation. The incident, agent, encryption-key and concept pages no longer describe behaviour that changed in earlier betas.
+
+### Known issues
+
+- **Recurring maintenance windows never start on SQLite.** They are saved, but need PostgreSQL + Redis mode to become active. One-time windows work in both modes.
+- **Escalation policies are saved but never run.** Use notification channels, reminders or PagerDuty.
+- **An uploaded status page logo is not displayed**, and is lost when the container is recreated.
 
 ## [1.0.0-beta.13] - 2027-01-01
 

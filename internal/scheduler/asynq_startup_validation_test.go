@@ -27,7 +27,7 @@ func TestAsynqStartupValidationWithRedisSucceeds(t *testing.T) {
 		},
 	})
 	if err != nil {
-		t.Fatalf("expected hosted Asynq runtime to be created, got %v", err)
+		t.Fatalf("expected Asynq runtime to be created, got %v", err)
 	}
 
 	if err := runtime.Start(context.Background(), nil); err != nil {

@@ -53,7 +53,6 @@ async function onToggle(next: boolean) {
         <div class="flex items-center gap-2">
           <UIcon name="i-lucide-file-text" class="size-5 text-primary" />
           <h3 class="text-base font-semibold text-default">Monthly Health Report</h3>
-          <UBadge color="primary" variant="subtle" size="sm">Community</UBadge>
         </div>
         <p class="text-sm text-muted mt-1">
           Automatic monthly summary of uptime, incidents, and downtime — sent to one recipient.

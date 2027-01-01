@@ -26,6 +26,12 @@ There are two strategies:
   `timezone`. You can bound the recurrence with `effective_from` /
   `effective_until`.
 
+::: danger Recurring windows need PostgreSQL + Redis mode
+On a default install (SQLite, in-process scheduler) a recurring window is saved but
+**never becomes active**: checks go on alerting during the slot. Use one-time windows
+there. One-time windows work in both modes.
+:::
+
 Create one via the API (a read-write API key is required for writes):
 
 ```bash
@@ -47,8 +53,9 @@ For a recurring window, swap in `"strategy": "cron"`, e.g.
 one-hour slot.
 
 ::: tip
-A window's `status` moves through `scheduled → active → finished`. Need to end an
-active window early? Call `POST /api/maintenances/{id}/finish`.
+A window's `status` moves through `scheduled → active → finished`. A one-time window can
+still read `scheduled` while it applies: always on SQLite, and with Redis when its start was
+already past when you created it. What counts is its two dates. Need to end a window early? Call `POST /api/maintenances/{id}/finish`.
 :::
 
 ::: warning
