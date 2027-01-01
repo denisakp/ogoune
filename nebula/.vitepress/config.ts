@@ -78,7 +78,7 @@ export default withMermaid(defineConfig({
           text: 'Self-hosting',
           items: [
             { text: 'Overview', link: '/self-host/' },
-            { text: 'Single instance (SQLite)', link: '/self-host/community' },
+            { text: 'Single instance (SQLite)', link: '/self-host/single-instance' },
             { text: 'PostgreSQL + Redis', link: '/self-host/production' },
             { text: 'Configuration', link: '/self-host/configuration' },
             { text: 'Encryption keys & Vault', link: '/self-host/encryption-keys' },

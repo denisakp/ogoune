@@ -24,10 +24,10 @@ Runtime components:
 
 - Go
 - Chi (HTTP routing)
-- GORM + versioned SQL migrations
+- sqlc + versioned SQL migrations
 - PostgreSQL or SQLite runtime
-- Asynq + Redis for hosted/compatibility lane
-- Timingwheel scheduler for SQLite community lane
+- Asynq + Redis scheduler with PostgreSQL
+- In-process timingwheel scheduler with SQLite
 - Notifier providers: SMTP, Slack, Webhook (via channel config)
 
 ## 3) Project Layout (Key Paths)
@@ -48,14 +48,14 @@ Runtime components:
 
 ## 4) Runtime Modes
 
-Ogoune supports two execution lanes:
+Ogoune supports two modes:
 
-1. Community lane
+1. SQLite (default)
 
 - Typical setup: SQLite + timingwheel scheduler
 - Redis not required
 
-2. Hosted compatibility lane
+2. PostgreSQL + Redis
 
 - Typical setup: PostgreSQL + Asynq scheduler/worker
 - Redis required
@@ -175,11 +175,11 @@ Common ways to extend:
 
 ## 13) Local Run (Minimal)
 
-Community lane:
+SQLite:
 
 - `DB_DRIVER=sqlite SQLITE_PATH=./ogoune.db SCHEDULER_MODE=timingwheel go run ./cmd/api`
 
-Hosted lane:
+PostgreSQL + Redis:
 
 - Start PostgreSQL + Redis
 - Configure `DB_DRIVER=postgres`, `DATABASE_URL`, `REDIS_URL`

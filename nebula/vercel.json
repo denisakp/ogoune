@@ -4,5 +4,12 @@
   "cleanUrls": true,
   "buildCommand": "pnpm docs:build",
   "outputDirectory": ".vitepress/dist",
-  "installCommand": "pnpm install"
+  "installCommand": "pnpm install",
+  "redirects": [
+    {
+      "source": "/self-host/community",
+      "destination": "/self-host/single-instance",
+      "permanent": true
+    }
+  ]
 }

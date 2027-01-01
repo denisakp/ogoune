@@ -52,7 +52,7 @@ type AsynqConfig struct {
 	SchedulerAdapter      AsynqSchedulerAdapter
 }
 
-// AsynqResourceLoader resolves a monitored resource for hosted Asynq scheduling.
+// AsynqResourceLoader resolves a monitored resource for Asynq scheduling.
 type AsynqResourceLoader func(ctx context.Context, resourceID string) (*domain.Resource, error)
 
 // AsynqSchedulerAdapter is an alias for port.AsynqSchedulerAdapter.

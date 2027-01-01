@@ -32,7 +32,7 @@
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
 - Layered Boundary Integrity: Does the plan preserve backend handler/service/repository boundaries and frontend service/store/composable boundaries?
-- Community Simplicity, Hosted Continuity: Does the plan state what self-hosting friction is reduced and how hosted/PostgreSQL behavior is protected from regression?
+- Simple to Self-Host, Stable on PostgreSQL: Does the plan state what self-hosting friction is reduced and how PostgreSQL + Redis behavior is protected from regression?
 - Automated Verification for Runtime Changes: Do persistence, config, startup, scheduling, incident, or notification changes include automated test strategy and negative-path validation?
 - Migration and Startup Safety: Does the plan define authoritative schema/runtime mechanisms, fail-fast startup behavior, and operator-visible error handling?
 - Spec-to-Execution Traceability: Are operational impacts, docs/config changes, and requirement-to-task validation expectations identified?

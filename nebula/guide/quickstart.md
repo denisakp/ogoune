@@ -29,7 +29,7 @@ Your data lives in the `ogoune_data` volume. `SQLITE_PATH` must point inside `/d
 Keep `ogoune.env`: it holds the key that encrypts your stored credentials. If you lose it, they cannot be recovered.
 :::
 
-Prefer Docker Compose, or PostgreSQL and Redis? See [Self-hosting](/self-host/). To run from source, see [Single instance](/self-host/community#from-source).
+Prefer Docker Compose, or PostgreSQL and Redis? See [Self-hosting](/self-host/). To run from source, see [Single instance](/self-host/single-instance#from-source).
 
 ## Log in
 

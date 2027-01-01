@@ -6,12 +6,12 @@ import (
 	"time"
 )
 
-// TestAsynqStartupValidationCommunity verifies Asynq mode fails without Redis.
+// TestAsynqStartupWithoutRedis verifies Asynq mode fails without Redis.
 // T059: Explicit asynq-without-redis startup failure test (US1 AS3).
 // When an operator explicitly configures SCHEDULER_DRIVER=asynq without providing
 // a valid Redis connection, the application must fail at startup with a clear error
 // indicating Redis is required.
-func TestAsynqStartupValidationCommunity(t *testing.T) {
+func TestAsynqStartupWithoutRedis(t *testing.T) {
 	cfg := &Config{
 		Mode: ModeAsynq,
 		Asynq: AsynqConfig{
@@ -106,16 +106,16 @@ func TestAsynqStartupExplicitModeWithoutRedis(t *testing.T) {
 	t.Log("Explicit asynq mode without Redis correctly rejected")
 }
 
-// TestAsynqVsTimingWheelChoice verifies Community can choose timingwheel to avoid Redis requirement.
+// TestAsynqVsTimingWheelChoice verifies an operator can choose timingwheel to avoid Redis requirement.
 func TestAsynqVsTimingWheelChoice(t *testing.T) {
-	// Community operator has two choices:
+	// An operator has two choices:
 	// 1. Use timingwheel (default, no Redis needed)
 	// 2. Explicitly use asynq and provide Redis (Redis choice)
 
-	// Choice 1: Default Community path (no Redis needed)
+	// Choice 1: Default path (no Redis needed)
 	timingwheelMode := DetectMode("", "sqlite")
 	if timingwheelMode != ModeTimingWheel {
-		t.Errorf("Community default should be timingwheel, got %v", timingwheelMode)
+		t.Errorf("Default should be timingwheel, got %v", timingwheelMode)
 	}
 
 	// Choice 2: Explicit asynq attempt without Redis (should fail)
@@ -136,7 +136,7 @@ func TestAsynqVsTimingWheelChoice(t *testing.T) {
 		t.Error("Explicit asynq without Redis should fail at creation time")
 	}
 
-	t.Log("Community has clear choice: use timingwheel (no Redis) or fail fast on explicit asynq without Redis")
+	t.Log("Clear choice: use timingwheel (no Redis) or fail fast on explicit asynq without Redis")
 }
 
 // TestAsynqStartupFailureMessage verifies error message is clear and actionable.

@@ -5,11 +5,11 @@ import (
 	"time"
 )
 
-// TestCommunityStartupDefaultMode verifies SQLite defaults to timingwheel mode.
+// TestTimingWheelStartupDefaultMode verifies SQLite defaults to timingwheel mode.
 // T022: SQLite default-to-timingwheel regression test.
 // When using SQLite (the default), the scheduler should automatically
 // default to timingwheel mode without requiring explicit configuration.
-func TestCommunityStartupDefaultMode(t *testing.T) {
+func TestTimingWheelStartupDefaultMode(t *testing.T) {
 	// Test the mode detection logic
 	testCases := []struct {
 		name         string
@@ -44,7 +44,7 @@ func TestCommunityStartupDefaultMode(t *testing.T) {
 			explicitMode: "",
 			dbDriver:     "postgres",
 			expectedMode: ModeAsynq,
-			description:  "Should default to hosted asynq mode outside sqlite community lane",
+			description:  "Should default to asynq outside SQLite",
 		},
 	}
 
@@ -59,8 +59,8 @@ func TestCommunityStartupDefaultMode(t *testing.T) {
 	}
 }
 
-// TestCommunityStartupExplicitModeFallback verifies explicit mode takes precedence.
-func TestCommunityStartupExplicitModeFallback(t *testing.T) {
+// TestTimingWheelStartupExplicitModeFallback verifies explicit mode takes precedence.
+func TestTimingWheelStartupExplicitModeFallback(t *testing.T) {
 	// Explicit mode should override auto-detection
 
 	testCases := []struct {
@@ -93,8 +93,8 @@ func TestCommunityStartupExplicitModeFallback(t *testing.T) {
 	}
 }
 
-// TestCommunityStartupModeConstruction verifies New() factory respects detected mode.
-func TestCommunityStartupModeConstruction(t *testing.T) {
+// TestTimingWheelStartupModeConstruction verifies New() factory respects detected mode.
+func TestTimingWheelStartupModeConstruction(t *testing.T) {
 	// Test that New() creates the correct scheduler type
 
 	testCases := []struct {
@@ -153,8 +153,8 @@ func TestCommunityStartupModeConstruction(t *testing.T) {
 	}
 }
 
-// TestCommunityStartupDefaultConfig verifies default config is used correctly.
-func TestCommunityStartupDefaultConfig(t *testing.T) {
+// TestTimingWheelStartupDefaultConfig verifies default config is used correctly.
+func TestTimingWheelStartupDefaultConfig(t *testing.T) {
 	// When creating a scheduler without explicit config
 	scheduler, err := New(nil)
 	if err != nil {
@@ -178,8 +178,8 @@ func TestCommunityStartupDefaultConfig(t *testing.T) {
 	t.Log("Default configuration correctly creates TimingWheel scheduler")
 }
 
-// TestCommunityStartupRegression verifies no regressions in community setup.
-func TestCommunityStartupRegression(t *testing.T) {
+// TestTimingWheelStartupRegression verifies no regressions in the SQLite setup.
+func TestTimingWheelStartupRegression(t *testing.T) {
 	// Simulate typical default startup: SQLite + no Redis
 
 	mode := DetectMode("", "sqlite")
@@ -200,7 +200,7 @@ func TestCommunityStartupRegression(t *testing.T) {
 
 	scheduler, err := New(cfg)
 	if err != nil {
-		t.Fatalf("Failed to create Community scheduler: %v", err)
+		t.Fatalf("Failed to create timingwheel scheduler: %v", err)
 	}
 
 	if scheduler == nil {
@@ -210,8 +210,8 @@ func TestCommunityStartupRegression(t *testing.T) {
 	t.Log("default startup path verified: SQLite -> timingwheel")
 }
 
-// TestCommunityStartupNoRedisRequired verifies timingwheel mode doesn't require Redis.
-func TestCommunityStartupNoRedisRequired(t *testing.T) {
+// TestTimingWheelStartupNoRedisRequired verifies timingwheel mode doesn't require Redis.
+func TestTimingWheelStartupNoRedisRequired(t *testing.T) {
 	// The whole point of the default setup: no Redis required for timingwheel
 
 	// Even with Redis URL empty, timingwheel should work

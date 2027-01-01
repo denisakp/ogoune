@@ -1,5 +1,12 @@
 <!--
 Sync Impact Report
+Version change: 1.1.0 -> 1.1.1 (PATCH — principle II renamed from "Community
+Simplicity, Hosted Continuity" and reworded: one edition, no hosted offer,
+ADR 0014. Obligations unchanged)
+Dependent files updated in same change:
+- .specify/templates/plan-template.md
+
+Prior report:
 Version change: 1.0.0 -> 1.1.0 (MINOR — Delivery Workflow now mandates the full
 7-step speckit cycle: specify → clarify → plan → tasks → analyze →
 taskstoissues → implement)
@@ -40,9 +47,9 @@ Ogoune MUST preserve its explicit layering. Backend HTTP handlers MUST delegate 
 
 Rationale: Ogoune already relies on clear backend and frontend boundaries to keep monitoring behavior, persistence, and UI state understandable and maintainable.
 
-### II. Community Simplicity, Hosted Continuity
+### II. Simple to Self-Host, Stable on PostgreSQL
 
-Changes intended to reduce self-hosting friction MUST not silently regress the hosted or PostgreSQL-backed path. Community-mode improvements MUST explicitly state which external dependencies are removed, which remain, and how operators select modes. If a feature affects runtime infrastructure, the hosted/default path MUST remain supported unless the spec declares otherwise.
+Changes intended to reduce self-hosting friction MUST not silently regress the PostgreSQL + Redis path. Improvements to the SQLite mode MUST explicitly state which external dependencies are removed, which remain, and how operators select modes. If a feature affects runtime infrastructure, the PostgreSQL + Redis path MUST remain supported unless the spec declares otherwise.
 
 Rationale: Ogoune serves both self-hosters who need low-friction setup and existing deployments that depend on stable PostgreSQL-backed behavior.
 
@@ -84,4 +91,4 @@ Rationale: Ogoune work spans runtime behavior, operational docs, and UI/API boun
 
 This constitution supersedes conflicting local planning habits and template defaults. Amendments MUST update this file and any affected templates or guidance documents in the same change. Versioning follows semantic versioning: MAJOR for incompatible principle or governance changes, MINOR for new principles or materially expanded mandates, PATCH for wording clarifications that do not change obligations. Every plan and review MUST include a constitution compliance check. `README.md`, `QUICKSTART.md`, backend architecture guidance, and `.github/copilot-instructions.md` remain the authoritative companion references for runtime and codebase-specific practices.
 
-**Version**: 1.1.0 | **Ratified**: 2026-03-23 | **Last Amended**: 2026-07-30
+**Version**: 1.1.1 | **Ratified**: 2026-03-23 | **Last Amended**: 2027-01-01

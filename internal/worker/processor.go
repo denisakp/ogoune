@@ -19,7 +19,7 @@ type Processor struct {
 	hostRetention      *HostMetricsRetentionHandler
 }
 
-// Config controls worker concurrency and queue weights for the hosted Asynq lane.
+// Config controls worker concurrency and queue weights for the Asynq worker.
 type Config struct {
 	Concurrency            int
 	MonitoringQueueWeight  int
