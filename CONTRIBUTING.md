@@ -65,59 +65,43 @@ The rule of thumb: if the change takes more than a day to implement, discuss it 
 
 ### Prerequisites
 
-| Tool | Version | Install |
+| Tool | Version | Needed for |
 |---|---|---|
-| Go | 1.24+ | [go.dev](https://go.dev/dl/) |
-| Node.js | 22+ | [nodejs.org](https://nodejs.org) |
-| Docker | Latest | [docker.com](https://www.docker.com) |
-| Git | Latest | [git-scm.com](https://git-scm.com) |
+| Go | 1.25+ | Backend |
+| Node.js | 24 | Frontend |
+| pnpm | 10 | Frontend (`corepack enable`) |
+| Docker | Latest | PostgreSQL tests only |
 
-### Get started
+### Run it
 
 ```bash
-# Clone the repo
 git clone https://github.com/denisakp/ogoune.git
 cd ogoune
-
-# Start the full stack (PostgreSQL + Redis)
-cp .env.example .env
-docker compose up -d
-
-# Or start with zero dependencies (SQLite + in-process scheduler)
-docker compose -f docker-compose.yml up -d
+cp .env.example .env   # set APP_SECRET_KEY (openssl rand -hex 32), AUTH_EMAIL and AUTH_PASSWORD
+go run ./cmd/api       # http://localhost:9596, SQLite, no other service needed
 ```
 
-### Run backend only
+In a second terminal, the frontend with hot reload. It forwards API calls to port 9596:
 
 ```bash
-cd backend
-go mod download
-go run ./cmd/api
-```
-
-### Run frontend only
-
-```bash
-cd frontend
-npm install
-npm run dev
-# → http://localhost:5173
+cd web
+pnpm install
+VITE_API_BASE_URL=/api pnpm dev   # http://localhost:5173
 ```
 
 ### Run tests
 
 ```bash
-# Backend — all tests
-cd backend
-go test ./...
-
-# Backend — with race detector (recommended before opening a PR)
-go test -race ./...
-
-# Frontend
-cd frontend
-npm run test
+make test         # backend (race detector, SQLite) + frontend
+make test-be-pg   # repository tests on SQLite and PostgreSQL; needs Docker
+make ci-local     # everything CI checks except PostgreSQL; run it before you push
 ```
+
+On macOS, if Go tests fail with "too many open files", run `ulimit -n 10000` first.
+
+### Change a SQL query
+
+Queries live in `internal/repository/sqlc/queries/{postgres,sqlite}/`. After editing one, run `make sqlc-generate` and commit the result. See [`internal/repository/sqlc/README.md`](./internal/repository/sqlc/README.md).
 
 ---
 
@@ -132,7 +116,7 @@ ogoune/
 │   ├── domain/           → models, constants (models.go is the source of truth)
 │   ├── monitoring/       → check strategies (HTTP, TCP, DNS) + incident logic
 │   ├── worker/           → check execution handlers
-│   ├── scheduler/        → TimingWheel (Community) + Asynq (production)
+│   ├── scheduler/        → TimingWheel (in-process) + Asynq (Redis)
 │   ├── database/         → SQLite + PostgreSQL drivers
 │   ├── service/          → business logic (resource, incident, notification...)
 │   └── maintenance/      → maintenance window scheduler
@@ -146,8 +130,10 @@ ogoune/
 │       ├── composables/  → Vue 3 composables (useMonitorLive, etc.)
 │       └── stores/       → Pinia state management
 │
-├── docker-compose.yml              → full stack (PostgreSQL + Redis)
-├── docker-compose.community.yml   → zero dependencies (SQLite)
+├── nebula/               → public documentation site (docs.ogoune.com)
+├── docs/                 → internal docs: decisions, architecture, roadmap, runbooks
+│
+├── docker-compose.yml              → SQLite by default, PostgreSQL + Redis with a profile
 └── .env.example                    → all available environment variables
 ```
 
@@ -172,8 +158,7 @@ git checkout -b docs/improve-api-key-setup
 # 3. Make your changes
 
 # 4. Run tests
-cd backend && go test -race ./...
-cd frontend && npm run test
+make ci-local
 
 # 5. Commit with a clear message (see below)
 git commit -m "fix: handle nil SSL expiration date in enrichment service"
@@ -218,23 +203,9 @@ refactor: extract confirmation window logic into service
 - **No breaking changes without discussion** — API changes, model changes, config changes — open an issue first
 - **Description explains the why** — not just what changed, but why it matters
 
-### PR description template
+### PR description
 
-```markdown
-## What this does
-Brief description of the change.
-
-## Why
-Why is this needed? Link to the issue if applicable.
-
-## How to test
-Steps to verify the change works.
-
-## Checklist
-- [ ] Tests added or updated
-- [ ] go test -race ./... passes
-- [ ] No unrelated changes
-```
+GitHub fills in the [template](./.github/PULL_REQUEST_TEMPLATE.md) for you. A few sentences per section are enough.
 
 ### What to expect
 
@@ -257,7 +228,7 @@ Steps to verify the change works.
 ### Where to add a new monitor type
 
 1. Create `internal/monitoring/strategy/yourtype.go`
-2. Implement the `Strategy` interface
+2. Implement the `CheckStrategy` interface
 3. Add `ResourceYourType ResourceType = "yourtype"` to `domain/models.go`
 4. Register it in `internal/platform/bootstrap/strategies.go`
 
@@ -266,19 +237,19 @@ Steps to verify the change works.
 1. Create `pkg/notifier/yournotifier.go`
 2. Implement the `Notifier` interface
 3. Add `NotificationChannelTypeYours NotificationChannelType = "yours"` to `domain/models.go`
-4. Add dispatch case in `internal/monitoring/incident_service.go`
+4. Add the type to `NotificationChannelTypes()` in `domain/models.go` and to `NewFromChannel` in `pkg/notifier/factory.go`
 5. Add config validation in `internal/service/notification_service.go`
 
 ### Database migrations
 
-- Add migration files to both `database/migrations/postgres/` and `database/migrations/sqlite/`
+- Add migration files to both `internal/database/migrations/postgres/` and `internal/database/migrations/sqlite/`, then run `make migrations-drift-check`
 - SQLite does not support `ADD COLUMN IF NOT EXISTS` or multiple columns in one `ALTER TABLE`
-- Use `GORM serializer:json` instead of `type:jsonb` for JSON fields — works on both drivers
+- JSON columns are `JSONB` on PostgreSQL and `TEXT` on SQLite
 - Follow the existing naming convention: `XXXX_description.up.sql` / `.down.sql`
 
 ### Testing
 
-- Use `setupTestDB(t)` helper (SQLite in-memory) for DB tests — no external infrastructure
+- Use `internaltest.SetupSQLite(t)` for DB tests, or `internaltest.ForEachDialect(t, fn)` to run on both databases
 - Table-driven tests for anything with multiple cases
 - `go test -race ./...` must pass — no data races
 
@@ -302,8 +273,7 @@ Steps to verify the change works.
 
 ### API calls
 
-- Follow the existing pattern in `web/src/composables/`
-- Use the `useApi()` composable for all HTTP calls — no raw `fetch` or `axios` directly in views
+- Call the API only through `web/src/services/`, which uses the shared client in `web/src/core/http/client.ts` — no raw `fetch` in views
 - Handle loading, error, and empty states explicitly — never leave the user staring at a blank screen
 
 ### Styling
@@ -327,7 +297,7 @@ Your perspective is uniquely valuable — you're the target user.
 
 - **Battle testing** — deploy Ogoune in your real environment and tell us what breaks, what's confusing, or what's missing
 - **Performance feedback** — how does it behave with 100+ monitors? 500+? What degrades first?
-- **Docker / deployment feedback** — is the `docker-compose.community.yml` actually simple to use? What's missing?
+- **Docker / deployment feedback** — is the quickstart actually simple to follow? What's missing?
 - **Alert quality feedback** — are there false positives you're still seeing? Edge cases the confirmation window misses?
 
 **How to share this:**
@@ -343,7 +313,7 @@ You don't need to write code. Detailed feedback about real-world usage is worth 
 
 ### What needs documenting
 
-- `docs/quickstart.md` — the detailed setup guide (currently sparse)
+- `nebula/` — everything a user reads, published on [docs.ogoune.com](https://docs.ogoune.com). One page per subject: fix it there, do not repeat it in `docs/`
 - `docs/architecture/ARCHITECTURE.md` — how the backend is designed
 - Inline code comments — especially in `handler_monitoring.go` and `incident_service.go`
 - API reference — the endpoints, request/response shapes
@@ -398,40 +368,6 @@ Issues or PRs that are disrespectful will be closed without comment.
 ---
 
 *Thanks for taking the time to contribute — it means a lot.*
----
-
-## Security Configuration
-
-Ogoune includes three security controls configured via environment variables. All are active by default with safe defaults.
-
-### CORS (Cross-Origin Request Protection)
-
-```bash
-# Comma-separated allowed origins. Empty = same-origin only (no cross-origin).
-CORS_ALLOWED_ORIGINS=https://app.example.com,https://staging.example.com
-```
-
-When empty, all cross-origin requests are rejected. Only listed origins receive `Access-Control-Allow-Origin` headers. Rejected origins are logged with `[security] event=cors_reject`.
-
-### SSRF Protection (Server-Side Request Forgery)
-
-Monitor targets are validated at both creation and execution time against a blocklist of internal/private IP ranges (127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, ::1/128, fe80::/10, fc00::/7). This is always on and not configurable — there is no legitimate reason to monitor internal addresses from a public instance.
-
-- **Creation time**: `ValidateResourceTarget()` rejects blocked targets with a 422 error
-- **Execution time**: `SafeTransport` / `SafeDial` block DNS rebinding attacks where a hostname resolves to an internal IP at check time
-
-Blocked attempts are logged with `[security] event=ssrf_block`.
-
-### Rate Limiting
-
-```bash
-# Format: <count>/<duration>  (e.g., 10/1m = 10 requests per minute)
-RATE_LIMIT_AUTH=10/1m      # Auth endpoints (/auth/login, /auth/verify-2fa, etc.)
-RATE_LIMIT_GLOBAL=100/1m   # All authenticated endpoints
-```
-
-Rate-limited requests receive HTTP 429 with a `Retry-After` header. Events are logged with `[security] event=rate_limit`.
-
 ---
 
 ## API Versioning Policy

@@ -150,14 +150,14 @@ Set `confirmation_checks: 1` to restore immediate alerts.
 | Alert grouping | One notification for simultaneous component failures |
 | Incidents & timeline | Full lifecycle with rich diagnostics |
 | SMTP notifications | Email alerts |
-| Webhook notifications | Slack, Google Chat, Teams, Discord, any HTTP endpoint |
+| Slack, PagerDuty, webhook | Chat alerts, on-call paging, or JSON to any HTTP endpoint |
 | Status page | Public page for your customers |
 | Maintenance windows | One-time and recurring (cron) |
 | 2FA | TOTP-based two-factor auth |
 | Tags & components | Organize your monitors |
 | API keys | Programmatic access (`read` / `read_write`) |
 | Uptime statistics | 2h / 24h / 7d / 30d aggregates |
-| Bulk import / export | Onboard or migrate hundreds of monitors via YAML — see [`docs/import/`](./docs/import/) |
+| Bulk import / export | Onboard or migrate hundreds of monitors via YAML — see [bulk import & export](https://docs.ogoune.com/guide/import-export) |
 
 ---
 
@@ -194,13 +194,11 @@ SCHEDULER_MODE=asynq         # Production (requires Redis)
 
 Everything is configured through environment variables — start from
 [`.env.example`](./.env.example). Only `APP_SECRET_KEY` (64-char hex,
-`openssl rand -hex 32`) and `JWT_SECRET` are mandatory before production.
+`openssl rand -hex 32`) is required; Docker Compose also asks for `JWT_SECRET`.
 
-Full setup walkthrough (Community, full stack, source), the env-var reference,
-ICMP opt-in, heartbeat integration, and troubleshooting live in
-**[docs/quickstart.md](./docs/quickstart.md)**. For the `SSL_PROVIDER` matrix, magic-link
-reset flow, and session-revocation semantics see
-[`docs/runbooks/settings-env.md`](./docs/runbooks/settings-env.md).
+The full documentation is on **[docs.ogoune.com](https://docs.ogoune.com)**: [quickstart](https://docs.ogoune.com/guide/quickstart),
+[every variable](https://docs.ogoune.com/self-host/configuration), [PostgreSQL + Redis](https://docs.ogoune.com/self-host/production),
+[upgrading](https://docs.ogoune.com/self-host/upgrading) and [troubleshooting](https://docs.ogoune.com/self-host/troubleshooting).
 
 ---
 
@@ -217,7 +215,7 @@ bulk import/export, heartbeat monitoring, API v1, credential encryption.
 
 Ogoune exposes a Prometheus-compatible `GET /metrics` endpoint (opt-in via
 `ENABLE_METRICS=true`, optional bearer token). Metric catalogue, access modes,
-and scrape config: [`docs/observability/prometheus.md`](./docs/observability/prometheus.md).
+and scrape config: [Observability](https://docs.ogoune.com/self-host/observability).
 
 ---
 
@@ -251,7 +249,7 @@ Ogoune is fully open source under the **Apache License 2.0** — see [LICENSE](.
 
 **If you use Ogoune in your own project**, a visible mention with a link to this repository is appreciated. It is a request, not a licence condition.
 
-The name has its own short policy for forks: see [TRADEMARK.md](./TRADEMARK.md). How the project is run: [docs/business-model.md](./docs/business-model.md).
+The name has its own short policy for forks: see [TRADEMARK.md](./TRADEMARK.md). How the project is run: [GOVERNANCE.md](./GOVERNANCE.md).
 
 **Prior licensing**: Ogoune's core was previously licensed under **AGPL v3**. The relicensing to Apache 2.0 predates any tagged release — no version was ever published under AGPL. Any copy obtained under AGPL remains governed by AGPL.
 

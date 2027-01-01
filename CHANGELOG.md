@@ -5,6 +5,17 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Links to a page of the documentation site work.** `docs.ogoune.com/guide/quickstart` and every other direct link answered 404; only navigation from the home page worked.
+- **The documented heartbeat address is the right one.** The old guide gave `/ping/<slug>`; the server answers `200` there and records nothing, so the job looked dead. Use `/api/ping/<slug>`, as shown on the monitor's page.
+- **The import example and its JSON Schema match the server.** They used keyword modes that do not exist (`present`, `absent`) instead of `contains` and `not_contains`.
+
+### Documentation
+
+- **One place for user documentation: [docs.ogoune.com](https://docs.ogoune.com).** The long guide, the import, Prometheus and settings pages in `docs/` are merged into the site, checked against the code, with a full configuration reference and a troubleshooting page. `docs/` keeps decisions, architecture, the roadmap and runbooks.
+- `docs/business-model.md` is now `GOVERNANCE.md`. A pull request template is added, and the contributing guide gives commands that work.
+
 ## [1.0.0-beta.13] - 2027-01-01
 
 ### Changed

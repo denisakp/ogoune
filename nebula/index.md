@@ -23,7 +23,7 @@ features:
   - title: Confirmed failures only
     details: Requires N consecutive failed checks before opening an incident. Flap detection and alert grouping built in.
   - title: Fully open source
-    details: Apache 2.0, no paid edition, no locked feature. Runs as a single binary on SQLite, or on Postgres + Redis for horizontal scale.
+    details: Apache 2.0, no paid edition, no locked feature. Runs as one container on SQLite, or with PostgreSQL and Redis for a larger fleet.
   - title: Many monitor types
     details: HTTP, TCP, DNS, ICMP, keyword, and protocol checks — with SMTP, Slack, Discord, Google Chat, Teams, and webhook alerts.
   - title: Your data stays yours

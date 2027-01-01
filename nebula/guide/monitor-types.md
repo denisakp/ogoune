@@ -17,11 +17,20 @@ Every monitor also takes the common fields `name`, `type`, `interval` (10–3600
 `timeout` (1–60 s), and optional `confirmation_checks` / `confirmation_interval`
 (how many consecutive failures confirm an incident before alerting).
 
+## ICMP
+
+ICMP is off by default, because sending a ping needs a permission that not every host gives. Set `ENABLE_ICMP=true` and restart. If the runtime does not allow it, Ogoune still starts, the interface says ICMP is unavailable, and creating an ICMP monitor is refused with a `503` and the reason.
+
 ## Keyword
 
-A `GET` request reads up to 512 KB of the body, then applies a **case-sensitive**
-substring match. `keyword_mode` is `contains` (UP when found) or `not_contains`
-(UP when absent).
+Use it when a status code is not enough: a page can answer `200` and still show an error or a maintenance notice.
+
+A `GET` request reads up to 512 KB of the body, then applies a **case-sensitive** substring match. Anything beyond 512 KB is ignored, and the incident says the body was truncated.
+
+| `keyword_mode` | Down when the keyword is… | Example |
+|---|---|---|
+| `contains` | absent | `operational` on a status page |
+| `not_contains` | present | `maintenance` on a home page |
 
 ```json
 { "type": "keyword", "target": "https://example.com/health",
@@ -30,22 +39,37 @@ substring match. `keyword_mode` is `contains` (UP when found) or `not_contains`
 
 ## Heartbeat (push)
 
-Instead of Ogoune reaching out, a heartbeat monitor waits for **your** job (cron,
-backup, worker) to check in. Ogoune generates a `heartbeat_slug`; ping it from your
-job:
+Instead of Ogoune reaching out, a heartbeat monitor waits for **your** job (cron, backup, worker) to check in. Use it to know that a job really ran.
 
+1. Create a monitor of type Heartbeat. `heartbeat_interval` is the expected time between two pings (60 to 86400 seconds). `heartbeat_grace` is the delay tolerated on top (60 to 3600 seconds, never more than the interval).
+2. Copy the ping address from the monitor's page: `https://your-ogoune/api/ping/<slug>`.
+3. Call it at the end of your job, once the work has succeeded:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+./run-backup.sh
+
+curl -fsS "https://your-ogoune/api/ping/<slug>" >/dev/null
 ```
-POST /api/v1/heartbeat/ping/{slug}
-```
 
-The endpoint is public — no auth header — so a `curl` at the end of a script is
-enough. Configure `heartbeat_interval` (expected seconds between pings) and
-`heartbeat_grace` (extra slack before it's marked down).
+With `set -e`, a failing backup stops the script before the ping, so Ogoune hears nothing and alerts you.
 
-::: tip
-A brand-new heartbeat stays in a *waiting* state until its first ping arrives, so
-it never alerts before your job has run once.
+The address needs no login: the slug is the secret, so do not publish it. `GET` and `POST` both work, up to 100 calls a minute. API clients can also use `POST /api/v1/heartbeat/ping/{slug}`.
+
+::: warning
+Keep `/api` in the address. Without it the server answers `200` with the web page and records nothing.
 :::
+
+| Event | Result |
+|---|---|
+| First ping | The monitor goes from waiting to up. Before it, no alert is sent. |
+| No ping within interval + grace | An incident opens. |
+| Ping while down | The incident is resolved. |
+| Ping while paused | Refused with `403`. |
+
+For the grace period, 10 to 20% of the interval is a good start: 60 seconds for a job that runs every 5 minutes, 30 minutes for a daily one.
 
 ## SSL & domain expiry
 

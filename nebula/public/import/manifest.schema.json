@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ogoune.dev/schemas/resource-manifest-v1.json",
+  "$id": "https://docs.ogoune.com/import/manifest.schema.json",
   "title": "Ogoune Resource Import Manifest",
   "type": "object",
   "additionalProperties": false,
@@ -38,11 +38,11 @@
         "confirmation_checks": { "type": "integer", "minimum": 0 },
         "confirmation_interval": { "type": "integer", "minimum": 0 },
         "keyword": { "type": "string" },
-        "keyword_mode": { "enum": ["present", "absent"] },
+        "keyword_mode": { "enum": ["contains", "not_contains"] },
         "protocol_type": { "type": "string" },
         "protocol_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
-        "heartbeat_interval": { "type": "integer", "minimum": 1 },
-        "heartbeat_grace": { "type": "integer", "minimum": 0 },
+        "heartbeat_interval": { "type": "integer", "minimum": 60, "maximum": 86400 },
+        "heartbeat_grace": { "type": "integer", "minimum": 60, "maximum": 3600 },
         "tags": { "type": "array", "items": { "type": "string" } },
         "component": { "type": "string" },
         "notification_channels": { "type": "array", "items": { "type": "string" } }

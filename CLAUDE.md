@@ -82,7 +82,7 @@ Handlers never run checks or query DB directly. Scheduling goes through the Sche
 |---|---|---|
 | DB | SQLite (in-process) | PostgreSQL |
 | Scheduler | TimingWheel (in-process) | Asynq (Redis) |
-| Scaling | Single binary | Stateless API + external workers |
+| Runs as | One process | One process (API + Asynq workers) + Postgres + Redis |
 
 ### Key layers
 

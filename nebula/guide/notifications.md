@@ -12,8 +12,60 @@ Ogoune dispatches alerts when incidents open and resolve.
 Discord, Google Chat and Microsoft Teams have no dedicated channel yet. They expect their own
 message format, so they need a service in between that accepts Ogoune's JSON.
 
-Each channel has a **Send test** button that delivers a clearly labelled test message through the
-same path real alerts use.
+Add them under **Settings → Notifications**. Each channel has a **Send test** button that delivers a
+clearly labelled test message through the same path real alerts use.
+
+## Which channel is used
+
+For each monitor, Ogoune uses the first of these that has at least one channel:
+
+1. the channels assigned to the monitor;
+2. the channels of the component it belongs to;
+3. the default channels.
+
+So a monitor with its own channel no longer alerts the default one. If nothing matches, the incident is
+recorded but nobody is told: keep at least one default channel.
+
+## Email (SMTP)
+
+You need the host, port, username and password of a mail server, a sender and a recipient.
+
+| Provider | Host | Port |
+|---|---|---|
+| Gmail | `smtp.gmail.com` | 587 |
+| Mailgun | `smtp.mailgun.org` | 587 |
+| Postmark | `smtp.postmarkapp.com` | 587 |
+| SendGrid | `smtp.sendgrid.net` | 587 |
+
+**Gmail** refuses your account password here. Turn on 2-Step Verification in your
+[Google account](https://myaccount.google.com/security), create an **App password**, and use that.
+
+## Slack
+
+1. In [api.slack.com/apps](https://api.slack.com/apps), create an app **From scratch** in your workspace.
+2. Under **Incoming Webhooks**, turn the feature on, then **Add New Webhook to Workspace** and pick a
+   channel.
+3. Copy the address, which starts with `https://hooks.slack.com/`, into a Slack channel in Ogoune.
+
+## Webhook
+
+Ogoune sends a `POST` with a JSON body to your address. Any `2xx` answer counts as delivered. For an
+incident:
+
+```json
+{
+  "type": "incident",
+  "status": "DOWN",
+  "message": "HTTP Request Failed"
+}
+```
+
+`status` is `UP` when the incident is resolved. An `explanation` object is added when the monitored host
+reported a related kernel event, and keyword monitors add `keyword`, `keyword_mode` and `failure_cause`.
+Other notifications (flapping, reminders, expiry, components) have their own fields.
+
+If you set a secret, each request carries `X-Ogoune-Signature: sha256=<hex>`, the HMAC-SHA256 of the raw
+body with that secret.
 
 ## PagerDuty
 
