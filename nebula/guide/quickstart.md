@@ -20,7 +20,7 @@ docker run -d \
   -p 9596:9596 \
   -v ogoune_data:/data \
   --env-file ogoune.env \
-  ghcr.io/denisakp/ogoune:v1.0.0-beta.12
+  ghcr.io/denisakp/ogoune:v1.0.0-beta.13
 ```
 
 Open `http://localhost:9596` and log in with that email and password. Keep `ogoune.env`: it holds the key that encrypts your stored credentials. If you lose it, they cannot be recovered.

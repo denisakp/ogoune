@@ -3,7 +3,7 @@
 This document is public and intentionally transparent. It shows what we have built, what we are working on, and where 
 we are going.
 
-> **Last updated:** December 2026 — v1.0.0-beta.12
+> **Last updated:** January 2027 — v1.0.0-beta.13
 > **How the project is run:** see [`business-model.md`](./business-model.md).
 
 ---

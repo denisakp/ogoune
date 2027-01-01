@@ -23,7 +23,7 @@ The reverse order also works — a newer agent streams to an older server — bu
 
 ## What is guaranteed
 
-Every build is tested by restoring a database **written by an earlier released version** (both SQLite and PostgreSQL), running the new migrations against it, and checking that every table survives with the same rows, byte-for-byte on the columns that existed before. The releases covered are v1.0.0-beta.4, v1.0.0-beta.7 and v1.0.0-beta.8. A migration that rewrote or dropped existing data would not pass CI.
+Every build is tested by restoring a database **written by an earlier released version** (both SQLite and PostgreSQL), running the new migrations against it, and checking that every table survives with the same rows, byte-for-byte on the columns that existed before. The releases covered are v1.0.0-beta.4 and every release from v1.0.0-beta.7 to v1.0.0-beta.12. A migration that rewrote or dropped existing data would not pass CI.
 
 Migrations are forward-only and additive. A migration file is never edited after release; a correction is a new migration.
 
@@ -34,6 +34,22 @@ Stop the new version, restore the backup, start the previous version. The previo
 ## Per-version notes
 
 Only what changes for an operator. Full detail is in the [release notes](https://github.com/denisakp/ogoune/releases).
+
+### v1.0.0-beta.13
+- No migration. Nothing to configure.
+- **If you run Docker without `SQLITE_PATH`, move your database before recreating the container.** It is inside the container (`/app`), not in the volume, and is lost with it. Copy all three files, because most of the data can be in `ogoune.db-wal`:
+
+  ```bash
+  docker stop ogoune
+  mkdir ogoune-db
+  for f in ogoune.db ogoune.db-wal ogoune.db-shm; do docker cp ogoune:/app/$f ogoune-db/; done
+
+  docker run --rm -u root -v ogoune_data:/data -v "$PWD/ogoune-db:/from" --entrypoint sh \
+    ghcr.io/denisakp/ogoune:v1.0.0-beta.13 -c 'cp /from/* /data/ && chown ogoune:ogoune /data/*'
+  ```
+
+  Then recreate the container with the same `APP_SECRET_KEY` and `SQLITE_PATH=/data/ogoune.db`. Keep the old one (`docker rename ogoune ogoune-old`) until you have logged in and seen your monitors.
+- `ENTERPRISE_LICENSE_KEY` is ignored and can be removed. "Powered by Ogoune" is always shown on the public status page.
 
 ### v1.0.0-beta.12
 - No migration. Nothing to configure.
