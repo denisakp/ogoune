@@ -297,6 +297,9 @@ type Incident struct {
 	// an event of a kind this version cannot phrase is still worth showing
 	// (spec 091, FR-007, FR-018b).
 	HostEvents []*HostEvent `json:"-"`
+	// Acknowledgement and Escalation are read on the detail path only (spec 101).
+	Acknowledgement *AcknowledgementDetail `json:"-"`
+	Escalation      *EscalationDetail      `json:"-"`
 }
 
 // IncidentExplanation is the facts behind one sentence: what a check observed,
@@ -477,6 +480,11 @@ const (
 	IncidentEventStepFlappingStabilized IncidentEventStepType = "flapping_stabilized"
 	IncidentEventStepReminder           IncidentEventStepType = "reminder"
 	IncidentEventStepComponentAlert     IncidentEventStepType = "component_alert"
+	// Spec 101. None of these is a down alert, so none moves the reminder clock.
+	IncidentEventStepEscalationStep  IncidentEventStepType = "escalation_step"
+	IncidentEventStepEscalationHeld  IncidentEventStepType = "escalation_held"
+	IncidentEventStepEscalationEnded IncidentEventStepType = "escalation_ended"
+	IncidentEventStepAcknowledged    IncidentEventStepType = "acknowledged"
 )
 
 // IncidentEventStep represents a step in the lifecycle of an incident, such as detection or resolution.

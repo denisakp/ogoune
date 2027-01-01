@@ -162,6 +162,33 @@ func (r *IncidentEventStepRepositorySQLC) List(ctx context.Context, limit, offse
 	}
 }
 
+func (r *IncidentEventStepRepositorySQLC) ListByIncident(ctx context.Context, incidentID string) ([]*domain.IncidentEventStep, error) {
+	switch {
+	case r.pgQ != nil:
+		rows, err := r.pgQ.ListIncidentEventStepsByIncident(ctx, incidentID)
+		if err != nil {
+			return nil, fmt.Errorf("sqlc: list incident_event_steps of incident: %w", err)
+		}
+		out := make([]*domain.IncidentEventStep, len(rows))
+		for i, row := range rows {
+			out[i] = eventStepFromPG(row)
+		}
+		return out, nil
+	case r.sqliteQ != nil:
+		rows, err := r.sqliteQ.ListIncidentEventStepsByIncident(ctx, incidentID)
+		if err != nil {
+			return nil, fmt.Errorf("sqlc: list incident_event_steps of incident: %w", err)
+		}
+		out := make([]*domain.IncidentEventStep, len(rows))
+		for i, row := range rows {
+			out[i] = eventStepFromSQLite(row)
+		}
+		return out, nil
+	default:
+		return nil, r.unconfigured()
+	}
+}
+
 func (r *IncidentEventStepRepositorySQLC) Update(ctx context.Context, s *domain.IncidentEventStep) error {
 	s.UpdatedAt = time.Now()
 	switch {

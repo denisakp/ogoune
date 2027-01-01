@@ -11,6 +11,7 @@ import (
 )
 
 type Querier interface {
+	AdvanceEscalationRun(ctx context.Context, arg AdvanceEscalationRunParams) (int64, error)
 	// Reduce a bounded correlation window to its peaks and sample count, and carry
 	// back the disk documents for the same window, in ONE round trip.
 	//
@@ -44,6 +45,7 @@ type Querier interface {
 	CloseCheckRound(ctx context.Context, arg CloseCheckRoundParams) (int64, error)
 	CloudConnectionIDByFingerprint(ctx context.Context, arg CloudConnectionIDByFingerprintParams) (string, error)
 	CountAPIKeysByUserID(ctx context.Context, userID string) (int64, error)
+	CountEscalatedIncidentsSince(ctx context.Context, sinceMs int64) (int64, error)
 	CountExpiryNotificationLogsByKey(ctx context.Context, arg CountExpiryNotificationLogsByKeyParams) (int64, error)
 	CountHosts(ctx context.Context) (int64, error)
 	CountIncidentsByResourceID(ctx context.Context, resourceID string) (int64, error)
@@ -151,7 +153,10 @@ type Querier interface {
 	// channels. Enable clears the disabled state; the erasure rewrites a channel's
 	// configuration inside its transaction after re-reading it.
 	EnableNotificationChannel(ctx context.Context, arg EnableNotificationChannelParams) (int64, error)
+	EndEscalationRun(ctx context.Context, arg EndEscalationRunParams) (int64, error)
 	EnqueueLocationRequest(ctx context.Context, arg EnqueueLocationRequestParams) error
+	// A step cut short on a chain that has ended is never taken again.
+	FailInterruptedEscalationDeliveries(ctx context.Context, arg FailInterruptedEscalationDeliveriesParams) error
 	FindAPIKeyByIDForUser(ctx context.Context, arg FindAPIKeyByIDForUserParams) (ApiKey, error)
 	FindAPIKeyByKeyHash(ctx context.Context, keyHash string) (ApiKey, error)
 	FindActiveHostCredentialByHash(ctx context.Context, hash string) (HostCredential, error)
@@ -204,8 +209,11 @@ type Querier interface {
 	FindUptimeDailyAggRange(ctx context.Context, arg FindUptimeDailyAggRangeParams) ([]UptimeDailyAgg, error)
 	FindUserByEmail(ctx context.Context, email string) (User, error)
 	FindUserByID(ctx context.Context, id string) (User, error)
+	FinishEscalationDelivery(ctx context.Context, arg FinishEscalationDeliveryParams) (int64, error)
 	GetCloudConnectionToken(ctx context.Context, id string) ([]byte, error)
+	GetEscalationRun(ctx context.Context, incidentID string) (IncidentEscalation, error)
 	GetHostAlertState(ctx context.Context, hostID string) (HostAlertState, error)
+	GetIncidentAcknowledgement(ctx context.Context, incidentID string) (IncidentAcknowledgement, error)
 	// Two aggregated counts in a single round-trip. CTE keeps the row scan
 	// to one pass over the window.
 	GetIncidentStatsPG(ctx context.Context, startedAt pgtype.Timestamptz) (GetIncidentStatsPGRow, error)
@@ -217,8 +225,12 @@ type Querier interface {
 	GetResourceLocationRule(ctx context.Context, resourceID string) (int64, error)
 	GetStatusPageSettings(ctx context.Context) (StatusPageSetting, error)
 	HasActiveIncident(ctx context.Context) (bool, error)
+	HoldEscalationRun(ctx context.Context, arg HoldEscalationRunParams) (int64, error)
+	InsertEscalationDelivery(ctx context.Context, arg InsertEscalationDeliveryParams) (int64, error)
+	InsertEscalationRun(ctx context.Context, arg InsertEscalationRunParams) (int64, error)
 	InsertHostEvent(ctx context.Context, arg InsertHostEventParams) error
 	InsertHostMetric(ctx context.Context, arg InsertHostMetricParams) error
+	InsertIncidentAcknowledgement(ctx context.Context, arg InsertIncidentAcknowledgementParams) (int64, error)
 	InsertResourceLocation(ctx context.Context, arg InsertResourceLocationParams) error
 	InsertResourceOrigin(ctx context.Context, arg InsertResourceOriginParams) error
 	InsertRoundResult(ctx context.Context, arg InsertRoundResultParams) (int64, error)
@@ -228,6 +240,7 @@ type Querier interface {
 	// M2M: resource_tags ---------------------------------------------------------
 	LinkResourceTag(ctx context.Context, arg LinkResourceTagParams) error
 	ListAPIKeysByUserID(ctx context.Context, userID string) ([]ApiKey, error)
+	ListAcknowledgementDelaysSince(ctx context.Context, sinceMs int64) ([]ListAcknowledgementDelaysSinceRow, error)
 	ListActiveAnnouncements(ctx context.Context, active bool) ([]Announcement, error)
 	ListActiveResources(ctx context.Context, arg ListActiveResourcesParams) ([]Resource, error)
 	ListActiveSessionsByUser(ctx context.Context, userID string) ([]Session, error)
@@ -249,7 +262,14 @@ type Querier interface {
 	ListCredentialsForRekey(ctx context.Context, arg ListCredentialsForRekeyParams) ([]ListCredentialsForRekeyRow, error)
 	ListDashboards(ctx context.Context, arg ListDashboardsParams) ([]ListDashboardsRow, error)
 	ListErasureRecordsByFingerprint(ctx context.Context, subjectFingerprint string) ([]ErasureRecord, error)
+	ListEscalationDeliveries(ctx context.Context, incidentID string) ([]IncidentEscalationDelivery, error)
 	ListEscalationPolicies(ctx context.Context) ([]EscalationPolicy, error)
+	// Recoveries owed on resolved incidents. The caller leaves out the channels a
+	// step is still being sent to.
+	ListEscalationRecoveriesDue(ctx context.Context, staleMs int64) ([]ListEscalationRecoveriesDueRow, error)
+	// Live chains with something to do: a step is due, or the chain has to end.
+	// A lease far in the future comes from a clock that was wrong: ignore it.
+	ListEscalationRunsToHandle(ctx context.Context, arg ListEscalationRunsToHandleParams) ([]string, error)
 	ListEscalationStepsByPolicy(ctx context.Context, policyID string) ([]EscalationStep, error)
 	ListHostCredentialsByHost(ctx context.Context, hostID string) ([]HostCredential, error)
 	// Newest first: an operator opening a host page wants what just happened, and the
@@ -263,8 +283,10 @@ type Querier interface {
 	ListHostEventsInWindow(ctx context.Context, arg ListHostEventsInWindowParams) ([]HostEvent, error)
 	ListHostMetricsInRange(ctx context.Context, arg ListHostMetricsInRangeParams) ([]HostMetric, error)
 	ListHosts(ctx context.Context, arg ListHostsParams) ([]Host, error)
+	ListIncidentAcknowledgementsByUser(ctx context.Context, acknowledgedBy string) ([]IncidentAcknowledgement, error)
 	ListIncidentDiagnosticsByIncidentIDs(ctx context.Context, dollar_1 []string) ([]IncidentDiagnostic, error)
 	ListIncidentEventSteps(ctx context.Context, arg ListIncidentEventStepsParams) ([]IncidentEventStep, error)
+	ListIncidentEventStepsByIncident(ctx context.Context, incidentID string) ([]IncidentEventStep, error)
 	ListIncidentUpdates(ctx context.Context, incidentID string) ([]IncidentUpdate, error)
 	// Updates a given user authored (spec 094). posted_by holds the user ID.
 	ListIncidentUpdatesByPostedBy(ctx context.Context, postedBy string) ([]IncidentUpdate, error)
@@ -280,6 +302,7 @@ type Querier interface {
 	ListNotificationChannels(ctx context.Context, arg ListNotificationChannelsParams) ([]NotificationChannel, error)
 	ListNotificationEvents(ctx context.Context, arg ListNotificationEventsParams) ([]NotificationEvent, error)
 	ListNotificationsForUser(ctx context.Context, arg ListNotificationsForUserParams) ([]Notification, error)
+	ListOpenIncidentsWithoutEscalationRun(ctx context.Context) ([]string, error)
 	ListRecentReportHistory(ctx context.Context, lim int32) ([]ReportHistory, error)
 	// Reports sent to one address, matched case- and space-insensitively
 	// (spec 094). The caller passes the address already normalised.
@@ -309,9 +332,14 @@ type Querier interface {
 	MarkUnsupportedAlerted(ctx context.Context, arg MarkUnsupportedAlertedParams) error
 	NextEscalationPriority(ctx context.Context) (int32, error)
 	Ping(ctx context.Context) (int32, error)
+	ReleaseEscalationLease(ctx context.Context, arg ReleaseEscalationLeaseParams) error
 	RenameCloudConnection(ctx context.Context, arg RenameCloudConnectionParams) (int64, error)
+	RenewEscalationLease(ctx context.Context, arg RenewEscalationLeaseParams) (int64, error)
 	ReplaceCloudConnectionToken(ctx context.Context, arg ReplaceCloudConnectionTokenParams) (int64, error)
 	ResourceCredentialExists(ctx context.Context, resourceID string) (int64, error)
+	// Takes an existing row for sending: an owed recovery, or a send cut short by
+	// a process that stopped ('sending' for longer than stale_ms allows).
+	RetakeEscalationDelivery(ctx context.Context, arg RetakeEscalationDeliveryParams) (int64, error)
 	RevokeAPIKey(ctx context.Context, arg RevokeAPIKeyParams) (int64, error)
 	RevokeAllSessionsExcept(ctx context.Context, arg RevokeAllSessionsExceptParams) (int64, error)
 	RevokeSession(ctx context.Context, arg RevokeSessionParams) (int64, error)
@@ -333,8 +361,10 @@ type Querier interface {
 	// caller read, so a backup code cannot be consumed twice concurrently.
 	SwapUserTwoFactorBackupCodes(ctx context.Context, arg SwapUserTwoFactorBackupCodesParams) (int64, error)
 	SwapUserTwoFactorSecretForRekey(ctx context.Context, arg SwapUserTwoFactorSecretForRekeyParams) (int64, error)
+	TakeEscalationLease(ctx context.Context, arg TakeEscalationLeaseParams) (int64, error)
 	TouchHostCredentialLastUsed(ctx context.Context, arg TouchHostCredentialLastUsedParams) error
 	TouchLocationSeen(ctx context.Context, arg TouchLocationSeenParams) (int64, error)
+	UnlinkIncidentAcknowledgementsUser(ctx context.Context, acknowledgedBy string) (int64, error)
 	// Spec 095: an erased account's updates stay published, without an author.
 	UnlinkIncidentUpdatesAuthor(ctx context.Context, userID string) (int64, error)
 	UnlinkMaintenanceResource(ctx context.Context, arg UnlinkMaintenanceResourceParams) error

@@ -209,6 +209,30 @@ func assertUpgrade(t *testing.T, driver database.Driver, dialect string, before 
 	assert.Equal(t, latestMigrationVersion(t, dialect), max, "schema_migrations did not reach the latest migration on disk")
 }
 
+// assertNoEscalationAtUpgrade: an incident opened by an older version must never
+// start paging people (spec 101, FR-021). Each open one is marked, and no chain
+// is live. An open incident is added first: not every fixture has one.
+func assertNoEscalationAtUpgrade(t *testing.T, db *sql.DB, openIncidents int) {
+	t.Helper()
+	var marked, total int
+	require.NoError(t, db.QueryRow(`SELECT COUNT(*) FROM incident_escalations WHERE state = 'ended' AND end_reason = 'before_upgrade'`).Scan(&marked))
+	require.NoError(t, db.QueryRow(`SELECT COUNT(*) FROM incident_escalations`).Scan(&total))
+	assert.Equal(t, openIncidents, marked, "every incident open at the upgrade must be marked")
+	assert.Equal(t, marked, total, "no other chain may exist")
+}
+
+// addOpenIncident writes an open incident the way the old release would have,
+// and returns how many are open.
+func addOpenIncident(t *testing.T, db *sql.DB) int {
+	t.Helper()
+	_, err := db.Exec(`INSERT INTO incidents (id, created_at, updated_at, resource_id, cause, started_at)
+		SELECT 'upgrade-open-incident', '2026-01-01 00:00:00', '2026-01-01 00:00:00', MIN(id), 'connection_timeout', '2026-01-01 00:00:00' FROM resources`)
+	require.NoError(t, err)
+	var open int
+	require.NoError(t, db.QueryRow(`SELECT COUNT(*) FROM incidents WHERE resolved_at IS NULL`).Scan(&open))
+	return open
+}
+
 // --- SQLite ------------------------------------------------------------------
 
 func restoreSQLite(t *testing.T, dumpPath string) string {
@@ -231,6 +255,7 @@ func TestUpgrade_SQLite(t *testing.T) {
 
 			pre, err := sql.Open("sqlite", path)
 			require.NoError(t, err)
+			openIncidents := addOpenIncident(t, pre)
 			before := snapshot(t, pre, database.DriverSQLite)
 			beforeCount, beforeMax := schemaVersions(t, pre)
 			require.NoError(t, pre.Close())
@@ -244,6 +269,7 @@ func TestUpgrade_SQLite(t *testing.T) {
 			t.Cleanup(func() { _ = rt.SQLiteDB().Close() })
 
 			assertUpgrade(t, database.DriverSQLite, "sqlite", before, beforeCount, rt.SQLiteDB())
+			assertNoEscalationAtUpgrade(t, rt.SQLiteDB(), openIncidents)
 		})
 	}
 }
@@ -282,6 +308,7 @@ func TestUpgrade_Postgres(t *testing.T) {
 
 			pre, err := sql.Open("pgx", dsn)
 			require.NoError(t, err)
+			openIncidents := addOpenIncident(t, pre)
 			before := snapshot(t, pre, database.DriverPostgres)
 			beforeCount, beforeMax := schemaVersions(t, pre)
 			require.NoError(t, pre.Close())
@@ -298,6 +325,7 @@ func TestUpgrade_Postgres(t *testing.T) {
 			require.NoError(t, err)
 			defer post.Close()
 			assertUpgrade(t, database.DriverPostgres, "postgres", before, beforeCount, post)
+			assertNoEscalationAtUpgrade(t, post, openIncidents)
 		})
 	}
 }

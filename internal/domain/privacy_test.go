@@ -68,13 +68,15 @@ func TestInventoryCounts(t *testing.T) {
 		Sessions: make([]SessionData, 3),
 		APIKeys:  make([]APIKeyData, 2),
 		Updates:  make([]AuthoredUpdate, 1),
+		Acks:     make([]AuthoredAcknowledgement, 3),
 		Channels: make([]AddressInChannel, 2),
 		Reports:  ReportData{IsRecipient: true, Sent: make([]ReportSent, 4)},
 		Cloud:    make([]CloudConnectionData, 2),
 	}
 	assert.Equal(t, map[string]int{
 		"account": 1, "sessions": 3, "api_keys": 2, "incident_updates": 1,
-		"notification_channels": 2, "reports": 5, "cloud_connections": 2,
+		"incident_acknowledgements": 3,
+		"notification_channels":     2, "reports": 5, "cloud_connections": 2,
 	}, inv.Counts(), "reports = sent + 1 when the person is the configured recipient")
 
 	empty := &PersonalDataInventory{}

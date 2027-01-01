@@ -136,4 +136,29 @@ func runIncidentEventStepContract(t *testing.T, repo port.IncidentEventStepRepos
 		require.NoError(t, err)
 		assert.Equal(t, baseline+5, len(all))
 	})
+
+	t.Run("ListByIncident", func(t *testing.T) {
+		at := time.Now().UTC().Truncate(time.Second)
+		for i, id := range []string{"step-old", "step-new"} {
+			_, err := repo.Create(ctx, &domain.IncidentEventStep{
+				Base:       domain.Base{ID: id, CreatedAt: at.Add(time.Duration(i) * time.Minute)},
+				IncidentID: "incident-456", Step: domain.IncidentEventStepReminder,
+			})
+			require.NoError(t, err)
+		}
+		got, err := repo.ListByIncident(ctx, "incident-456")
+		require.NoError(t, err)
+		ids := []string{}
+		for _, s := range got {
+			assert.Equal(t, "incident-456", s.IncidentID)
+			if s.Step == domain.IncidentEventStepReminder {
+				ids = append(ids, s.ID)
+			}
+		}
+		assert.Equal(t, []string{"step-new", "step-old"}, ids, "newest first")
+
+		none, err := repo.ListByIncident(ctx, "nope")
+		require.NoError(t, err)
+		assert.Empty(t, none)
+	})
 }

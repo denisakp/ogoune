@@ -225,6 +225,13 @@ type Incident struct {
 	HostCapabilitiesState pgtype.Text        `json:"host_capabilities_state"`
 }
 
+type IncidentAcknowledgement struct {
+	IncidentID     string `json:"incident_id"`
+	AcknowledgedBy string `json:"acknowledged_by"`
+	Via            string `json:"via"`
+	AcknowledgedMs int64  `json:"acknowledged_ms"`
+}
+
 type IncidentDiagnostic struct {
 	ID                      string             `json:"id"`
 	CreatedAt               pgtype.Timestamptz `json:"created_at"`
@@ -258,6 +265,36 @@ type IncidentDiagnostic struct {
 	DbConnectionsMax        pgtype.Int8        `json:"db_connections_max"`
 	DbLongestQuerySeconds   pgtype.Float8      `json:"db_longest_query_seconds"`
 	DbReplicationLagSeconds pgtype.Float8      `json:"db_replication_lag_seconds"`
+}
+
+type IncidentEscalation struct {
+	IncidentID   string `json:"incident_id"`
+	PolicyID     string `json:"policy_id"`
+	PolicyName   string `json:"policy_name"`
+	Steps        string `json:"steps"`
+	State        string `json:"state"`
+	EndReason    string `json:"end_reason"`
+	NextStep     int64  `json:"next_step"`
+	NextDueMs    int64  `json:"next_due_ms"`
+	HoldReason   string `json:"hold_reason"`
+	HoldSeenMs   int64  `json:"hold_seen_ms"`
+	LeaseOwner   string `json:"lease_owner"`
+	LeaseUntilMs int64  `json:"lease_until_ms"`
+	StartedMs    int64  `json:"started_ms"`
+	EndedMs      int64  `json:"ended_ms"`
+	UpdatedMs    int64  `json:"updated_ms"`
+}
+
+type IncidentEscalationDelivery struct {
+	IncidentID  string `json:"incident_id"`
+	StepOrder   int64  `json:"step_order"`
+	ChannelID   string `json:"channel_id"`
+	ChannelName string `json:"channel_name"`
+	ChannelType string `json:"channel_type"`
+	Status      string `json:"status"`
+	Detail      string `json:"detail"`
+	AttemptedMs int64  `json:"attempted_ms"`
+	UpdatedMs   int64  `json:"updated_ms"`
 }
 
 type IncidentEventStep struct {
