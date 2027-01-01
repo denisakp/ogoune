@@ -35,6 +35,16 @@ Stop the new version, restore the backup, start the previous version. The previo
 
 Only what changes for an operator. Full detail is in the [release notes](https://github.com/denisakp/ogoune/releases).
 
+### v1.0.0-beta.14
+- One migration, additive (`0040`): tables for escalation runs and acknowledgements. No setting is required.
+- **Escalation policies now run.** They were saved but never executed. Disable those you do not want before upgrading; every enabled one alerts its channels from the next incident. Incidents already open do not escalate.
+- **With PostgreSQL + Redis, the first start deletes old data.** The daily cleanup never ran in this mode. To keep more than the defaults, raise `HOST_METRICS_RETENTION_DAYS` (30), `HOST_EVENTS_RETENTION_DAYS` (90) or `NOTIFICATION_RETENTION_DAYS` (90) before upgrading. Host metrics older than `HOST_METRICS_RAW_WINDOW` (7 days) are thinned to one sample a minute.
+- **Expect some late messages:** a recovery alert for each incident an earlier defect left open and, with PostgreSQL + Redis, alerts for certificates and domains close to their end, and last month's report if reports are enabled.
+- **On SQLite, recurring maintenance windows start applying.** They never became active before. Delete those you no longer want.
+- **Renew the address of a webhook or Slack channel** if a send failed and others can read your incidents or logs: the error kept the full address, and stored entries are not rewritten.
+- Heartbeat monitors can now appear as down on the status page.
+- Upload your status page logo again. Logos now go to `UPLOADS_DIR` (`/data/uploads` in the image).
+
 ### v1.0.0-beta.13
 - No migration. Nothing to configure.
 - **If you run Docker without `SQLITE_PATH`, move your database before recreating the container.** It is inside the container (`/app`), not in the volume, and is lost with it. Copy all three files, because most of the data can be in `ogoune.db-wal`:
