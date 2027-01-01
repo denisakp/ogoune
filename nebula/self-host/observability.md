@@ -56,7 +56,7 @@ scrape_configs:
       type: Bearer
       credentials: "your-metrics-token"
     static_configs:
-      - targets: ["your-ogoune:8080"]
+      - targets: ["your-ogoune:9596"]
 ```
 
 ## Grafana dashboard & alert rules

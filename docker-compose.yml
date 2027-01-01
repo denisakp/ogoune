@@ -1,11 +1,11 @@
 # Ogoune — configurable via environment variables
 #
 # Default (zero dependencies — SQLite + in-process scheduler):
-#   cp .env.example .env   # set JWT_SECRET and APP_SECRET_KEY
+#   cp .env.example .env   # set APP_SECRET_KEY, JWT_SECRET, AUTH_EMAIL, AUTH_PASSWORD
 #   docker compose up -d
 #
 # Full stack (PostgreSQL + Redis + Asynq):
-#   Add COMPOSE_PROFILES=full to your .env, then:
+#   Set the full-stack variables listed in the README in your .env, then:
 #   docker compose up -d
 
 name: ogoune
@@ -57,6 +57,9 @@ services:
       # Security — required, generate with: openssl rand -hex 32
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       APP_SECRET_KEY: ${APP_SECRET_KEY:?APP_SECRET_KEY is required}
+      # First account, created on first start
+      AUTH_EMAIL: ${AUTH_EMAIL:-admin@example.com}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:-}
       STATIC_DIR: /app/static
     volumes:
       - ogoune-data:/data
