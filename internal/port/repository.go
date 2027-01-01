@@ -271,6 +271,9 @@ type MaintenanceRepository interface {
 	Update(ctx context.Context, m *domain.Maintenance) error
 	Delete(ctx context.Context, id string) error
 	FindActiveForResource(ctx context.Context, resourceID string, now time.Time) ([]*domain.Maintenance, error)
+	// HasEndedForResource reports whether a window of the monitor ended after
+	// since and no later than now.
+	HasEndedForResource(ctx context.Context, resourceID string, since, now time.Time) (bool, error)
 }
 
 // StatusPageSettingsRepository manages status page configuration.

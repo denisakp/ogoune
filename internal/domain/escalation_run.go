@@ -114,6 +114,9 @@ type StepDelivery struct {
 	Detail      string
 	AttemptedAt time.Time
 	UpdatedAt   time.Time
+	// Retaken is set by ClaimDelivery and not stored: an earlier attempt was cut
+	// short, and its message may have arrived.
+	Retaken bool
 }
 
 // AcknowledgementVia says how an incident was acknowledged.

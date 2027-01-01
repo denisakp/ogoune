@@ -40,8 +40,34 @@ func (e *Engine) mustWait(ctx context.Context, run *domain.EscalationRun, incide
 	if run.State == domain.EscalationHeld {
 		return !stillDownAfter(run.HoldSeenAt, monitor, now), nil
 	}
+	// A window that began and ended between two scans, or while the server was
+	// stopped: the monitor has not been checked since.
+	ended, err := e.Maintenances.HasEndedForResource(ctx, monitor.ID, lastKnownDown(run, monitor, now), now)
+	if err != nil {
+		return true, fmt.Errorf("read past maintenance windows: %w", err)
+	}
+	if ended {
+		held, err := e.Runs.Hold(ctx, run.IncidentID, owner, domain.EscalationHoldMaintenance, now)
+		if err == nil && held {
+			e.note(ctx, run.IncidentID, domain.IncidentEventStepEscalationHeld,
+				fmt.Sprintf("Escalation step %d/%d on hold: waiting for a check after the maintenance window", run.NextStep, len(run.Steps)))
+		}
+		return true, err
+	}
 	// Up with an open incident: its resolution failed and is being retried.
 	return monitor.Status == domain.StatusUp, nil
+}
+
+// lastKnownDown is the last moment the monitor was seen down. A heartbeat monitor
+// is never checked: see stillDownAfter.
+func lastKnownDown(run *domain.EscalationRun, monitor *domain.Resource, now time.Time) time.Time {
+	switch {
+	case monitor.Type == domain.ResourceHeartbeat:
+		return now.Add(-heartbeatSettle)
+	case monitor.LastChecked != nil:
+		return *monitor.LastChecked
+	}
+	return run.StartedAt
 }
 
 // stillDownAfter relies on last_checked not moving during maintenance: a later

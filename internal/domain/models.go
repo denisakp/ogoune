@@ -673,6 +673,16 @@ type Maintenance struct {
 	Resources      []*Resource `json:"resources"`
 }
 
+// EndedBetween reports whether a window ended after since and no later than now.
+// A one-time window that nothing has closed yet ends at its planned time.
+func (m *Maintenance) EndedBetween(since, now time.Time) bool {
+	end := m.EndedAt
+	if end == nil && m.Strategy == OneTime && m.Status != "cancelled" {
+		end = m.EndAt
+	}
+	return end != nil && end.After(since) && !end.After(now)
+}
+
 type StatusPageSettings struct {
 	Base
 	Name                 string          `json:"name"`

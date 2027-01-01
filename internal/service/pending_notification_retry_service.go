@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/denisakp/ogoune/internal/domain"
 	"github.com/denisakp/ogoune/internal/port"
+	"github.com/denisakp/ogoune/internal/repository"
 	"github.com/denisakp/ogoune/pkg/notifier"
 )
 
@@ -20,6 +22,7 @@ type PendingNotificationRetrySummary struct {
 	ExpiredCount        int
 	FailedCount         int
 	SkippedClaimedCount int
+	HandedOverCount     int // recoveries left to the escalation engine
 	ScannedCount        int
 }
 
@@ -33,6 +36,39 @@ type PendingNotificationRetryService struct {
 	staleAfter    time.Duration
 	now           func() time.Time
 	notifierOpts  []notifier.Option
+	runs          port.EscalationRunRepository // optional, see leaveToEscalation
+}
+
+// WithEscalationRuns leaves the recoveries of escalated incidents to the
+// escalation engine (spec 101).
+func (s *PendingNotificationRetryService) WithEscalationRuns(runs port.EscalationRunRepository) *PendingNotificationRetryService {
+	s.runs = runs
+	return s
+}
+
+// leaveToEscalation hands the recovery over to the engine, which knows the
+// channels that already have it. An event does not name its channel, so sending
+// it again here would reach all of them.
+func (s *PendingNotificationRetryService) leaveToEscalation(ctx context.Context, incident *domain.Incident) bool {
+	if s.runs == nil || incident.ResolvedAt == nil {
+		return false
+	}
+	run, err := s.runs.GetRun(ctx, incident.ID)
+	if err != nil || !run.Ran() {
+		if err != nil && !errors.Is(err, repository.ErrNotFound) {
+			slog.Warn("escalation not read, sending the recovery again", "incident_id", incident.ID, "error", err)
+		}
+		return false
+	}
+	for _, ch := range s.resolveNotificationChannels(ctx, &incident.Resource) {
+		owed := &domain.StepDelivery{IncidentID: incident.ID, Step: domain.RecoveryStep, ChannelID: ch.ID,
+			ChannelName: ch.Name, ChannelType: ch.Type, Status: domain.DeliveryPending, UpdatedAt: s.now()}
+		if _, err := s.runs.InsertDelivery(ctx, owed); err != nil {
+			slog.Warn("recovery not handed over, sending it again", "incident_id", incident.ID, "error", err)
+			return false
+		}
+	}
+	return true
 }
 
 // WithPublicBaseURL gives notifiers that link back to Ogoune the instance's
@@ -141,6 +177,15 @@ func (s *PendingNotificationRetryService) RetryPendingNotifications(ctx context.
 			continue
 		}
 
+		if event.Type == domain.NotificationEventTypeUp && s.leaveToEscalation(ctx, incident) {
+			if err := s.notifications.MarkAsExpired(ctx, event.ID, "left to the escalation engine", s.now()); err != nil {
+				slog.Warn("failed to close a notification left to the escalation engine", "notification_id", event.ID, "error", err)
+				continue
+			}
+			summary.HandedOverCount++
+			continue
+		}
+
 		resource := &incident.Resource
 		channels := s.resolveNotificationChannels(ctx, resource)
 		if len(channels) == 0 {
@@ -178,6 +223,7 @@ func (s *PendingNotificationRetryService) RetryPendingNotifications(ctx context.
 		"expired", summary.ExpiredCount,
 		"failed", summary.FailedCount,
 		"skipped_claimed", summary.SkippedClaimedCount,
+		"handed_over", summary.HandedOverCount,
 	)
 
 	return summary, nil

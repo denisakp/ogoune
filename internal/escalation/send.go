@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/denisakp/ogoune/internal/domain"
 	"github.com/denisakp/ogoune/internal/repository"
@@ -97,7 +98,11 @@ func (e *Engine) sendStepTo(ctx context.Context, run *domain.EscalationRun, chan
 		return false, err
 	}
 	if reason != "" {
-		if err := e.finish(ctx, d, domain.DeliverySkipped, string(reason)); err != nil {
+		status, detail := domain.DeliverySkipped, string(reason)
+		if d.Retaken { // the earlier attempt may have arrived: its recovery is due
+			status, detail = domain.DeliveryFailed, domain.DeliveryDetailInterrupted
+		}
+		if err := e.finish(ctx, d, status, detail); err != nil {
 			return false, err
 		}
 		return false, e.End(ctx, run.IncidentID, reason)
@@ -116,6 +121,9 @@ func (e *Engine) sendStepTo(ctx context.Context, run *domain.EscalationRun, chan
 	return true, nil
 }
 
+// readRetries gives a database that stumbled the time to answer again.
+var readRetries = []time.Duration{200 * time.Millisecond, time.Second}
+
 // unusableChannel says why a channel cannot be sent to.
 type unusableChannel struct {
 	status       domain.StepDeliveryStatus
@@ -124,6 +132,13 @@ type unusableChannel struct {
 
 func (e *Engine) usableChannel(ctx context.Context, id string) (*domain.NotificationChannel, *unusableChannel) {
 	ch, err := e.Channels.FindByID(ctx, id)
+	for _, pause := range readRetries {
+		if err == nil || errors.Is(err, repository.ErrNotFound) {
+			break
+		}
+		e.outsidePool(func() { time.Sleep(pause) })
+		ch, err = e.Channels.FindByID(ctx, id)
+	}
 	switch {
 	case errors.Is(err, repository.ErrNotFound):
 		return nil, &unusableChannel{domain.DeliverySkipped, domain.DeliveryDetailDeleted, "was deleted"}

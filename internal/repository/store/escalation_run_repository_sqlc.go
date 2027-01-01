@@ -224,10 +224,12 @@ func (r *EscalationRunRepositorySQLC) ClaimDelivery(ctx context.Context, d *doma
 	if ok, err := r.InsertDelivery(ctx, &claim); err != nil || ok {
 		return ok, err
 	}
-	return changed(r.q.RetakeEscalationDelivery(ctx, sqlitesqlc.RetakeEscalationDeliveryParams{
+	retaken, err := changed(r.q.RetakeEscalationDelivery(ctx, sqlitesqlc.RetakeEscalationDeliveryParams{
 		ChannelName: d.ChannelName, ChannelType: string(d.ChannelType), AttemptedMs: toMs(d.AttemptedAt),
 		IncidentID: d.IncidentID, StepOrder: int64(d.Step), ChannelID: d.ChannelID, StaleMs: toMs(stale),
 	}))
+	d.Retaken = retaken
+	return retaken, err
 }
 
 func (r *EscalationRunRepositorySQLC) FinishDelivery(ctx context.Context, d *domain.StepDelivery) error {

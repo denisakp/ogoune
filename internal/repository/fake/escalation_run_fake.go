@@ -168,6 +168,7 @@ func (f *EscalationRunFake) ClaimDelivery(_ context.Context, d *domain.StepDeliv
 		(cur.Status != domain.DeliverySending || cur.AttemptedAt.After(stale)) {
 		return false, nil
 	}
+	_, d.Retaken = f.deliveries[keyOf(d)]
 	cp := *d
 	cp.Status, cp.Detail, cp.UpdatedAt = domain.DeliverySending, "", d.AttemptedAt
 	f.deliveries[keyOf(d)] = &cp

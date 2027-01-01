@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -12,7 +13,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/denisakp/ogoune/internal/domain"
+	"github.com/denisakp/ogoune/internal/port"
 	"github.com/denisakp/ogoune/internal/repository/internaltest"
+	"github.com/denisakp/ogoune/internal/repository/store"
+	"github.com/denisakp/ogoune/internal/service"
 )
 
 // onBoth runs a test on SQLite, and on PostgreSQL when it is available: locks
@@ -226,4 +230,89 @@ func TestPanic_DoesNotStopTheEngine(t *testing.T) {
 	assert.Empty(t, r.after(5*minute+time.Second))
 	r.engine.beforeSend = nil
 	assert.Equal(t, []string{"a:step1"}, r.after(2*minute+time.Second))
+}
+
+// The process died while it sent the recoveries: "usual" has its own, "second"
+// was being sent, "third" was not reached. The startup retry must not send
+// again what the engine knows about.
+func TestRestart_InTheMiddleOfTheRecoveries(t *testing.T) {
+	onBoth(t, func(t *testing.T, r *rig) {
+		ctx := context.Background()
+		r.channel("second", true)
+		r.channel("third", true)
+		r.policy("Payments", step{5, []string{"a"}})
+		id := r.open(r.monitor())
+		r.after(due)
+
+		inc, err := r.incidents.FindByID(ctx, id)
+		require.NoError(t, err)
+		now := r.now()
+		inc.ResolvedAt = &now
+		require.NoError(t, r.incidents.Update(ctx, inc))
+		_, err = r.runs.InsertDelivery(ctx, &domain.StepDelivery{IncidentID: id, Step: domain.RecoveryStep, ChannelID: r.usual.ID, Status: domain.DeliverySent, AttemptedAt: now})
+		require.NoError(t, err)
+		_, err = r.runs.ClaimDelivery(ctx, &domain.StepDelivery{IncidentID: id, Step: domain.RecoveryStep, ChannelID: r.byName["second"].ID, AttemptedAt: now}, now)
+		require.NoError(t, err)
+		events := store.NewNotificationRepositorySQLC(r.fx.Runtime)
+		require.NoError(t, events.Create(ctx, &domain.NotificationEvent{IncidentID: id, Type: domain.NotificationEventTypeUp, Status: domain.NotificationEventStatusPending}))
+
+		r.start()
+		retry := service.NewPendingNotificationRetryService(events, r.incidents, r.channels, store.NewComponentRepositorySQLC(r.fx.Runtime), "test", 24*time.Hour).WithEscalationRuns(r.runs)
+		summary, err := retry.RetryPendingNotifications(ctx, 10)
+		require.NoError(t, err)
+		assert.Equal(t, 1, summary.HandedOverCount)
+		assert.ElementsMatch(t, []string{"a:UP", "third:UP"}, r.after(0))
+		assert.Equal(t, []string{"second:UP"}, r.after(2*minute+time.Second), "once its send is known to be cut short")
+		assert.Empty(t, r.after(time.Hour))
+	})
+}
+
+// A step cut short may have arrived, even when the chain ends before it is sent
+// again: the channel must learn about the recovery.
+func TestInterruptedStep_KeepsItsRecovery(t *testing.T) {
+	onBoth(t, func(t *testing.T, r *rig) {
+		r.policy("Payments", step{5, []string{"a"}})
+		m := r.monitor()
+		id := r.open(m)
+		r.received()
+		now := r.now()
+		_, err := r.runs.ClaimDelivery(context.Background(), &domain.StepDelivery{IncidentID: id, Step: 1, ChannelID: r.byName["a"].ID, AttemptedAt: now}, now)
+		require.NoError(t, err)
+
+		r.engine.beforeSend = func(domain.StepDelivery) { r.acknowledge(id) }
+		assert.Empty(t, r.after(due))
+		assert.Equal(t, domain.DeliveryFailed, r.deliveries(id)["a:1"].Status)
+		r.engine.beforeSend = nil
+		r.resolve(m)
+		assert.Equal(t, []string{"usual:UP", "a:UP"}, r.after(0))
+	})
+}
+
+// stumbling fails the next reads of a channel.
+type stumbling struct {
+	port.NotificationChannelRepository
+	failures atomic.Int32
+}
+
+func (s *stumbling) FindByID(ctx context.Context, id string) (*domain.NotificationChannel, error) {
+	if s.failures.Add(-1) >= 0 {
+		return nil, errBroken
+	}
+	return s.NotificationChannelRepository.FindByID(ctx, id)
+}
+
+func TestChannelReadFailsOnce_NothingIsLost(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.policy("Payments", step{5, []string{"a"}})
+	m := r.monitor()
+	r.open(m)
+	r.received()
+	channels := &stumbling{NotificationChannelRepository: r.channels}
+	r.engine.Channels = channels
+	channels.failures.Store(1)
+	assert.Equal(t, []string{"a:step1"}, r.after(due))
+	r.resolve(m)
+	channels.failures.Store(1)
+	assert.Equal(t, []string{"usual:UP", "a:UP"}, r.after(0))
 }

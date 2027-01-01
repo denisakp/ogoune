@@ -59,6 +59,7 @@ type Sender interface {
 
 type maintenanceWindows interface {
 	FindActiveForResource(ctx context.Context, resourceID string, now time.Time) ([]*domain.Maintenance, error)
+	HasEndedForResource(ctx context.Context, resourceID string, since, now time.Time) (bool, error)
 }
 
 // Deps are all required.
@@ -329,6 +330,13 @@ func (e *Engine) readIncident(ctx context.Context, id string) (*domain.Incident,
 		return nil, "", fmt.Errorf("read incident: %w", err)
 	}
 	if incident.ResolvedAt != nil {
+		deleted, err := e.closedByDeletion(ctx, incident)
+		if err != nil {
+			return nil, "", err
+		}
+		if deleted {
+			return incident, domain.EscalationEndMonitorPaused, nil
+		}
 		return incident, domain.EscalationEndResolved, nil
 	}
 	switch _, err := e.Acks.GetAcknowledgement(ctx, id); {
@@ -341,6 +349,24 @@ func (e *Engine) readIncident(ctx context.Context, id string) (*domain.Incident,
 		return incident, domain.EscalationEndMonitorPaused, nil
 	}
 	return incident, "", nil
+}
+
+// closedByDeletion tells an incident closed because its monitor was deleted from
+// one whose service came back: only the second has a "resolved" entry.
+func (e *Engine) closedByDeletion(ctx context.Context, incident *domain.Incident) (bool, error) {
+	if incident.ResolvedAt == nil || incident.Resource.IsActive {
+		return false, nil
+	}
+	timeline, err := e.EventSteps.ListByIncident(ctx, incident.ID)
+	if err != nil {
+		return false, fmt.Errorf("read timeline: %w", err)
+	}
+	for _, entry := range timeline {
+		if entry.Step == domain.IncidentEventStepResolved {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // End ends a live chain and says why on the timeline. It does nothing when the

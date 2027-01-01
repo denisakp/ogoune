@@ -29,7 +29,7 @@ func InitWorker(app *App) {
 		app.ComponentRepo,
 		"",
 		24*time.Hour,
-	).WithPublicBaseURL(app.Cfg.AppBaseURL)
+	).WithPublicBaseURL(app.Cfg.AppBaseURL).WithEscalationRuns(app.EscalationRunRepo)
 
 	if err := app.RuntimeScheduler.Start(context.Background(), NewResourceRepositoryAdapter(app.ResourceRepo)); err != nil {
 		slog.Error("failed to start scheduler runtime", "error", err)

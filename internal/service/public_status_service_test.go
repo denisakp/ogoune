@@ -44,6 +44,10 @@ func (s *stubMaintenances) List(context.Context, string, int, int) ([]*domain.Ma
 }
 func (s *stubMaintenances) Update(context.Context, *domain.Maintenance) error { return nil }
 func (s *stubMaintenances) Delete(context.Context, string) error              { return nil }
+func (*stubMaintenances) HasEndedForResource(context.Context, string, time.Time, time.Time) (bool, error) {
+	return false, nil
+}
+
 func (s *stubMaintenances) FindActiveForResource(_ context.Context, resourceID string, _ time.Time) ([]*domain.Maintenance, error) {
 	if s == nil || !s.activeForResource[resourceID] {
 		return nil, nil

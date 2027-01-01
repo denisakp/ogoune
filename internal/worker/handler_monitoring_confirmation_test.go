@@ -71,6 +71,10 @@ func (r *noMaintenanceRepo) List(ctx context.Context, status string, limit, offs
 }
 func (r *noMaintenanceRepo) Update(ctx context.Context, m *domain.Maintenance) error { return nil }
 func (r *noMaintenanceRepo) Delete(ctx context.Context, id string) error             { return nil }
+func (*noMaintenanceRepo) HasEndedForResource(context.Context, string, time.Time, time.Time) (bool, error) {
+	return false, nil
+}
+
 func (r *noMaintenanceRepo) FindActiveForResource(ctx context.Context, resourceID string, now time.Time) ([]*domain.Maintenance, error) {
 	return []*domain.Maintenance{}, nil
 }

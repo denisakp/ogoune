@@ -130,6 +130,10 @@ func (e *Engine) trySendRecovery(ctx context.Context, incidentID, channelID stri
 	if err != nil {
 		return err
 	}
+	deleted, err := e.closedByDeletion(ctx, incident)
+	if err != nil {
+		return err
+	}
 	ch, unusable := e.usableChannel(ctx, channelID)
 	now := e.now()
 	d := domain.StepDelivery{IncidentID: incidentID, Step: domain.RecoveryStep, ChannelID: channelID, AttemptedAt: now, UpdatedAt: now}
@@ -142,6 +146,11 @@ func (e *Engine) trySendRecovery(ctx context.Context, incidentID, channelID stri
 	}
 	if unusable != nil {
 		return e.finish(ctx, d, unusable.status, unusable.detail)
+	}
+	// Nothing came back: the monitor was deleted. PagerDuty still needs its alert
+	// closed, and shows no text for it.
+	if deleted && ch.Type != domain.NotificationChannelTypePagerDuty {
+		return e.finish(ctx, d, domain.DeliverySkipped, string(domain.EscalationEndMonitorPaused))
 	}
 	if !state.alerted && !e.isUsual(ctx, &incident.Resource, channelID) {
 		return e.finish(ctx, d, domain.DeliverySkipped, detailNotAlerted)

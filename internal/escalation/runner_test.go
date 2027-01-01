@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/denisakp/ogoune/internal/domain"
+	"github.com/denisakp/ogoune/internal/service"
 )
 
 func TestSteps_AreSentInOrderThenStop(t *testing.T) {
@@ -155,6 +156,41 @@ func TestPausedMonitor_EndsTheChain(t *testing.T) {
 	assert.Empty(t, r.after(0))
 	assert.Equal(t, domain.EscalationEndMonitorPaused, r.run(id).EndReason, "without waiting for the next step")
 	assert.Empty(t, r.after(time.Hour))
+}
+
+// Deleting a monitor closes its incident, but its service did not come back.
+func TestDeletedMonitor_IsNotARecovery(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	r := newRig(t)
+	r.policy("Payments", step{5, []string{"a"}}, step{10, []string{"b"}})
+	m := r.monitor()
+	id := r.open(m)
+	r.after(due)
+	resources := service.NewResourceService(r.resources, r.incidents, nil, r.channels, noSchedule{}, nil, nil, nil)
+	require.NoError(t, resources.DeleteResource(ctx, m.ID))
+
+	assert.Empty(t, r.after(time.Hour))
+	assert.Equal(t, domain.EscalationEndMonitorPaused, r.run(id).EndReason)
+	assert.Equal(t, domain.DeliverySkipped, r.deliveries(id)["a:0"].Status)
+}
+
+type noSchedule struct{}
+
+func (noSchedule) Schedule(context.Context, *domain.Resource) error { return nil }
+func (noSchedule) Unschedule(context.Context, string) error         { return nil }
+
+// Paused once its service is back: the recovery is still owed.
+func TestPausedAfterTheRecovery_StillTellsTheChannel(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.policy("Payments", step{5, []string{"a"}})
+	m := r.monitor()
+	r.open(m)
+	r.after(due)
+	r.resolve(m)
+	require.NoError(t, r.resources.Delete(context.Background(), m.ID))
+	assert.Equal(t, []string{"usual:UP", "a:UP"}, r.after(0))
 }
 
 func TestStartAndStop(t *testing.T) {
