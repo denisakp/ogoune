@@ -30,7 +30,7 @@ const DETAILS: Record<string, string> = {
   deleted: 'The channel was deleted.',
   resolved: 'The incident was already resolved.',
   acknowledged: 'The incident was already acknowledged.',
-  monitor_paused: 'The monitor was paused.',
+  monitor_paused: 'The monitor was paused or deleted.',
   interrupted: 'Sending was interrupted. The message may not have arrived.',
   not_alerted: 'This channel was never alerted.',
 }
@@ -39,7 +39,7 @@ const END_REASONS: Record<string, string> = {
   resolved: 'the incident was resolved',
   acknowledged: 'the incident was acknowledged',
   completed: 'every step is done',
-  monitor_paused: 'the monitor was paused',
+  monitor_paused: 'the monitor was paused or deleted',
 }
 
 const HOLD_REASONS: Record<string, string> = {

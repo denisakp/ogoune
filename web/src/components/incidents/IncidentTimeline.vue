@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { oldestFirst } from '@/utils/eventOrder'
 import type { IncidentAcknowledgement, IncidentEventStep } from '@/types'
 
 interface Props {
@@ -66,9 +67,7 @@ function fullDate(iso: string): string {
 
 const ordered = computed(() =>
   // The anchor is the server's own marker for the next reminder, not an alert.
-  props.events
-    .filter((e) => e.message !== 'Reminder anchor written')
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()),
+  props.events.filter((e) => e.message !== 'Reminder anchor written').sort(oldestFirst),
 )
 </script>
 

@@ -37,6 +37,19 @@ describe('IncidentTimeline', () => {
     expect(w.findAll('[data-step]').map((el) => el.attributes('data-step'))).toEqual(['detected'])
   })
 
+  it('keeps the order of entries written within the same second', () => {
+    const at = { created_at: '2027-01-01T14:04:24Z' }
+    const events = [
+      { ...mkEvent('escalation_ended', 0), ...at, id: '01MB8S0002' },
+      { ...mkEvent('escalation_step', 0), ...at, id: '01MB8S0001' },
+    ]
+    const w = mount(IncidentTimeline, { global: { stubs }, props: { events } })
+    expect(w.findAll('[data-step]').map((el) => el.attributes('data-step'))).toEqual([
+      'escalation_step',
+      'escalation_ended',
+    ])
+  })
+
   it('renders events oldest first regardless of input order', () => {
     const events = [mkEvent('resolved', 0), mkEvent('detected', 600), mkEvent('alert_sent', 300)]
     const w = mount(IncidentTimeline, { global: { stubs }, props: { events } })

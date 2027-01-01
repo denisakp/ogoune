@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { oldestFirst } from '@/utils/eventOrder'
 import type { IncidentEventStep } from '@/types'
 
 interface Props {
@@ -19,7 +20,13 @@ function outcomeOf(e: IncidentEventStep): 'sent' | 'failed' | null {
   return null
 }
 
-const LISTED = ['alert_sent', 'resource_down_alert', 'resource_up_alert', 'reminder', 'escalation_step']
+const LISTED = [
+  'alert_sent',
+  'resource_down_alert',
+  'resource_up_alert',
+  'reminder',
+  'escalation_step',
+]
 
 const notifications = computed(() =>
   props.events
@@ -28,7 +35,7 @@ const notifications = computed(() =>
       const outcome = outcomeOf(e)
       return outcome ? [{ ...e, outcome }] : []
     })
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()),
+    .sort(oldestFirst),
 )
 
 function timeOfDay(iso: string): string {

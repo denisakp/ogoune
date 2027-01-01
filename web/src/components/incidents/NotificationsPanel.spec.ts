@@ -8,9 +8,10 @@ const stubs = {
   Badge: { template: '<span data-testid="badge"><slot /></span>' },
 }
 
+let written = 0
 function mkEvent(step: string, message?: string): IncidentEventStep {
   return {
-    id: `e-${step}-${Math.random()}`,
+    id: `e-${String(++written).padStart(4, '0')}`,
     incident_id: 'i1',
     step,
     message,

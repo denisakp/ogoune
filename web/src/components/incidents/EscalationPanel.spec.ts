@@ -76,7 +76,7 @@ describe('EscalationPanel', () => {
     ['resolved', 'was resolved'],
     ['acknowledged', 'was acknowledged'],
     ['completed', 'every step is done'],
-    ['monitor_paused', 'monitor was paused'],
+    ['monitor_paused', 'monitor was paused or deleted'],
   ])('says why it ended: %s', (end_reason, text) => {
     const w = build({ state: 'ended', end_reason, next_step: 0 })
     expect(w.find('[data-testid="escalation-summary"]').text()).toContain(text)
