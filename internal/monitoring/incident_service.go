@@ -78,7 +78,7 @@ func NewIncidentService(
 }
 
 // WithPublicBaseURL gives notifiers that link back to Ogoune the instance's
-// public address (APP_BASE_URL). Same two-site rule as WithCorrelator.
+// public address (APP_BASE_URL).
 func (s *IncidentService) WithPublicBaseURL(u string) *IncidentService {
 	s.notifierOpts = append(s.notifierOpts, notifier.WithPublicBaseURL(u))
 	return s

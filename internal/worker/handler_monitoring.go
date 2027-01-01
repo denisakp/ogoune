@@ -74,6 +74,9 @@ type MonitoringTaskHandler struct {
 
 	lockMu        sync.Mutex
 	resourceLocks map[string]*sync.Mutex
+	// settled holds the monitors seen up by this process with no incident left
+	// open. Guarded by lockMu.
+	settled map[string]bool
 }
 
 // WithRounds attaches the multi-location round runner (spec 099).
@@ -145,7 +148,20 @@ func NewMonitoringTaskHandler(
 		components:    components,
 		scheduler:     scheduler,
 		resourceLocks: map[string]*sync.Mutex{},
+		settled:       map[string]bool{},
 	}
+}
+
+func (h *MonitoringTaskHandler) isSettled(resourceID string) bool {
+	h.lockMu.Lock()
+	defer h.lockMu.Unlock()
+	return h.settled[resourceID]
+}
+
+func (h *MonitoringTaskHandler) setSettled(resourceID string, settled bool) {
+	h.lockMu.Lock()
+	defer h.lockMu.Unlock()
+	h.settled[resourceID] = settled
 }
 
 func (h *MonitoringTaskHandler) lockForResource(resourceID string) *sync.Mutex {
@@ -324,13 +340,23 @@ func (h *MonitoringTaskHandler) reschedule(ctx context.Context, resource *domain
 // handleUp: a recovery resolves the incident; either way the failure count
 // resets and the next check is at the normal interval. A failed status write
 // is the one error that aborts the cycle.
+//
+// The incident is looked for whenever the monitor was anything but up, not only
+// down: one that opened before the monitor started flapping, or before a check
+// could not run, would otherwise stay open for ever. It is also looked for on
+// the first "up" after a start, and again after a failed attempt, which closes
+// the incidents an older version left open.
 func (h *MonitoringTaskHandler) handleUp(ctx context.Context, resource *domain.Resource, previousStatus domain.ResourceStatus, result domain.CheckResult) error {
 	if previousStatus == domain.StatusDown {
 		// This is a RECOVERY - resource was down, now it's up
 		fmt.Printf("[RECOVERY] Resource %s recovered from DOWN to UP (failure_count was: %d)\n", resource.ID, resource.FailureCount)
-		if err := h.incidents.ResolveIncident(ctx, resource, result); err != nil {
-			fmt.Printf("Warning: failed to resolve incident: %v\n", err)
+	}
+	if previousStatus != domain.StatusUp || !h.isSettled(resource.ID) {
+		err := h.incidents.ResolveIncident(ctx, resource, result)
+		if err != nil {
+			fmt.Printf("Warning: failed to resolve incident, retrying on the next check: %v\n", err)
 		}
+		h.setSettled(resource.ID, err == nil)
 	}
 
 	// Reset failure count and update status to UP

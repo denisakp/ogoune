@@ -309,3 +309,59 @@ func TestFlap_ForcedIncidentAfterMaxDuration(t *testing.T) {
 	assert.Len(t, incidents, 1)
 	assert.GreaterOrEqual(t, recorder.count(), 1)
 }
+
+// The incident opens, then the monitor flaps, then stabilises up. The incident
+// used to stay open for ever, without a recovery alert.
+func TestFlap_OpenIncidentIsResolvedWhenStabilisedUp(t *testing.T) {
+	strategy := &mutableStrategy{status: domain.StatusDown}
+	h, resourceRepo, incidentRepo, _, recorder, cleanup := setupMonitoringHandlerForAlertingTests(t, &domain.Resource{
+		Name: "flap-open-incident", Type: domain.ResourceHTTP, Target: "https://example.com", Interval: 60, Timeout: 5,
+		Status: domain.StatusUp, IsActive: true, ConfirmationChecks: 1,
+		FlapDetectionEnabled: true, FlapThreshold: 2, FlapWindowSeconds: 1, FlapMaxDurationMinutes: 30,
+	}, strategy)
+	defer cleanup()
+	resources, err := resourceRepo.List(context.Background(), 1, 0)
+	require.NoError(t, err)
+	id := resources[0].ID
+	step := func(s domain.ResourceStatus) { strategy.SetStatus(s); processMonitoringTask(t, h, id) }
+
+	step(domain.StatusUp)
+	step(domain.StatusDown) // incident opens
+	step(domain.StatusUp)   // second change: flapping starts, incident still open
+	current, err := resourceRepo.FindByID(context.Background(), id)
+	require.NoError(t, err)
+	require.Equal(t, domain.StatusFlapping, current.Status)
+	open, err := incidentRepo.FindActiveByResourceID(context.Background(), id)
+	require.NoError(t, err)
+	require.NotNil(t, open)
+
+	time.Sleep(1100 * time.Millisecond)
+	step(domain.StatusUp)
+
+	active, _ := incidentRepo.FindActiveByResourceID(context.Background(), id)
+	assert.Nil(t, active, "the incident must be resolved")
+	assert.Equal(t, "incident", recorder.last(), "the usual recovery alert must be sent")
+}
+
+// An incident left open by an older version on a monitor that is up.
+func TestUp_ClosesAnIncidentLeftOpenOncePerStart(t *testing.T) {
+	strategy := &mutableStrategy{status: domain.StatusUp}
+	h, resourceRepo, incidentRepo, _, recorder, cleanup := setupMonitoringHandlerForAlertingTests(t, &domain.Resource{
+		Name: "left-open", Type: domain.ResourceHTTP, Target: "https://example.com", Interval: 60, Timeout: 5,
+		Status: domain.StatusUp, IsActive: true, ConfirmationChecks: 1,
+	}, strategy)
+	defer cleanup()
+	resources, err := resourceRepo.List(context.Background(), 1, 0)
+	require.NoError(t, err)
+	id := resources[0].ID
+	_, err = incidentRepo.Create(context.Background(), &domain.Incident{ResourceID: id, StartedAt: time.Now().Add(-72 * time.Hour)})
+	require.NoError(t, err)
+
+	for range 3 {
+		processMonitoringTask(t, h, id)
+	}
+
+	active, _ := incidentRepo.FindActiveByResourceID(context.Background(), id)
+	assert.Nil(t, active)
+	assert.Equal(t, 1, recorder.count(), "one recovery alert, not one per check")
+}

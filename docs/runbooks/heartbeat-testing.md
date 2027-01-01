@@ -67,7 +67,7 @@ While the script runs, the monitor status should remain **UP** in the dashboard.
 ## Step 3 — Simulate a missed heartbeat (incident trigger)
 
 Stop the script with `Ctrl+C` and wait for `interval + grace` seconds to elapse.  
-Ogoune will detect the missing ping and create an incident.
+Within a minute, Ogoune detects the missing ping, creates an incident and shows the monitor **DOWN**.
 
 You can verify in the dashboard under **Incidents** or check the monitor timeline.
 
@@ -81,7 +81,7 @@ Restart the script (or send a single ping with `curl`):
 curl -fsS "http://<your-ogoune-host>/api/ping/<slug>"
 ```
 
-Ogoune will resolve the incident automatically and log a `resolved` event in the timeline.
+Ogoune resolves the incident, sends the recovery alert, shows the monitor **UP** and logs a `resolved` event in the timeline. Stop the pings again: a new incident must open.
 
 ---
 

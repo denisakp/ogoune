@@ -222,7 +222,8 @@ func TestPingHandler_RecoveryCalledWhenMonitorIsDown(t *testing.T) {
 	assert.True(t, recoveryCalled, "HandleHeartbeatRecovery must be called when monitor is down")
 }
 
-func TestPingHandler_RecoveryNotCalledWhenMonitorIsUp(t *testing.T) {
+// The service decides: a monitor that is up can still have an incident left open.
+func TestPingHandler_RecoveryOfferedWhenMonitorIsUp(t *testing.T) {
 	slug := "550e8400-e29b-41d4-a716-446655440117"
 	recoveryCalled := false
 
@@ -247,7 +248,7 @@ func TestPingHandler_RecoveryNotCalledWhenMonitorIsUp(t *testing.T) {
 	r.ServeHTTP(rec, req)
 
 	assert.Equal(t, http.StatusOK, rec.Code)
-	assert.False(t, recoveryCalled, "HandleHeartbeatRecovery must NOT be called when monitor is already up")
+	assert.True(t, recoveryCalled, "the service must be told about every ping")
 }
 
 func TestPingHandler_RecoveryFailureIsNonFatal(t *testing.T) {

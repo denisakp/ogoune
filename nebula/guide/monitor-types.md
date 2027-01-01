@@ -56,6 +56,10 @@ curl -fsS "https://your-ogoune/api/ping/<slug>" >/dev/null
 
 With `set -e`, a failing backup stops the script before the ping, so Ogoune hears nothing and alerts you.
 
+When a ping is late by more than the interval plus the grace period, the monitor goes **down** and an incident opens. Ogoune looks for late pings every minute. The next ping closes the incident and sends the recovery alert. During a maintenance window nothing is sent; if the ping is still missing when the window ends, you are alerted then.
+
+A monitor that has never been pinged does not alert: call the address once to start it.
+
 The address needs no login: the slug is the secret, so do not publish it. `GET` and `POST` both work, up to 100 calls a minute. API clients can also use `POST /api/v1/heartbeat/ping/{slug}`.
 
 ::: warning
