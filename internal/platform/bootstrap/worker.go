@@ -50,7 +50,7 @@ func InitWorker(app *App) {
 	}
 	slog.Info("heartbeat detector started", "interval", "60s")
 
-	// Agent-down alerting (spec 083). Edition-agnostic recurring scan; guarded by config.
+	// Agent-down alerting (spec 083). Recurring scan, in every mode; guarded by config.
 	if app.Cfg.AgentDownAlertsEnabled {
 		liveness := service.NewHostLivenessService(
 			app.HostRepo, app.HostAlertStateRepo, app.NotificationFeedService,
@@ -73,7 +73,7 @@ func InitWorker(app *App) {
 		}
 	}
 
-	// Unread-notification escalation (spec 083 US2). Edition-agnostic; guarded by config.
+	// Unread-notification escalation (spec 083 US2). Runs in every mode; guarded by config.
 	if app.Cfg.NotificationEscalationEnabled {
 		esc := service.NewNotificationEscalationService(
 			app.NotificationFeedRepo, app.NotificationEscalationStateRepo,

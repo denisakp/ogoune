@@ -11,7 +11,7 @@ import (
 
 // allowPrivate, when true, disables the private/loopback/link-local block so a
 // trusted self-hosted instance can monitor its own LAN (opt-in via
-// ALLOW_PRIVATE_TARGETS). Default false keeps public/SaaS instances SSRF-safe.
+// ALLOW_PRIVATE_TARGETS). Default false keeps public instances SSRF-safe.
 // Set once at startup via SetAllowPrivate.
 var allowPrivate atomic.Bool
 

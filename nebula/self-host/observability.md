@@ -6,7 +6,8 @@ metrics (check latency, throughput) and business metrics (which resources are up
 how many incidents are open, rolling uptime ratios) — the same numbers the
 dashboard shows, in a form your own stack can alert on.
 
-The endpoint is **off by default**. Enable it with two environment variables:
+The endpoint is **off by default**: until you enable it, `/metrics` answers with the
+web page, not with metrics. Enable it with two environment variables:
 
 | Variable | Default | Purpose |
 |---|---|---|

@@ -38,7 +38,7 @@ type MagicLinkSender interface {
 	SendTwoFactorReset(ctx context.Context, recipientEmail, link string) error
 }
 
-// devMagicLinkLogger is the no-mailer fallback for community edition / dev.
+// devMagicLinkLogger is the fallback used when no mailer is wired.
 type devMagicLinkLogger struct{}
 
 func (devMagicLinkLogger) SendTwoFactorReset(_ context.Context, recipient, link string) error {

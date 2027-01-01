@@ -100,4 +100,4 @@ The maintainer has decided not to pursue a commercial or hosted offer, and to ke
 ## References
 
 - Related ADRs: ADR-0001 and ADR-0006 (superseded), ADR-0007, ADR-0013.
-- [How Ogoune is run](../business-model.md), [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+- [How Ogoune is run](../../GOVERNANCE.md), [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

@@ -7,7 +7,7 @@ import (
 
 // TestCommunityStartupDefaultMode verifies SQLite defaults to timingwheel mode.
 // T022: SQLite default-to-timingwheel regression test.
-// When using SQLite (Community Edition default), the scheduler should automatically
+// When using SQLite (the default), the scheduler should automatically
 // default to timingwheel mode without requiring explicit configuration.
 func TestCommunityStartupDefaultMode(t *testing.T) {
 	// Test the mode detection logic
@@ -180,11 +180,11 @@ func TestCommunityStartupDefaultConfig(t *testing.T) {
 
 // TestCommunityStartupRegression verifies no regressions in community setup.
 func TestCommunityStartupRegression(t *testing.T) {
-	// Simulate typical Community Edition startup: SQLite + no Redis
+	// Simulate typical default startup: SQLite + no Redis
 
 	mode := DetectMode("", "sqlite")
 	if mode != ModeTimingWheel {
-		t.Errorf("Community Edition should default to timingwheel, got %v", mode)
+		t.Errorf("the default setup should use to timingwheel, got %v", mode)
 	}
 
 	// Create the scheduler
@@ -207,12 +207,12 @@ func TestCommunityStartupRegression(t *testing.T) {
 		t.Fatal("Expected scheduler instance")
 	}
 
-	t.Log("Community Edition startup path verified: SQLite -> timingwheel")
+	t.Log("default startup path verified: SQLite -> timingwheel")
 }
 
 // TestCommunityStartupNoRedisRequired verifies timingwheel mode doesn't require Redis.
 func TestCommunityStartupNoRedisRequired(t *testing.T) {
-	// The whole point of Community Edition: no Redis required for timingwheel
+	// The whole point of the default setup: no Redis required for timingwheel
 
 	// Even with Redis URL empty, timingwheel should work
 	mode := DetectMode("timingwheel", "sqlite")

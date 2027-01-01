@@ -30,7 +30,7 @@ resources:
     type: keyword
     target: https://example.com
     keyword: "Welcome"
-    keyword_mode: present
+    keyword_mode: contains
 
   - name: Postgres protocol
     type: protocol

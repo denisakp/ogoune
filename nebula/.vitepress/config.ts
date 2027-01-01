@@ -78,8 +78,8 @@ export default withMermaid(defineConfig({
           text: 'Self-hosting',
           items: [
             { text: 'Overview', link: '/self-host/' },
-            { text: 'Single binary (SQLite)', link: '/self-host/community' },
-            { text: 'Production (Postgres + Redis)', link: '/self-host/production' },
+            { text: 'Single instance (SQLite)', link: '/self-host/community' },
+            { text: 'PostgreSQL + Redis', link: '/self-host/production' },
             { text: 'Configuration', link: '/self-host/configuration' },
             { text: 'Encryption keys & Vault', link: '/self-host/encryption-keys' },
             { text: 'Host agent', link: '/self-host/agent' },
@@ -87,6 +87,7 @@ export default withMermaid(defineConfig({
             { text: 'Cloud integrations', link: '/self-host/cloud-integrations' },
             { text: 'Observability (Prometheus)', link: '/self-host/observability' },
             { text: 'Upgrading', link: '/self-host/upgrading' },
+            { text: 'Troubleshooting', link: '/self-host/troubleshooting' },
             { text: 'Compatibility', link: '/self-host/compatibility' },
           ],
         },
