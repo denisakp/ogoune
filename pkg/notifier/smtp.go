@@ -44,6 +44,8 @@ type TemplateData struct {
 	// at all -- no empty element, no stray whitespace. Asserted against a
 	// pre-feature capture in golden_incident_test.go.
 	Explanation string
+	// Escalation is the line added by an escalation step (spec 101), empty otherwise.
+	Escalation string
 }
 
 type ComponentTemplateData struct {
@@ -136,7 +138,7 @@ func (n *SMTPNotifier) Send(ctx context.Context, payload NotificationPayload) er
 		htmlBody = n.generateOperatorEmailHTML(payload.Operator)
 	case payload.Incident != nil:
 		incident := *payload.Incident
-		subject, htmlBody = n.incidentEmailContent(incident, payload.Explanation)
+		subject, htmlBody = n.escalatedEmailContent(incident, payload.Explanation, payload.Escalation)
 	default:
 		return fmt.Errorf("notification payload missing incident, component, expiry, flapping, reminder, report, or operator")
 	}
@@ -159,6 +161,12 @@ func (n *SMTPNotifier) Send(ctx context.Context, payload NotificationPayload) er
 }
 
 func (n *SMTPNotifier) incidentEmailContent(incident domain.Incident, explanation *domain.IncidentExplanation) (string, string) {
+	return n.escalatedEmailContent(incident, explanation, nil)
+}
+
+// escalatedEmailContent is incidentEmailContent for a message that may come from
+// an escalation step. Only an open incident shows the escalation.
+func (n *SMTPNotifier) escalatedEmailContent(incident domain.Incident, explanation *domain.IncidentExplanation, escalation *EscalationNotification) (string, string) {
 	isResolved := incident.ResolvedAt != nil
 
 	if isResolved {
@@ -170,7 +178,13 @@ func (n *SMTPNotifier) incidentEmailContent(incident domain.Incident, explanatio
 	// The subject is untouched by correlation. An operator triages a mailbox by
 	// subject line, and rewriting it would change how every existing filter and
 	// habit behaves for a gain the body already delivers.
-	return subject, n.generateDownEmailHTML(incident, explanation)
+	if escalation == nil {
+		return subject, n.generateDownEmailHTML(incident, explanation, "")
+	}
+	subject = oneLine(fmt.Sprintf("[Escalation %d/%d] %s", escalation.Step, escalation.TotalSteps, subject))
+	line := fmt.Sprintf("Escalation step %d of %d, policy %s. Open for %d min.",
+		escalation.Step, escalation.TotalSteps, oneLine(escalation.PolicyName), escalation.OpenMinutes)
+	return subject, n.generateDownEmailHTML(incident, explanation, line)
 }
 
 func (n *SMTPNotifier) componentSubject(component *ComponentNotification) string {
@@ -191,8 +205,8 @@ func (n *SMTPNotifier) componentSubject(component *ComponentNotification) string
 // reading which fields describe it (spec 091, FR-011). When there is none the
 // template emits nothing, and the body is byte-identical to its pre-feature
 // form.
-func (n *SMTPNotifier) generateDownEmailHTML(incident domain.Incident, explanation *domain.IncidentExplanation) string {
-	data := &TemplateData{Incident: incident, Explanation: narrative.Sentence(explanation)}
+func (n *SMTPNotifier) generateDownEmailHTML(incident domain.Incident, explanation *domain.IncidentExplanation, escalation string) string {
+	data := &TemplateData{Incident: incident, Explanation: narrative.Sentence(explanation), Escalation: escalation}
 	if incident.Resource.Type == domain.ResourceKeyword {
 		if incident.Resource.Keyword != nil {
 			data.Keyword = *incident.Resource.Keyword

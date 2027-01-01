@@ -1,0 +1,4 @@
+Escalation 2/3 (Payments), down for 15 min
+:red_circle: *web-01 storefront* is DOWN
+Cause: HTTP check failed: 502 Bad Gateway
+Target: https://shop.example.com/health

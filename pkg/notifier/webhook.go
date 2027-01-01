@@ -119,6 +119,10 @@ func (n *WebHookNotifier) Send(ctx context.Context, payload NotificationPayload)
 		if e := explanationBody(payload.Explanation); e != nil {
 			body["explanation"] = e
 		}
+		// Same rule for the escalation: the key exists only for an escalated open incident.
+		if payload.Escalation != nil && incident.ResolvedAt == nil {
+			body["escalation"] = escalationBody(payload.Escalation)
+		}
 		if incident.Resource.Type == domain.ResourceKeyword {
 			if incident.Resource.Keyword != nil {
 				body["keyword"] = *incident.Resource.Keyword

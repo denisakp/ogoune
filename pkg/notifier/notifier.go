@@ -42,6 +42,19 @@ type NotificationPayload struct {
 	// key, no stray whitespace. That is asserted against captured fixtures in
 	// golden_incident_test.go rather than left to review (FR-012, SC-003).
 	Explanation *domain.IncidentExplanation
+
+	// Escalation says the message comes from an escalation step (spec 101). Like
+	// Explanation it qualifies Incident and is not another arm of the union. Nil
+	// gives exactly the usual bytes.
+	Escalation *EscalationNotification
+}
+
+// EscalationNotification qualifies Incident on a message sent by an escalation step (spec 101).
+type EscalationNotification struct {
+	PolicyName  string
+	Step        int
+	TotalSteps  int
+	OpenMinutes int
 }
 
 // OperatorNotification is a plain operator-facing message (spec 083): an

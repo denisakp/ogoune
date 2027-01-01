@@ -126,7 +126,12 @@ func (n *PagerDutyNotifier) Send(ctx context.Context, payload NotificationPayloa
 		if inc.ResolvedAt != nil {
 			return n.post(ctx, n.resolveEvent(inc.ID))
 		}
-		return n.post(ctx, n.triggerEvent(*inc, inc.Resource))
+		ev := n.triggerEvent(*inc, inc.Resource)
+		// Same action and dedup key: an escalation updates the alert already open.
+		if payload.Escalation != nil {
+			ev.Payload.CustomDetails["escalation"] = escalationBody(payload.Escalation)
+		}
+		return n.post(ctx, ev)
 	case payload.Reminder != nil:
 		rem := payload.Reminder
 		if rem.Incident.ID == "" {
