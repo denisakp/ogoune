@@ -4,18 +4,13 @@ import { storeToRefs } from 'pinia'
 
 import AppSidebar from './AppSidebar.vue'
 import AppTopbar from './AppTopbar.vue'
-import OnboardingWizardModal from '@/components/onboarding/OnboardingWizardModal.vue'
-import { useOnboardingState } from '@/composables/useOnboardingState'
 import { useAnnouncementStore } from '@/stores/announcementStore'
 import announcementsService from '@/services/announcementsService'
-
-const { isPending, load } = useOnboardingState()
 
 const announcements = useAnnouncementStore()
 const { active: activeBanner } = storeToRefs(announcements)
 
 onMounted(() => {
-  void load()
   void loadAnnouncements()
 })
 
@@ -26,10 +21,6 @@ async function loadAnnouncements() {
   } catch {
     // Non-critical: a failed banner fetch must never block the app.
   }
-}
-
-function onClose() {
-  // markDone already called from wizard for both Skip + Summary CTA
 }
 
 // Banner presentation by severity (soft look, semantic tokens).
@@ -74,6 +65,5 @@ const BANNER_STYLE: Record<string, { wrap: string; icon: string }> = {
         <slot />
       </div>
     </main>
-    <OnboardingWizardModal :open="isPending" @close="onClose" />
   </div>
 </template>

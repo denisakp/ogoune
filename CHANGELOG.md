@@ -33,6 +33,9 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 - **A policy can be created from the Escalation page.** The form sent the wrong value for channels and every save was refused. Components, tags and channels are now picked by name.
 - **The incident page no longer shows a failed notification as sent.** Reminders are listed too, one entry per channel with its result.
 - **Heartbeat monitors keep working after a restart without Redis.** At start they were put among the monitors to check, which gave them the status `error`, and a missed heartbeat was then never reported. Monitors left in that state are watched again.
+- **A heartbeat monitor with values out of range is refused with a clear message.** Creating one, or importing it from YAML, answered 500. It now answers 422 and says which value is wrong.
+- **With PostgreSQL + Redis, the server starts 10 seconds sooner.** It waited for a worker that was already running.
+- **The web interface no longer calls an address that does not exist.** Every page load asked for `/api/v1/me/onboarding-state` and got a 404.
 - **Cancelling the escalation policy form drops the changes.** They came back the next time the form was opened.
 - **Links to a page of the documentation site work.** `docs.ogoune.com/guide/quickstart` and every other direct link answered 404; only navigation from the home page worked.
 - **The documented heartbeat address is the right one.** The old guide gave `/ping/<slug>`; the server answers `200` there and records nothing, so the job looked dead. Use `/api/ping/<slug>`, as shown on the monitor's page.

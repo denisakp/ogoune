@@ -143,9 +143,7 @@ const accountService = {
   },
 
   async getOnboardingState(): Promise<{ status: 'pending' | 'done' }> {
-    // Onboarding endpoint is best-effort: it may legitimately return 404 on
-    // a fresh install (no row yet) — the composable defaults silently to
-    // "no wizard". Silence the toast so reloads don't flash error modals.
+    // The server does not have this endpoint yet: see useOnboardingState.
     return await request<{ status: 'pending' | 'done' }>(
       getAuthenticatedClient(),
       'v1/me/onboarding-state',
