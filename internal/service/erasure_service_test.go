@@ -42,7 +42,7 @@ func newErasureFixture(t *testing.T) *erasureFixture {
 	p := newPrivacyFixture(t)
 	// The operator is Bob; Jane is the person asking to be erased.
 	f := &erasureFixture{privacyFixture: p, erasures: fake.NewErasureFake()}
-	f.svc = service.NewErasureService(service.ErasureRepositories{Users: p.users, Sessions: p.sessions, APIKeys: p.keys, Cloud: p.cloud, Updates: p.updates, Channels: p.channels, ReportSettings: p.settings, ReportHistory: p.history, Erasures: f.erasures})
+	f.svc = service.NewErasureService(service.ErasureRepositories{Users: p.users, Sessions: p.sessions, APIKeys: p.keys, Cloud: p.cloud, Updates: p.updates, Acks: p.acks, Channels: p.channels, ReportSettings: p.settings, ReportHistory: p.history, Erasures: f.erasures})
 	return f
 }
 
@@ -239,6 +239,8 @@ func TestErasureAccounts(t *testing.T) {
 	require.NoError(t, f.keys.Create(ctx, &domain.APIKey{UserID: f.me, Name: "ci", KeyPrefix: "pk", IsActive: true}))
 	_, err := f.updates.Create(ctx, &domain.IncidentUpdate{IncidentID: "inc-1", Status: "resolved", Message: "fixed", PostedBy: f.me, PostedAt: now})
 	require.NoError(t, err)
+	_, err = f.acks.Acknowledge(ctx, &domain.IncidentAcknowledgement{IncidentID: "inc-1", UserID: f.me, Via: domain.AcknowledgedViaSession, At: now})
+	require.NoError(t, err)
 	require.NoError(t, f.channels.Create(ctx, &domain.NotificationChannel{Base: domain.Base{ID: "ch-shared"}, Name: "Shared", Type: domain.NotificationChannelTypeSMTP, Config: []byte(smtpShared)}))
 
 	others, err := f.svc.OtherAccounts(ctx, f.other)
@@ -253,6 +255,7 @@ func TestErasureAccounts(t *testing.T) {
 	assert.Equal(t, 1, p.Sessions)
 	assert.Equal(t, 1, p.APIKeys)
 	assert.Equal(t, 1, p.UpdatesUnlinked)
+	assert.Equal(t, 1, p.AcksUnlinked)
 	require.Len(t, p.Channels, 1, "one person, one erasure: the address part too")
 
 	res, err := f.svc.Erase(ctx, f.other, service.ErasureSubject{AccountID: f.me}, "jane@example.com", okVerify)
@@ -262,6 +265,8 @@ func TestErasureAccounts(t *testing.T) {
 	assert.Equal(t, domain.ErasureSubjectAccount, plan.Record.SubjectKind)
 	assert.Equal(t, 1, res.Changes["account"])
 	assert.Equal(t, 1, res.Changes["incident_updates_unlinked"])
+	assert.Equal(t, 1, res.Changes["incident_acknowledgements_unlinked"])
+	assert.Equal(t, 1, plan.Record.Changes[domain.ErasureChangeAcksUnlinked])
 }
 
 func TestErase_NeverLeavesNoAccount(t *testing.T) {

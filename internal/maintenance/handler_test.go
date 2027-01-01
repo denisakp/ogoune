@@ -49,6 +49,10 @@ func (m *mockMaintenanceRepo) Update(_ context.Context, mt *domain.Maintenance) 
 
 func (m *mockMaintenanceRepo) Delete(_ context.Context, _ string) error { return nil }
 
+func (*mockMaintenanceRepo) HasEndedForResource(context.Context, string, time.Time, time.Time) (bool, error) {
+	return false, nil
+}
+
 func (m *mockMaintenanceRepo) FindActiveForResource(_ context.Context, _ string, _ time.Time) ([]*domain.Maintenance, error) {
 	return nil, nil
 }

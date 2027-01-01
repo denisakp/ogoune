@@ -285,6 +285,49 @@ func (q *Queries) ListMaintenancesByStatus(ctx context.Context, arg ListMaintena
 	return items, nil
 }
 
+const listMaintenancesForResource = `-- name: ListMaintenancesForResource :many
+SELECT m.id, m.created_at, m.updated_at, m.title, m.description, m.strategy, m.status, m.start_at, m.end_at, m.cron_expr, m.window_minutes, m.timezone, m.effective_from, m.effective_until, m.started_at, m.ended_at FROM maintenances m
+JOIN maintenance_resources mr ON mr.maintenance_id = m.id
+WHERE mr.resource_id = $1
+`
+
+func (q *Queries) ListMaintenancesForResource(ctx context.Context, resourceID string) ([]Maintenance, error) {
+	rows, err := q.db.Query(ctx, listMaintenancesForResource, resourceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Maintenance{}
+	for rows.Next() {
+		var i Maintenance
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Title,
+			&i.Description,
+			&i.Strategy,
+			&i.Status,
+			&i.StartAt,
+			&i.EndAt,
+			&i.CronExpr,
+			&i.WindowMinutes,
+			&i.Timezone,
+			&i.EffectiveFrom,
+			&i.EffectiveUntil,
+			&i.StartedAt,
+			&i.EndedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const unlinkMaintenanceResource = `-- name: UnlinkMaintenanceResource :exec
 DELETE FROM maintenance_resources WHERE maintenance_id = $1 AND resource_id = $2
 `

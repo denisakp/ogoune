@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { IncidentEventStep } from '@/types'
+import { oldestFirst } from '@/utils/eventOrder'
+import type { IncidentAcknowledgement, IncidentEventStep } from '@/types'
 
 interface Props {
   events: IncidentEventStep[]
   compact?: boolean
+  /** The stored `acknowledged` entry has no name, so it comes from here. */
+  acknowledgement?: IncidentAcknowledgement
 }
 const props = withDefaults(defineProps<Props>(), { compact: false })
 
@@ -28,10 +31,29 @@ const stepStyles: Record<string, StepStyle> = {
     label: 'Resource recovered',
   },
   resolved: { icon: 'i-lucide-check-circle', color: '#10B981', label: 'Resolved' },
+  reminder: { icon: 'i-lucide-bell-ring', color: '#3B82F6', label: 'Reminder' },
+  flapping: { icon: 'i-lucide-activity', color: '#F59E0B', label: 'Monitor is flapping' },
+  flapping_stabilized: {
+    icon: 'i-lucide-activity',
+    color: '#10B981',
+    label: 'Monitor stopped flapping',
+  },
+  escalation_step: { icon: 'i-lucide-trending-up', color: '#3B82F6', label: 'Escalation step' },
+  escalation_held: { icon: 'i-lucide-pause-circle', color: '#F59E0B', label: 'Escalation on hold' },
+  escalation_ended: { icon: 'i-lucide-flag', color: '#64748B', label: 'Escalation ended' },
+  acknowledged: { icon: 'i-lucide-user-check', color: '#10B981', label: 'Acknowledged' },
 }
 
 function styleFor(step: string): StepStyle {
   return stepStyles[step] ?? { icon: 'i-lucide-circle', color: '#94A3B8', label: step }
+}
+
+function messageFor(e: IncidentEventStep): string | undefined {
+  const ack = props.acknowledgement
+  if (e.step !== 'acknowledged' || !ack) return e.message
+  const who = ack.by?.name ? ` by ${ack.by.name}` : ''
+  const how = ack.via === 'api_key' ? ' with an API key' : ''
+  return who || how ? `Acknowledged${who}${how}` : e.message
 }
 
 function timeOfDay(iso: string): string {
@@ -44,9 +66,8 @@ function fullDate(iso: string): string {
 }
 
 const ordered = computed(() =>
-  [...props.events].sort(
-    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
-  ),
+  // The anchor is the server's own marker for the next reminder, not an alert.
+  props.events.filter((e) => e.message !== 'Reminder anchor written').sort(oldestFirst),
 )
 </script>
 
@@ -79,7 +100,9 @@ const ordered = computed(() =>
             latest
           </span>
         </div>
-        <p v-if="!compact && e.message" class="text-xs text-muted mt-0.5">{{ e.message }}</p>
+        <p v-if="!compact && messageFor(e)" class="text-xs text-muted mt-0.5">
+          {{ messageFor(e) }}
+        </p>
       </div>
     </div>
   </div>

@@ -50,6 +50,47 @@ type IncidentService struct {
 	// (so PagerDuty can link back to the incident, spec 096) and, in tests, an
 	// endpoint override.
 	notifierOpts []notifier.Option
+	// escalation runs the policies (spec 101). Optional: nil means incidents
+	// behave as if no policy existed.
+	escalation Escalation
+}
+
+// Escalation is what the incident lifecycle asks of the escalation engine. None
+// of it returns an error: a failing escalation never blocks an incident.
+type Escalation interface {
+	// EnsureStarted gives a new incident its chain.
+	EnsureStarted(ctx context.Context, incident *domain.Incident)
+	// Resolved ends the chain. True means a policy ran: each recovery message
+	// must then be reserved with TakeRecovery.
+	Resolved(ctx context.Context, incidentID string) bool
+	// TakeRecovery returns false when the engine sends the message itself.
+	TakeRecovery(ctx context.Context, incidentID string, ch *domain.NotificationChannel) (take bool, done func(error))
+	IsAcknowledged(ctx context.Context, incidentID string) bool
+	// Wake sends what the engine owes now rather than at its next scan.
+	Wake()
+}
+
+// WithEscalation attaches the escalation engine.
+func (s *IncidentService) WithEscalation(e Escalation) *IncidentService {
+	s.escalation = e
+	return s
+}
+
+// SendToChannel sends one message and records nothing. Used by the escalation
+// engine, which keeps its own records.
+func (s *IncidentService) SendToChannel(ctx context.Context, ch *domain.NotificationChannel, p notifier.NotificationPayload) error {
+	return s.dispatchNotification(ctx, p, ch)
+}
+
+// Explain returns the cause found on the host of the monitor, or nil.
+func (s *IncidentService) Explain(ctx context.Context, incident *domain.Incident) *domain.IncidentExplanation {
+	return s.explainIncident(ctx, incident)
+}
+
+// UsualChannels returns the channels alerted without any policy. With an error,
+// the list may come from a later level than it should.
+func (s *IncidentService) UsualChannels(ctx context.Context, r *domain.Resource) ([]*domain.NotificationChannel, error) {
+	return s.findUsualChannels(ctx, r)
 }
 
 // NotificationEmitter is the optional in-app notification-feed producer.
@@ -277,9 +318,9 @@ var (
 // dispatchAlert sends one payload to one channel and records everything
 // about the attempt: a pending notification event beforehand, an event step
 // whatever the outcome, and the event and channel counters afterwards.
-// Nothing here returns an error -- an alert that could not be sent is a
-// recorded fact about the incident, not a reason to abort the others.
-func (s *IncidentService) dispatchAlert(ctx context.Context, incident *domain.Incident, channel *domain.NotificationChannel, kind alertKind, payload notifier.NotificationPayload) {
+// The send error is returned for information only: an alert that could not be
+// sent is a recorded fact about the incident, not a reason to abort the others.
+func (s *IncidentService) dispatchAlert(ctx context.Context, incident *domain.Incident, channel *domain.NotificationChannel, kind alertKind, payload notifier.NotificationPayload) error {
 	notificationEvent := &domain.NotificationEvent{
 		IncidentID: incident.ID,
 		Type:       kind.eventType,
@@ -297,8 +338,8 @@ func (s *IncidentService) dispatchAlert(ctx context.Context, incident *domain.In
 	// Create event step for notification attempt (regardless of success/failure)
 	statusMsg := "sent"
 	if err != nil {
-		statusMsg = fmt.Sprintf("failed: %v", err)
-		slog.Warn(kind.warn, "channel_id", channel.ID, "channel_type", channel.Type, "incident_id", incident.ID, "error", err)
+		statusMsg = "failed: " + notifier.SafeError(err) // the raw error holds the URL of the channel
+		slog.Warn(kind.warn, "channel_id", channel.ID, "channel_type", channel.Type, "incident_id", incident.ID, "error", notifier.SafeError(err))
 	}
 	alertStep := &domain.IncidentEventStep{
 		IncidentID: incident.ID,
@@ -312,6 +353,7 @@ func (s *IncidentService) dispatchAlert(ctx context.Context, incident *domain.In
 	if eventCreated {
 		s.recordNotificationOutcome(ctx, notificationEvent.ID, channel.ID, err)
 	}
+	return err
 }
 
 // recordNotificationOutcome marks the notification event and bumps the
@@ -319,7 +361,7 @@ func (s *IncidentService) dispatchAlert(ctx context.Context, incident *domain.In
 func (s *IncidentService) recordNotificationOutcome(ctx context.Context, eventID, channelID string, dispatchErr error) {
 	processedAt := time.Now()
 	if dispatchErr != nil {
-		if markErr := s.notifications.MarkAsFailed(ctx, eventID, dispatchErr.Error(), processedAt); markErr != nil {
+		if markErr := s.notifications.MarkAsFailed(ctx, eventID, notifier.SafeError(dispatchErr), processedAt); markErr != nil {
 			slog.Warn("failed to mark notification event as failed", "notification_id", eventID, "error", markErr)
 		}
 		if markErr := s.notificationChannels.MarkFailure(ctx, channelID, processedAt); markErr != nil {
@@ -388,6 +430,12 @@ func (s *IncidentService) CreateIncident(ctx context.Context, r *domain.Resource
 
 	slog.Info("incident created", "incident_id", incident.ID, "resource_id", r.ID, "cause", cause)
 
+	// Before the usual alerts, which can take long: a crash meanwhile must not
+	// lose the chain. It only writes to the database.
+	if s.escalation != nil {
+		s.escalation.EnsureStarted(ctx, incident)
+	}
+
 	// Spec 072: surface in the in-app feed (fire-and-forget, never blocks).
 	s.emitFeedNotification(incident, domain.NotificationSeverityError, fmt.Sprintf("%s is down", r.Name))
 
@@ -418,7 +466,7 @@ func (s *IncidentService) CreateIncident(ctx context.Context, r *domain.Resource
 
 	// Dispatch notifications to all configured channels
 	for _, channel := range channels {
-		s.dispatchAlert(ctx, incident, channel, downAlert, notifier.NotificationPayload{
+		_ = s.dispatchAlert(ctx, incident, channel, downAlert, notifier.NotificationPayload{
 			Incident:    incident,
 			Explanation: explanation,
 		})
@@ -441,7 +489,7 @@ func (s *IncidentService) NotifyFlapping(ctx context.Context, r *domain.Resource
 			FlapStartedAt:      r.FlapStartedAt,
 			TriggeredAt:        time.Now(),
 		}}, channel); err != nil {
-			slog.Warn("failed to dispatch flapping notification", "channel_id", channel.ID, "channel_type", channel.Type, "resource_id", r.ID, "error", err)
+			slog.Warn("failed to dispatch flapping notification", "channel_id", channel.ID, "channel_type", channel.Type, "resource_id", r.ID, "error", notifier.SafeError(err))
 		}
 	}
 	return nil
@@ -459,10 +507,24 @@ func (s *IncidentService) NotifyStabilized(ctx context.Context, r *domain.Resour
 			FinalStatus: finalStatus,
 			TriggeredAt: time.Now(),
 		}}, channel); err != nil {
-			slog.Warn("failed to dispatch stabilization notification", "channel_id", channel.ID, "channel_type", channel.Type, "resource_id", r.ID, "error", err)
+			slog.Warn("failed to dispatch stabilization notification", "channel_id", channel.ID, "channel_type", channel.Type, "resource_id", r.ID, "error", notifier.SafeError(err))
 		}
 	}
 	return nil
+}
+
+// noteReminder writes what really happened on one channel to the timeline.
+func (s *IncidentService) noteReminder(ctx context.Context, incidentID string, ch *domain.NotificationChannel, sendErr error) {
+	status := "sent"
+	if sendErr != nil {
+		status = "failed: " + notifier.SafeError(sendErr)
+	}
+	if _, err := s.eventSteps.Create(ctx, &domain.IncidentEventStep{
+		IncidentID: incidentID, Step: domain.IncidentEventStepReminder,
+		Message: stringPtr(fmt.Sprintf("Reminder notification %s via %s (%s)", status, ch.Type, ch.Name)),
+	}); err != nil {
+		slog.Warn("failed to create reminder event step", "incident_id", incidentID, "error", err)
+	}
 }
 
 func (s *IncidentService) SendReminderIfDue(ctx context.Context, r *domain.Resource) error {
@@ -487,6 +549,9 @@ func (s *IncidentService) SendReminderIfDue(ctx context.Context, r *domain.Resou
 	if elapsed < r.ReminderIntervalMinutes {
 		return nil
 	}
+	if s.escalation != nil && s.escalation.IsAcknowledged(ctx, activeIncident.ID) {
+		return nil // someone is on it
+	}
 	channels := s.resolveNotificationChannels(ctx, r)
 	for _, channel := range channels {
 		notificationEvent := &domain.NotificationEvent{
@@ -501,16 +566,18 @@ func (s *IncidentService) SendReminderIfDue(ctx context.Context, r *domain.Resou
 			eventCreated = true
 		}
 
-		if err := s.dispatchNotification(ctx, notifier.NotificationPayload{Reminder: &notifier.ReminderNotification{
+		err := s.dispatchNotification(ctx, notifier.NotificationPayload{Reminder: &notifier.ReminderNotification{
 			Resource:       *r,
 			Incident:       *activeIncident,
 			ElapsedMinutes: elapsed,
 			TriggeredAt:    time.Now(),
-		}}, channel); err != nil {
-			slog.Warn("failed to dispatch reminder notification", "channel_id", channel.ID, "channel_type", channel.Type, "incident_id", activeIncident.ID, "error", err)
+		}}, channel)
+		s.noteReminder(ctx, activeIncident.ID, channel, err)
+		if err != nil {
+			slog.Warn("failed to dispatch reminder notification", "channel_id", channel.ID, "channel_type", channel.Type, "incident_id", activeIncident.ID, "error", notifier.SafeError(err))
 			if eventCreated {
 				now := time.Now()
-				if markErr := s.notifications.MarkAsFailed(ctx, notificationEvent.ID, err.Error(), now); markErr != nil {
+				if markErr := s.notifications.MarkAsFailed(ctx, notificationEvent.ID, notifier.SafeError(err), now); markErr != nil {
 					slog.Warn("failed to mark reminder notification event as failed", "notification_id", notificationEvent.ID, "error", markErr)
 				}
 				if markErr := s.notificationChannels.MarkFailure(ctx, channel.ID, now); markErr != nil {
@@ -526,10 +593,6 @@ func (s *IncidentService) SendReminderIfDue(ctx context.Context, r *domain.Resou
 				slog.Warn("failed to bump channel last_sent_at", "channel_id", channel.ID, "error", markErr)
 			}
 		}
-	}
-	reminderMessage := "Reminder notification sent"
-	if _, err := s.eventSteps.Create(ctx, &domain.IncidentEventStep{IncidentID: activeIncident.ID, Step: domain.IncidentEventStepReminder, Message: &reminderMessage}); err != nil {
-		slog.Warn("failed to create reminder event step", "incident_id", activeIncident.ID, "error", err)
 	}
 	anchorMessage := "Reminder anchor written"
 	if _, err := s.eventSteps.Create(ctx, &domain.IncidentEventStep{IncidentID: activeIncident.ID, Step: domain.IncidentEventStepDownAlert, Message: &anchorMessage}); err != nil {
@@ -620,6 +683,13 @@ func (s *IncidentService) ResolveIncident(ctx context.Context, r *domain.Resourc
 		slog.Warn("failed to create resolved event step", "incident_id", activeIncident.ID, "error", err)
 	}
 
+	// After the incident is stored as resolved: that order is what lets a step
+	// being sent and this recovery see each other.
+	escalated := s.escalation != nil && s.escalation.Resolved(ctx, activeIncident.ID)
+	if escalated {
+		defer s.escalation.Wake() // for the channels only a step alerted
+	}
+
 	// Fetch notification channels associated with this resource using the resolution hierarchy
 	channels := s.resolveNotificationChannels(ctx, r)
 	if len(channels) == 0 {
@@ -629,7 +699,14 @@ func (s *IncidentService) ResolveIncident(ctx context.Context, r *domain.Resourc
 
 	// Dispatch resolution notifications to all configured channels
 	for _, channel := range channels {
-		s.dispatchAlert(ctx, activeIncident, channel, upAlert, notifier.NotificationPayload{Incident: activeIncident})
+		done := func(error) {}
+		if escalated {
+			var take bool
+			if take, done = s.escalation.TakeRecovery(ctx, activeIncident.ID, channel); !take {
+				continue
+			}
+		}
+		done(s.dispatchAlert(ctx, activeIncident, channel, upAlert, notifier.NotificationPayload{Incident: activeIncident}))
 	}
 
 	return nil
@@ -713,36 +790,47 @@ func (s *IncidentService) dispatchNotification(ctx context.Context, payload noti
 // 2. Component-level channels (if resource belongs to a component)
 // 3. Global default channels (lowest priority, fallback)
 func (s *IncidentService) resolveNotificationChannels(ctx context.Context, r *domain.Resource) []*domain.NotificationChannel {
-	var channels []*domain.NotificationChannel
+	channels, _ := s.findUsualChannels(ctx, r) // alert whoever was found
+	return channels
+}
+
+func (s *IncidentService) findUsualChannels(ctx context.Context, r *domain.Resource) ([]*domain.NotificationChannel, error) {
+	var failed error
 
 	// Step 1: Try resource-specific channels
 	resourceChannels, err := s.notificationChannels.FindByResourceID(ctx, r.ID)
+	failed = errors.Join(failed, err)
 	if err == nil && len(resourceChannels) > 0 {
 		slog.Debug("resolved notification channels from resource", "count", len(resourceChannels), "resource_id", r.ID)
-		return resourceChannels
+		return resourceChannels, nil
 	}
 
 	// Step 2: If resource belongs to a component, try component-level channels
 	if r.ComponentID != nil && s.components != nil {
 		component, err := s.components.FindByID(ctx, *r.ComponentID)
+		if !errors.Is(err, repository.ErrNotFound) {
+			failed = errors.Join(failed, err)
+		}
 		if err == nil && component != nil {
 			componentChannels, err := s.notificationChannels.FindByComponentID(ctx, component.ID)
+			failed = errors.Join(failed, err)
 			if err == nil && len(componentChannels) > 0 {
 				slog.Debug("resolved notification channels from component", "count", len(componentChannels), "component_id", component.ID)
-				return componentChannels
+				return componentChannels, failed
 			}
 		}
 	}
 
 	// Step 3: Fall back to default/global channels
 	defaultChannels, err := s.notificationChannels.FindDefaultChannels(ctx)
+	failed = errors.Join(failed, err)
 	if err == nil && len(defaultChannels) > 0 {
 		slog.Debug("resolved global default notification channels", "count", len(defaultChannels))
-		return defaultChannels
+		return defaultChannels, failed
 	}
 
 	slog.Debug("no notification channels found for resource", "resource_id", r.ID)
-	return channels
+	return nil, failed
 }
 
 // stringPtr is a helper to create string pointers.

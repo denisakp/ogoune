@@ -35,6 +35,11 @@ WHERE mr.resource_id = $1
     OR (m.strategy = 'one_time' AND m.status = 'scheduled' AND m.start_at <= $2 AND m.end_at >= $3)
   );
 
+-- name: ListMaintenancesForResource :many
+SELECT m.* FROM maintenances m
+JOIN maintenance_resources mr ON mr.maintenance_id = m.id
+WHERE mr.resource_id = $1;
+
 -- name: LinkMaintenanceResource :exec
 INSERT INTO maintenance_resources (maintenance_id, resource_id) VALUES ($1, $2) ON CONFLICT DO NOTHING;
 

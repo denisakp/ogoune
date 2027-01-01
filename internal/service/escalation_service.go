@@ -145,29 +145,5 @@ func (s *EscalationService) MatchForResource(ctx context.Context, resourceID str
 	if err != nil {
 		return nil, err
 	}
-	// Already sorted ascending by priority.
-	tagSet := make(map[string]struct{}, len(res.Tags))
-	for _, t := range res.Tags {
-		if t == nil {
-			continue
-		}
-		tagSet[t.ID] = struct{}{}
-		tagSet[t.Name] = struct{}{}
-	}
-	for _, p := range policies {
-		if !p.IsActive {
-			continue
-		}
-		switch p.Scope.Kind {
-		case domain.EscalationScopeComponent:
-			if res.ComponentID != nil && *res.ComponentID == p.Scope.Value {
-				return p, nil
-			}
-		case domain.EscalationScopeTag:
-			if _, ok := tagSet[p.Scope.Value]; ok {
-				return p, nil
-			}
-		}
-	}
-	return nil, nil
+	return domain.FirstMatchingPolicy(policies, res), nil
 }

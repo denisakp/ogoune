@@ -59,9 +59,9 @@ curl -X POST https://your-ogoune/api/v1/components \
 ```
 
 ::: tip
-Point notification channels at the component itself. When a resource belongs to a
-component, Ogoune resolves alerts through the component's channels — so the whole
-group routes to one place.
+To alert someone when any monitor of a component stays down, create an
+[escalation policy](/guide/escalation) for that component. Notification channels are
+assigned to monitors, not to components.
 :::
 
 ::: warning

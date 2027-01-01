@@ -184,6 +184,8 @@ type IncidentEventStepRepository interface {
 	FindByID(ctx context.Context, id string) (*domain.IncidentEventStep, error)
 	FindLastByIncidentAndStep(ctx context.Context, incidentID string, step domain.IncidentEventStepType) (*domain.IncidentEventStep, error)
 	List(ctx context.Context, limit, offset int) ([]*domain.IncidentEventStep, error)
+	// ListByIncident returns the whole timeline of one incident, newest first.
+	ListByIncident(ctx context.Context, incidentID string) ([]*domain.IncidentEventStep, error)
 	Update(ctx context.Context, s *domain.IncidentEventStep) error
 	Delete(ctx context.Context, id string) error
 }
@@ -269,6 +271,9 @@ type MaintenanceRepository interface {
 	Update(ctx context.Context, m *domain.Maintenance) error
 	Delete(ctx context.Context, id string) error
 	FindActiveForResource(ctx context.Context, resourceID string, now time.Time) ([]*domain.Maintenance, error)
+	// HasEndedForResource reports whether a window of the monitor ended after
+	// since and no later than now.
+	HasEndedForResource(ctx context.Context, resourceID string, since, now time.Time) (bool, error)
 }
 
 // StatusPageSettingsRepository manages status page configuration.
@@ -411,6 +416,59 @@ type EscalationRepository interface {
 	Delete(ctx context.Context, id string) error
 	Reorder(ctx context.Context, order []string) error
 	NextPriority(ctx context.Context) (int, error)
+}
+
+// EscalationRunRepository stores the chain of each incident and its messages
+// (spec 101). Every write that moves a chain requires it to be live, so a
+// resolution or an acknowledgement always wins.
+type EscalationRunRepository interface {
+	// InsertRun stores the chain unless the incident already has one.
+	InsertRun(ctx context.Context, r *domain.EscalationRun) (inserted bool, err error)
+	// GetRun returns repository.ErrNotFound when the incident was not evaluated.
+	GetRun(ctx context.Context, incidentID string) (*domain.EscalationRun, error)
+	// ListIncidentsWithoutRun returns open incidents that were never evaluated.
+	ListIncidentsWithoutRun(ctx context.Context) ([]string, error)
+	// ListRunsToHandle returns live chains, free of any lease, that have a step
+	// due or a reason to end.
+	ListRunsToHandle(ctx context.Context, now time.Time) ([]string, error)
+
+	// TakeLease reserves a live chain for one caller until the given time.
+	TakeLease(ctx context.Context, incidentID, owner string, now, until time.Time) (bool, error)
+	// RenewLease returns false when the lease was lost or the chain has ended.
+	RenewLease(ctx context.Context, incidentID, owner string, until time.Time) (bool, error)
+	ReleaseLease(ctx context.Context, incidentID, owner string) error
+	// Advance plans the next step and releases the lease. Hold does the same for
+	// a step that must wait. Both need the lease.
+	Advance(ctx context.Context, incidentID, owner string, nextStep int, due, now time.Time) (bool, error)
+	Hold(ctx context.Context, incidentID, owner string, reason domain.EscalationHoldReason, now time.Time) (bool, error)
+	// End ends a live chain; false when it had already ended.
+	End(ctx context.Context, incidentID string, reason domain.EscalationEndReason, now time.Time) (bool, error)
+
+	// InsertDelivery stores a row as given unless it exists.
+	InsertDelivery(ctx context.Context, d *domain.StepDelivery) (inserted bool, err error)
+	// ClaimDelivery reserves the right to send one message. It succeeds once per
+	// incident, step and channel, and again for a row that is pending, or was
+	// left "sending" since before stale.
+	ClaimDelivery(ctx context.Context, d *domain.StepDelivery, stale time.Time) (bool, error)
+	// FinishDelivery records the result of the claim made at d.AttemptedAt.
+	FinishDelivery(ctx context.Context, d *domain.StepDelivery) error
+	ListDeliveries(ctx context.Context, incidentID string) ([]domain.StepDelivery, error)
+	// ListRecoveriesDue returns the recovery messages owed on resolved incidents.
+	ListRecoveriesDue(ctx context.Context, stale time.Time) ([]domain.StepDelivery, error)
+	// FailInterrupted closes the steps cut short on chains that have ended.
+	FailInterrupted(ctx context.Context, stale, now time.Time) error
+
+	// Figures covers the incidents opened since the given time.
+	Figures(ctx context.Context, since time.Time) (domain.EscalationFigures, error)
+}
+
+// AcknowledgementRepository stores who took charge of an incident (spec 101).
+type AcknowledgementRepository interface {
+	// Acknowledge keeps the first acknowledgement; false when there was one.
+	Acknowledge(ctx context.Context, a *domain.IncidentAcknowledgement) (bool, error)
+	// GetAcknowledgement returns repository.ErrNotFound when there is none.
+	GetAcknowledgement(ctx context.Context, incidentID string) (*domain.IncidentAcknowledgement, error)
+	ListAcknowledgementsByUser(ctx context.Context, userID string) ([]domain.IncidentAcknowledgement, error)
 }
 
 // Custom-domain DNS state has been folded into StatusPageSettings — see

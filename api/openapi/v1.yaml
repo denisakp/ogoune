@@ -278,6 +278,10 @@ components:
         - flapping_stabilized
         - reminder
         - component_alert
+        - escalation_step
+        - escalation_held
+        - escalation_ended
+        - acknowledged
       type: string
       x-enum-varnames:
         - IncidentEventStepDetected
@@ -289,6 +293,10 @@ components:
         - IncidentEventStepFlappingStabilized
         - IncidentEventStepReminder
         - IncidentEventStepComponentAlert
+        - IncidentEventStepEscalationStep
+        - IncidentEventStepEscalationHeld
+        - IncidentEventStepEscalationEnded
+        - IncidentEventStepAcknowledged
     github_com_denisakp_ogoune_internal_domain.MonitoringActivity:
       properties:
         created_at:
@@ -1254,6 +1262,26 @@ components:
         type:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_domain.ResourceType'
       type: object
+    github_com_denisakp_ogoune_internal_dto_v1.AcknowledgedByPerson:
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.AcknowledgementResponse:
+      description: |-
+        Acknowledgement and Escalation are on the detail path only (spec 101).
+        Escalation is absent when no policy applied to the incident.
+      properties:
+        at:
+          type: string
+        by:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.AcknowledgedByPerson'
+        via:
+          description: Via is "session" or "api_key".
+          type: string
+      type: object
     github_com_denisakp_ogoune_internal_dto_v1.AddTagsRequest:
       properties:
         tag_ids:
@@ -1709,6 +1737,8 @@ components:
       properties:
         account:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErasureAccountResponse'
+        acknowledgements_unlinked:
+          type: integer
         api_keys:
           type: integer
         channels:
@@ -1800,6 +1830,107 @@ components:
       properties:
         error:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorDetail'
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.EscalationDeliveryResponse:
+      properties:
+        at:
+          type: string
+        channel_id:
+          type: string
+        channel_name:
+          type: string
+        channel_type:
+          type: string
+        detail:
+          description: Detail says why a message failed or was skipped.
+          type: string
+        status:
+          description: Status is "pending", "sending", "sent", "failed" or "skipped".
+          type: string
+        step:
+          type: integer
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.EscalationOverviewResponse:
+      properties:
+        policies:
+          items:
+            $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.EscalationPolicyOverviewResponse'
+          type: array
+          uniqueItems: false
+        stats:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.EscalationStatsResponse'
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.EscalationPolicyOverviewResponse:
+      properties:
+        covered_monitors:
+          description: CoveredMonitors leaves out the monitors taken by a policy above this one.
+          type: integer
+        policy_id:
+          type: string
+        problems:
+          items:
+            $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.EscalationProblemResponse'
+          type: array
+          uniqueItems: false
+        scope_label:
+          type: string
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.EscalationProblemResponse:
+      properties:
+        kind:
+          description: Kind is "scope_missing", "no_monitor" or "step_unreachable".
+          type: string
+        step:
+          description: Step is set for "step_unreachable" only.
+          type: integer
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.EscalationResponse:
+      properties:
+        deliveries:
+          items:
+            $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.EscalationDeliveryResponse'
+          type: array
+          uniqueItems: false
+        end_reason:
+          description: |-
+            EndReason is "resolved", "acknowledged", "completed" or "monitor_paused";
+            empty while the escalation is running.
+          type: string
+        hold_reason:
+          description: HoldReason is "maintenance" or "flapping"; empty unless State is "held".
+          type: string
+        next_due_at:
+          description: NextDueAt is null unless State is "waiting".
+          type: string
+        next_step:
+          description: NextStep is 0 when no step is left to send.
+          type: integer
+        policy_id:
+          type: string
+        policy_name:
+          type: string
+        state:
+          description: State is "waiting", "held" or "ended".
+          type: string
+        total_steps:
+          type: integer
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.EscalationStatsResponse:
+      properties:
+        avg_ack_seconds:
+          description: |-
+            AvgAckSeconds is the average time between opening and acknowledgement over
+            the same period; null when nothing was acknowledged.
+          type: integer
+        covered_monitors:
+          type: integer
+        escalated_30d:
+          description: |-
+            Escalated30d counts the incidents opened in the last 30 days that sent at
+            least one step.
+          type: integer
+        policies:
+          type: integer
       type: object
     github_com_denisakp_ogoune_internal_dto_v1.FieldError:
       properties:
@@ -2063,6 +2194,8 @@ components:
       type: object
     github_com_denisakp_ogoune_internal_dto_v1.IncidentResponse:
       properties:
+        acknowledgement:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.AcknowledgementResponse'
         cause:
           type: string
         created_at:
@@ -2071,6 +2204,8 @@ components:
           type: string
         diagnostics:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_domain.IncidentDiagnostics'
+        escalation:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.EscalationResponse'
         event_steps:
           items:
             $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_domain.IncidentEventStep'
@@ -2336,6 +2471,18 @@ components:
         two_factor_enabled:
           type: boolean
       type: object
+    github_com_denisakp_ogoune_internal_dto_v1.PersonalDataAcknowledgement:
+      properties:
+        acknowledged_at:
+          type: string
+        incident_id:
+          type: string
+        via:
+          enum:
+            - session
+            - api_key
+          type: string
+      type: object
     github_com_denisakp_ogoune_internal_dto_v1.PersonalDataChannelMatch:
       properties:
         fields:
@@ -2386,6 +2533,11 @@ components:
           type: string
         generated_at:
           type: string
+        incident_acknowledgements:
+          items:
+            $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.PersonalDataAcknowledgement'
+          type: array
+          uniqueItems: false
         incident_updates:
           items:
             $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.PersonalDataIncidentUpdate'
@@ -2526,6 +2678,7 @@ components:
             - sessions
             - api_keys
             - incident_updates
+            - incident_acknowledgements
             - notification_channels
             - reports
           type: string
@@ -2923,6 +3076,13 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErasureResultResponse'
+        meta:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MetaResponse'
+      type: object
+    github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_EscalationOverviewResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.EscalationOverviewResponse'
         meta:
           $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.MetaResponse'
       type: object
@@ -4144,6 +4304,32 @@ paths:
       summary: Save a dashboard's widget layout (owner only)
       tags:
         - dashboards
+  /escalation/overview:
+    get:
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_EscalationOverviewResponse'
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Internal Server Error
+      security:
+        - BearerAuth: []
+      summary: What the escalation policies cover, and their figures over 30 days
+      tags:
+        - escalation
   /heartbeat/ping/{slug}:
     post:
       parameters:
@@ -4493,6 +4679,52 @@ paths:
       security:
         - BearerAuth: []
       summary: Get an incident by ID
+      tags:
+        - incidents
+  /incidents/{id}/acknowledge:
+    post:
+      description: 'Stops the escalation and the reminders. The first acknowledgement is kept: a second call changes nothing. The recovery message is still sent.'
+      parameters:
+        - description: Incident ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_IncidentResponse'
+          description: OK
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Conflict
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse'
+          description: Internal Server Error
+      security:
+        - BearerAuth: []
+      summary: Take charge of an open incident
       tags:
         - incidents
   /incidents/{id}/event-steps:

@@ -166,6 +166,39 @@ func (q *Queries) ListIncidentEventSteps(ctx context.Context, arg ListIncidentEv
 	return items, nil
 }
 
+const listIncidentEventStepsByIncident = `-- name: ListIncidentEventStepsByIncident :many
+SELECT id, created_at, updated_at, incident_id, step, message FROM incident_event_steps
+WHERE incident_id = $1
+ORDER BY created_at DESC, id DESC
+`
+
+func (q *Queries) ListIncidentEventStepsByIncident(ctx context.Context, incidentID string) ([]IncidentEventStep, error) {
+	rows, err := q.db.Query(ctx, listIncidentEventStepsByIncident, incidentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []IncidentEventStep{}
+	for rows.Next() {
+		var i IncidentEventStep
+		if err := rows.Scan(
+			&i.ID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.IncidentID,
+			&i.Step,
+			&i.Message,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateIncidentEventStep = `-- name: UpdateIncidentEventStep :execrows
 UPDATE incident_event_steps
 SET incident_id = $2, step = $3, message = $4, updated_at = $5

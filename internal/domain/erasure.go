@@ -30,6 +30,7 @@ const (
 	ErasureChangeAPIKeys          = "api_keys"
 	ErasureChangeCloud            = "cloud_connections"
 	ErasureChangeUpdatesUnlinked  = "incident_updates_unlinked"
+	ErasureChangeAcksUnlinked     = "incident_acknowledgements_unlinked"
 )
 
 // ErasureAccount identifies a former account.
@@ -78,6 +79,7 @@ type ErasurePreview struct {
 	APIKeys          int
 	CloudConnections int
 	UpdatesUnlinked  int
+	AcksUnlinked     int
 	ManualReview     []ErasureManualItem
 	PreviouslyErased *time.Time
 	TransportChange  *ErasureTransportChange

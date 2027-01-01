@@ -146,7 +146,7 @@ func (q *Queries) CreateResource(ctx context.Context, arg CreateResourceParams) 
 const findMissedHeartbeatsSQLite = `-- name: FindMissedHeartbeatsSQLite :many
 SELECT id, created_at, updated_at, name, type, interval, timeout, target, last_checked, status, is_active, failure_count, ssl_expiration_date, ssl_issuer, domain_expiration_date, domain_registrar, component_id, confirmation_checks, confirmation_interval, expiry_alert_thresholds, flap_detection_enabled, flap_threshold, flap_window_seconds, flap_max_duration_minutes, last_status_transition, flap_started_at, reminder_interval_minutes, heartbeat_slug, heartbeat_interval, heartbeat_grace, last_ping_at, keyword, keyword_mode, protocol_type, protocol_port, host_id FROM resources
 WHERE type = 'heartbeat'
-  AND status = 'up'
+  AND status IN ('up', 'error') -- 'error' was set by mistake at start, before spec 101
   AND is_active = 1
   AND last_ping_at IS NOT NULL
   AND (CAST(strftime('%s', substr(last_ping_at, 1, 19)) AS INTEGER) + heartbeat_interval + heartbeat_grace) < CAST(?1 AS INTEGER)

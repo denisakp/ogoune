@@ -1,0 +1,1 @@
+{"escalation":{"open_minutes":15,"policy":"Payments","step":2,"total_steps":3},"message":"HTTP check failed: 502 Bad Gateway","status":"DOWN","type":"incident"}

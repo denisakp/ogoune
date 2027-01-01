@@ -40,6 +40,11 @@ const LABELS: Record<PrivacyCategory['key'], { title: string; hint: string; icon
     hint: 'Shown on the public status page',
     icon: 'i-lucide-message-square-text',
   },
+  incident_acknowledgements: {
+    title: 'Incidents you acknowledged',
+    hint: 'Incident, time and how (browser session or API key)',
+    icon: 'i-lucide-check-check',
+  },
   notification_channels: {
     title: 'Notification channels',
     hint: 'Channels whose configuration contains your address',

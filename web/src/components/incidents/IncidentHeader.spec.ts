@@ -61,7 +61,51 @@ describe('IncidentHeader', () => {
       props: { incident: mkIncident({ resolved: false }) as unknown as import('@/types').Incident },
     })
     const buttons = w.findAll('button')
-    await buttons[0]?.trigger('click') // Back is the only action button
+    await buttons.find((b) => b.text() === 'Back')?.trigger('click')
     expect(w.emitted('action')?.[0]?.[0]).toEqual({ kind: 'back' })
+  })
+
+  const mountHeader = (extra: object = {}, props: object = {}, resolved = false) =>
+    mount(IncidentHeader, {
+      global: {
+        stubs: {
+          UIcon: { template: '<span />' },
+          UButton: {
+            props: ['disabled'],
+            template: '<button :disabled="disabled"><slot /></button>',
+          },
+        },
+      },
+      props: {
+        incident: {
+          ...mkIncident({ resolved }),
+          ...extra,
+        } as unknown as import('@/types').Incident,
+        ...props,
+      },
+    })
+  const ackButton = (w: ReturnType<typeof mountHeader>) =>
+    w.findAll('button').find((b) => b.text() === 'Acknowledge')
+
+  it('offers Acknowledge on an open incident only', async () => {
+    const w = mountHeader()
+    await ackButton(w)?.trigger('click')
+    expect(w.emitted('action')?.[0]?.[0]).toEqual({ kind: 'acknowledge' })
+    expect(ackButton(mountHeader({}, {}, true))).toBeUndefined()
+  })
+
+  it('disables Acknowledge while the request runs', () => {
+    const w = mountHeader({}, { acknowledging: true })
+    expect(ackButton(w)?.attributes('disabled')).toBeDefined()
+  })
+
+  it.each([
+    [{ by: { name: 'Ada' }, via: 'session' }, 'Acknowledged by Ada on '],
+    [{ via: 'session' }, 'Acknowledged on '],
+    [{ via: 'api_key' }, 'Acknowledged with an API key on '],
+  ])('shows who and when instead of the button', (ack, text) => {
+    const w = mountHeader({ acknowledgement: { at: '2027-01-01T02:07:00Z', ...ack } })
+    expect(w.text()).toContain(text)
+    expect(ackButton(w)).toBeUndefined()
   })
 })

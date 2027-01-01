@@ -15,7 +15,7 @@ type PrivacyExportRequest struct {
 // PrivacyCategoryResponse is one category of personal data on the privacy page.
 // @name PrivacyCategoryResponse
 type PrivacyCategoryResponse struct {
-	Key        string `json:"key" enums:"account,sessions,api_keys,incident_updates,notification_channels,reports"`
+	Key        string `json:"key" enums:"account,sessions,api_keys,incident_updates,incident_acknowledgements,notification_channels,reports"`
 	Count      int    `json:"count"`
 	ManagePath string `json:"manage_path"`
 }
@@ -53,6 +53,7 @@ type PersonalDataExport struct {
 	APIKeys              []PersonalDataAPIKey          `json:"api_keys"`
 	CloudConnections     []PersonalDataCloudConnection `json:"cloud_connections"`
 	IncidentUpdates      []PersonalDataIncidentUpdate  `json:"incident_updates"`
+	Acknowledgements     []PersonalDataAcknowledgement `json:"incident_acknowledgements"`
 	NotificationChannels []PersonalDataChannelMatch    `json:"notification_channels"`
 	Reports              PersonalDataReports           `json:"reports"`
 	UncheckedChannels    []PrivacyUncheckedChannel     `json:"unchecked_channels"`
@@ -126,6 +127,12 @@ type PersonalDataIncidentUpdate struct {
 // PersonalDataChannelMatch says where the address appears: the channel and the
 // JSON paths of the matching fields -- never a value.
 // @name PersonalDataChannelMatch
+type PersonalDataAcknowledgement struct {
+	IncidentID     string `json:"incident_id"`
+	Via            string `json:"via" enums:"session,api_key"`
+	AcknowledgedAt string `json:"acknowledged_at"`
+}
+
 type PersonalDataChannelMatch struct {
 	ID     string   `json:"id"`
 	Name   string   `json:"name"`
@@ -223,6 +230,7 @@ type ErasurePreviewResponse struct {
 	APIKeys            int                             `json:"api_keys"`
 	CloudConnections   int                             `json:"cloud_connections"`
 	UpdatesUnlinked    int                             `json:"updates_unlinked"`
+	AcksUnlinked       int                             `json:"acknowledgements_unlinked"`
 	ManualReview       []ErasureManualItemResponse     `json:"manual_review"`
 	PreviouslyErasedAt *string                         `json:"previously_erased_at"`
 	TransportChange    *ErasureTransportChangeResponse `json:"transport_change"`

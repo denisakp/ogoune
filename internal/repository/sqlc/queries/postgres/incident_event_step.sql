@@ -28,6 +28,11 @@ SELECT * FROM incident_event_steps
 ORDER BY created_at DESC
 LIMIT $1 OFFSET $2;
 
+-- name: ListIncidentEventStepsByIncident :many
+SELECT * FROM incident_event_steps
+WHERE incident_id = $1
+ORDER BY created_at DESC, id DESC;
+
 -- name: UpdateIncidentEventStep :execrows
 UPDATE incident_event_steps
 SET incident_id = $2, step = $3, message = $4, updated_at = $5

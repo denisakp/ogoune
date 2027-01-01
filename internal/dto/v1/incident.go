@@ -42,10 +42,14 @@ type IncidentResponse struct {
 	// only when there is a machine to speak of; `omitempty` keeps the list
 	// endpoint byte-identical.
 	HostCapabilities *HostCapabilitiesResponse `json:"host_capabilities,omitempty"`
-	StartedAt        string                    `json:"started_at"`
-	ResolvedAt       *string                   `json:"resolved_at"`
-	CreatedAt        string                    `json:"created_at"`
-	UpdatedAt        string                    `json:"updated_at"`
+	// Acknowledgement and Escalation are on the detail path only (spec 101).
+	// Escalation is absent when no policy applied to the incident.
+	Acknowledgement *AcknowledgementResponse `json:"acknowledgement,omitempty"`
+	Escalation      *EscalationResponse      `json:"escalation,omitempty"`
+	StartedAt       string                   `json:"started_at"`
+	ResolvedAt      *string                  `json:"resolved_at"`
+	CreatedAt       string                   `json:"created_at"`
+	UpdatedAt       string                   `json:"updated_at"`
 }
 
 // HostContextResponse is what the monitor's host was doing around the moment the
@@ -153,4 +157,56 @@ type WorstDiskResponse struct {
 type IncidentListFilters struct {
 	MonitorID string // optional ULID filter
 	Status    string // "open", "resolved", or "" (all)
+}
+
+// AcknowledgementResponse says who took charge of the incident. By is absent
+// once the account was erased.
+// @name AcknowledgementResponse
+type AcknowledgementResponse struct {
+	At string                `json:"at"`
+	By *AcknowledgedByPerson `json:"by,omitempty"`
+	// Via is "session" or "api_key".
+	Via string `json:"via"`
+}
+
+// AcknowledgedByPerson is the account that acknowledged.
+// @name AcknowledgedByPerson
+type AcknowledgedByPerson struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// EscalationResponse is what the escalation policy did for this incident.
+// @name EscalationResponse
+type EscalationResponse struct {
+	PolicyID   string `json:"policy_id"`
+	PolicyName string `json:"policy_name"`
+	// State is "waiting", "held" or "ended".
+	State string `json:"state"`
+	// EndReason is "resolved", "acknowledged", "completed" or "monitor_paused";
+	// empty while the escalation is running.
+	EndReason string `json:"end_reason"`
+	// HoldReason is "maintenance" or "flapping"; empty unless State is "held".
+	HoldReason string `json:"hold_reason"`
+	// NextStep is 0 when no step is left to send.
+	NextStep   int `json:"next_step"`
+	TotalSteps int `json:"total_steps"`
+	// NextDueAt is null unless State is "waiting".
+	NextDueAt  *string                      `json:"next_due_at"`
+	Deliveries []EscalationDeliveryResponse `json:"deliveries"`
+}
+
+// EscalationDeliveryResponse is one message: one step on one channel, or the
+// recovery message when Step is 0. It never holds the channel's configuration.
+// @name EscalationDeliveryResponse
+type EscalationDeliveryResponse struct {
+	Step        int    `json:"step"`
+	ChannelID   string `json:"channel_id"`
+	ChannelName string `json:"channel_name"`
+	ChannelType string `json:"channel_type"`
+	// Status is "pending", "sending", "sent", "failed" or "skipped".
+	Status string `json:"status"`
+	// Detail says why a message failed or was skipped.
+	Detail string `json:"detail"`
+	At     string `json:"at"`
 }

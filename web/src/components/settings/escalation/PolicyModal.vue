@@ -1,11 +1,12 @@
 <script setup lang="ts">
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-// @ts-nocheck — spec 059 polish debt: NuxtUI v4 template-emit types
 /**
  * Escalation policy form modal.
  * Spec 059 US5 / FR-024 — name + scope discriminated + steps editor (1..5).
  */
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { fetchComponents } from '@/services/componentService'
+import { fetchTags } from '@/services/tagService'
+import type { Component, NotificationChannel, Tag } from '@/types'
 import {
   escalationPolicySchema,
   emptyPolicy,
@@ -17,7 +18,7 @@ import {
 interface Props {
   open: boolean
   initial?: EscalationPolicyInput & { id?: string }
-  channels: { id: string; name: string }[]
+  channels: Pick<NotificationChannel, 'id' | 'name' | 'disabled_at'>[]
 }
 const props = defineProps<Props>()
 const emit = defineEmits<{
@@ -29,13 +30,82 @@ const policy = ref<EscalationPolicyInput>(props.initial ? { ...props.initial } :
 const fieldError = ref<Record<string, string>>({})
 const submitting = ref(false)
 
+// Also on opening: edits dropped with Cancel must not come back.
+watch([() => props.initial, () => props.open], ([v]) => {
+  policy.value = v ? { ...v } : emptyPolicy()
+  fieldError.value = {}
+})
+
+// null until loaded: a saved value is only called deleted once the list is known.
+const components = ref<Component[] | null>(null)
+const tags = ref<Tag[] | null>(null)
+const scopeLoadError = ref<string>()
+
+async function loadScopeOptions() {
+  scopeLoadError.value = undefined
+  const [c, t] = await Promise.allSettled([fetchComponents(), fetchTags()])
+  if (c.status === 'fulfilled') components.value = c.value
+  if (t.status === 'fulfilled') tags.value = t.value
+  if (c.status === 'rejected' || t.status === 'rejected') {
+    scopeLoadError.value = 'Could not load components and tags. Close the form and try again.'
+  }
+}
+
 watch(
-  () => props.initial,
-  (v) => {
-    policy.value = v ? { ...v } : emptyPolicy()
-    fieldError.value = {}
+  () => props.open,
+  (open) => {
+    if (open) void loadScopeOptions()
   },
+  { immediate: true },
 )
+
+// Tag policies may have been saved with the tag name: switch them to its identifier.
+watch(
+  [() => policy.value.scope, tags],
+  ([scope, known]) => {
+    if (scope.kind !== 'tag' || !known || known.some((t) => t.id === scope.value)) return
+    const byName = known.find((t) => t.name === scope.value)
+    if (byName) policy.value.scope = { kind: 'tag', value: byName.id }
+  },
+  { immediate: true },
+)
+
+const scopeKinds = [
+  { label: 'Component', value: 'component' as const },
+  { label: 'Tag', value: 'tag' as const },
+]
+
+const scopeItems = computed(() => {
+  const { kind, value } = policy.value.scope
+  const known = kind === 'component' ? components.value : tags.value
+  const items = (known ?? []).map((x) => ({ label: x.name, value: x.id }))
+  if (value && !items.some((x) => x.value === value)) {
+    const noun = kind === 'component' ? 'component' : 'tag'
+    const label = known ? `Deleted ${noun} (${value})` : `Unknown ${noun} (${value})`
+    items.push({ label, value })
+  }
+  return items
+})
+
+function setScopeKind(kind: 'component' | 'tag') {
+  if (kind !== policy.value.scope.kind) policy.value.scope = { kind, value: '' }
+}
+
+function setScopeValue(value: string) {
+  policy.value.scope = { kind: policy.value.scope.kind, value }
+}
+
+function channelItems(selected: string[]) {
+  const items = props.channels.map((c) => ({
+    label: c.disabled_at ? `${c.name} (disabled)` : c.name,
+    value: c.id,
+    icon: c.disabled_at ? 'i-lucide-bell-off' : undefined,
+  }))
+  const missing = selected
+    .filter((id) => !items.some((x) => x.value === id))
+    .map((id) => ({ label: `Deleted channel (${id})`, value: id, icon: 'i-lucide-circle-x' }))
+  return [...items, ...missing]
+}
 
 function addStep() {
   if (policy.value.steps.length >= 5) return
@@ -104,20 +174,25 @@ defineExpose({ policy, fieldError, addStep, removeStep, updateStep, onSubmit })
           <UFormField label="Scope" :error="fieldError['scope.kind']">
             <USelect
               :model-value="policy.scope.kind"
-              :items="['component', 'tag']"
+              :items="scopeKinds"
               class="w-full"
-              @update:model-value="
-                (v) =>
-                  (policy.scope = { kind: v as 'component' | 'tag', value: policy.scope.value })
-              "
+              @update:model-value="setScopeKind"
             />
           </UFormField>
-          <UFormField label="Scope value" :error="fieldError['scope.value']">
-            <UInput
-              :model-value="policy.scope.value"
-              :placeholder="policy.scope.kind === 'component' ? 'component id' : 'tag name'"
+          <UFormField
+            :label="policy.scope.kind === 'component' ? 'Component' : 'Tag'"
+            :error="fieldError['scope.value'] ?? scopeLoadError"
+          >
+            <USelectMenu
+              :key="policy.scope.kind"
+              data-testid="scope-value"
+              :aria-label="policy.scope.kind === 'component' ? 'Component' : 'Tag'"
+              :model-value="policy.scope.value || undefined"
+              :items="scopeItems"
+              value-key="value"
+              :placeholder="`Select a ${policy.scope.kind}`"
               class="w-full"
-              @update:model-value="(v) => (policy.scope = { ...policy.scope, value: String(v) })"
+              @update:model-value="setScopeValue"
             />
           </UFormField>
         </div>
@@ -154,6 +229,7 @@ defineExpose({ policy, fieldError, addStep, removeStep, updateStep, onSubmit })
                   color="error"
                   variant="ghost"
                   icon="i-lucide-trash-2"
+                  :aria-label="`Remove step ${i + 1}`"
                   @click="removeStep(i)"
                 />
               </div>
@@ -165,18 +241,22 @@ defineExpose({ policy, fieldError, addStep, removeStep, updateStep, onSubmit })
                     :min="1"
                     :max="1440"
                     class="w-full"
-                    @update:model-value="(v) => updateStep(i, 'delay_minutes', Number(v))"
+                    @update:model-value="
+                      (v: string | number) => updateStep(i, 'delay_minutes', Number(v))
+                    "
                   />
                 </UFormField>
                 <UFormField label="Channels" :error="fieldError[`steps.${i}.channel_ids`]">
                   <USelectMenu
+                    :data-testid="`step-${i}-channels`"
+                    :aria-label="`Channels for step ${i + 1}`"
                     :model-value="s.channel_ids"
                     multiple
-                    :items="channels.map((c) => ({ label: c.name, value: c.id }))"
+                    :items="channelItems(s.channel_ids)"
+                    value-key="value"
+                    placeholder="Select channels"
                     class="w-full"
-                    @update:model-value="
-                      (v: unknown) => updateStep(i, 'channel_ids', v as string[])
-                    "
+                    @update:model-value="(v: string[]) => updateStep(i, 'channel_ids', v)"
                   />
                 </UFormField>
               </div>

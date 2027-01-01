@@ -61,6 +61,7 @@ function pv(over: Partial<ErasurePreview> = {}): ErasurePreview {
     api_keys: 0,
     cloud_connections: 0,
     updates_unlinked: 0,
+    acknowledgements_unlinked: 0,
     manual_review: [],
     previously_erased_at: null,
     transport_change: null,
@@ -127,6 +128,7 @@ describe('ErasurePanel (spec 095)', () => {
         report_recipient: true,
         reports_sent: 4,
         updates_unlinked: 2,
+        acknowledgements_unlinked: 3,
         manual_review: [
           { channel_id: 'c2', channel_name: 'Hook', channel_type: 'webhook', reason: 'address_in_url' },
           { channel_id: 'c3', channel_name: 'Locked', channel_type: 'slack', reason: 'undecryptable' },
@@ -141,6 +143,7 @@ describe('ErasurePanel (spec 095)', () => {
     expect(removed).toContain('Monthly report recipient')
     expect(removed).toContain('4 reports sent')
     expect(w.find('[data-test="erasure-kept"]').text()).toContain('kept, author removed')
+    expect(w.find('[data-test="erasure-kept"]').text()).toContain('3 incident acknowledgements')
     const review = w.find('[data-test="erasure-review"]').text()
     expect(review).toContain('address is inside a URL')
     expect(review).toContain('configuration could not be read')
@@ -189,6 +192,7 @@ describe('ErasurePanel (spec 095)', () => {
         sessions: 3,
         api_keys: 2,
         updates_unlinked: 5,
+        acknowledgements_unlinked: 0,
       }),
     )
     await w.find('[data-test="erasure-account-u2"]').trigger('click')

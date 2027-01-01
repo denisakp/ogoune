@@ -4,11 +4,12 @@ import type { Incident } from '@/types'
 
 interface Props {
   incident: Incident
+  acknowledging?: boolean
 }
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { acknowledging: false })
 
 const emit = defineEmits<{
-  action: [{ kind: 'back' }]
+  action: [{ kind: 'back' | 'acknowledge' }]
 }>()
 
 const isResolved = computed(() => !!props.incident.resolved_at)
@@ -19,6 +20,14 @@ const statusStyle = computed(() =>
     ? { bg: '#ECFDF5', border: '#6EE7B7', color: '#047857', label: 'Resolved' }
     : { bg: '#FEF2F2', border: '#FCA5A5', color: '#B91C1C', label: 'Active' },
 )
+
+const acknowledgedText = computed(() => {
+  const ack = props.incident.acknowledgement
+  if (!ack) return ''
+  const who = ack.by?.name ? ` by ${ack.by.name}` : ''
+  const how = ack.via === 'api_key' ? ' with an API key' : ''
+  return `Acknowledged${who}${how} on ${formatDate(ack.at)}`
+})
 
 const resource = computed(() => props.incident.resource)
 const resourceStatusColor = computed(() => {
@@ -57,7 +66,22 @@ function formatDate(iso?: string | null) {
         </span>
         <span class="text-xs font-mono text-muted">{{ incidentLabel }}</span>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span v-if="acknowledgedText" class="inline-flex items-center gap-1.5 text-xs text-muted">
+          <UIcon name="i-lucide-user-check" class="size-3.5 shrink-0" />
+          {{ acknowledgedText }}
+        </span>
+        <UButton
+          v-else-if="!isResolved"
+          color="primary"
+          size="sm"
+          icon="i-lucide-check"
+          :loading="acknowledging"
+          :disabled="acknowledging"
+          @click="emit('action', { kind: 'acknowledge' })"
+        >
+          Acknowledge
+        </UButton>
         <UButton
           color="neutral"
           variant="outline"

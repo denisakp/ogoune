@@ -24,6 +24,7 @@ type PersonalDataInventory struct {
 	APIKeys     []APIKeyData
 	Cloud       []CloudConnectionData
 	Updates     []AuthoredUpdate
+	Acks        []AuthoredAcknowledgement
 	Channels    []AddressInChannel
 	Reports     ReportData
 	Unchecked   []UncheckedChannel
@@ -86,6 +87,13 @@ type AuthoredUpdate struct {
 	Public     bool
 }
 
+// AuthoredAcknowledgement is an incident the person took charge of (spec 101).
+type AuthoredAcknowledgement struct {
+	IncidentID     string
+	Via            AcknowledgementVia
+	AcknowledgedAt time.Time
+}
+
 // AddressInChannel says where the person's address appears in a notification
 // channel's configuration: the channel, and the JSON paths of the fields that
 // matched. Never the values -- not the address, not the other recipients, not
@@ -123,6 +131,7 @@ const (
 	PrivacyCategoryAPIKeys  = "api_keys"
 	PrivacyCategoryCloud    = "cloud_connections"
 	PrivacyCategoryUpdates  = "incident_updates"
+	PrivacyCategoryAcks     = "incident_acknowledgements"
 	PrivacyCategoryChannels = "notification_channels"
 	PrivacyCategoryReports  = "reports"
 )
@@ -134,6 +143,7 @@ var PrivacyCategories = []string{
 	PrivacyCategoryAPIKeys,
 	PrivacyCategoryCloud,
 	PrivacyCategoryUpdates,
+	PrivacyCategoryAcks,
 	PrivacyCategoryChannels,
 	PrivacyCategoryReports,
 }
@@ -156,6 +166,7 @@ func (inv *PersonalDataInventory) Counts() map[string]int {
 		PrivacyCategoryAPIKeys:  len(inv.APIKeys),
 		PrivacyCategoryCloud:    len(inv.Cloud),
 		PrivacyCategoryUpdates:  len(inv.Updates),
+		PrivacyCategoryAcks:     len(inv.Acks),
 		PrivacyCategoryChannels: len(inv.Channels),
 		PrivacyCategoryReports:  reports,
 	}

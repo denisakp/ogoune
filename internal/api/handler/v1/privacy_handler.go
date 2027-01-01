@@ -54,6 +54,7 @@ var privacyManagePaths = map[string]string{
 	domain.PrivacyCategoryAPIKeys:  "/api-keys",
 	domain.PrivacyCategoryCloud:    "/settings/cloud",
 	domain.PrivacyCategoryUpdates:  "/incidents",
+	domain.PrivacyCategoryAcks:     "/incidents",
 	domain.PrivacyCategoryChannels: "/notifications",
 	domain.PrivacyCategoryReports:  "/reports",
 }
@@ -168,6 +169,7 @@ func (h *PrivacyHandler) render(inv *domain.PersonalDataInventory) dtoV1.Persona
 		APIKeys:              make([]dtoV1.PersonalDataAPIKey, 0, len(inv.APIKeys)),
 		CloudConnections:     make([]dtoV1.PersonalDataCloudConnection, 0, len(inv.Cloud)),
 		IncidentUpdates:      make([]dtoV1.PersonalDataIncidentUpdate, 0, len(inv.Updates)),
+		Acknowledgements:     make([]dtoV1.PersonalDataAcknowledgement, 0, len(inv.Acks)),
 		NotificationChannels: make([]dtoV1.PersonalDataChannelMatch, 0, len(inv.Channels)),
 		Reports:              dtoV1.PersonalDataReports{IsRecipient: inv.Reports.IsRecipient, Sent: make([]dtoV1.PersonalDataReportSent, 0, len(inv.Reports.Sent))},
 		UncheckedChannels:    mapUnchecked(inv.Unchecked),
@@ -193,6 +195,11 @@ func (h *PrivacyHandler) render(inv *domain.PersonalDataInventory) dtoV1.Persona
 	for _, u := range inv.Updates {
 		doc.IncidentUpdates = append(doc.IncidentUpdates, dtoV1.PersonalDataIncidentUpdate{
 			ID: u.ID, IncidentID: u.IncidentID, Status: u.Status, Message: u.Message, PostedAt: rfc3339(u.PostedAt), Public: u.Public,
+		})
+	}
+	for _, a := range inv.Acks {
+		doc.Acknowledgements = append(doc.Acknowledgements, dtoV1.PersonalDataAcknowledgement{
+			IncidentID: a.IncidentID, Via: string(a.Via), AcknowledgedAt: rfc3339(a.AcknowledgedAt),
 		})
 	}
 	for _, c := range inv.Channels {

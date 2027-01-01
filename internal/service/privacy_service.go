@@ -23,6 +23,7 @@ type PrivacyService struct {
 	apiKeys        port.APIKeyRepository
 	cloud          port.CloudConnectionRepository
 	updates        port.IncidentUpdateRepository
+	acks           port.AcknowledgementRepository
 	channels       port.NotificationChannelRepository
 	reportSettings port.ReportSettingsRepository
 	reportHistory  port.ReportHistoryRepository
@@ -35,12 +36,13 @@ func NewPrivacyService(
 	apiKeys port.APIKeyRepository,
 	cloud port.CloudConnectionRepository,
 	updates port.IncidentUpdateRepository,
+	acks port.AcknowledgementRepository,
 	channels port.NotificationChannelRepository,
 	reportSettings port.ReportSettingsRepository,
 	reportHistory port.ReportHistoryRepository,
 ) *PrivacyService {
 	return &PrivacyService{
-		users: users, sessions: sessions, apiKeys: apiKeys, cloud: cloud, updates: updates,
+		users: users, sessions: sessions, apiKeys: apiKeys, cloud: cloud, updates: updates, acks: acks,
 		channels: channels, reportSettings: reportSettings, reportHistory: reportHistory,
 		now: func() time.Time { return time.Now().UTC() },
 	}
@@ -68,6 +70,7 @@ func (s *PrivacyService) Inventory(ctx context.Context, userID string) (*domain.
 		APIKeys:   []domain.APIKeyData{},
 		Cloud:     []domain.CloudConnectionData{},
 		Updates:   []domain.AuthoredUpdate{},
+		Acks:      []domain.AuthoredAcknowledgement{},
 		Channels:  []domain.AddressInChannel{},
 		Reports:   domain.ReportData{Sent: []domain.ReportSent{}},
 		Unchecked: []domain.UncheckedChannel{},
@@ -83,6 +86,9 @@ func (s *PrivacyService) Inventory(ctx context.Context, userID string) (*domain.
 		return nil, err
 	}
 	if err := s.collectUpdates(ctx, userID, inv); err != nil {
+		return nil, err
+	}
+	if err := s.collectAcknowledgements(ctx, userID, inv); err != nil {
 		return nil, err
 	}
 	if err := s.collectChannels(ctx, email, inv); err != nil {
@@ -158,6 +164,17 @@ func (s *PrivacyService) collectUpdates(ctx context.Context, userID string, inv 
 // -- the channel and the field paths, never a value. A configuration that
 // cannot be decrypted, or is not JSON, is listed as unchecked: whether it holds
 // the address is unknown, and saying so is the requirement (FR-003).
+func (s *PrivacyService) collectAcknowledgements(ctx context.Context, userID string, inv *domain.PersonalDataInventory) error {
+	rows, err := s.acks.ListAcknowledgementsByUser(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("privacy: incident acknowledgements: %w", err)
+	}
+	for _, a := range rows {
+		inv.Acks = append(inv.Acks, domain.AuthoredAcknowledgement{IncidentID: a.IncidentID, Via: a.Via, AcknowledgedAt: a.At})
+	}
+	return nil
+}
+
 func (s *PrivacyService) collectChannels(ctx context.Context, email string, inv *domain.PersonalDataInventory) error {
 	rows, err := s.channels.ListForScan(ctx)
 	if err != nil {

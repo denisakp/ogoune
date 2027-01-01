@@ -57,4 +57,8 @@ var (
 	_ port.ErasureRepository                     = (*ErasureRepositorySQLC)(nil)
 	_ port.CloudConnectionRepository             = (*CloudConnectionRepositorySQLC)(nil)
 	_ port.ResourceOriginRepository              = (*ResourceOriginRepositorySQLC)(nil)
+
+	// Spec 101 - Escalation engine
+	_ port.EscalationRunRepository   = (*EscalationRunRepositorySQLC)(nil)
+	_ port.AcknowledgementRepository = (*EscalationRunRepositorySQLC)(nil)
 )

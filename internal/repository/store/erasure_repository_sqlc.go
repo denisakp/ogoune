@@ -146,6 +146,7 @@ func deleteAccount(ctx context.Context, w erasureWriter, userID string) error {
 		fn   func(context.Context, string) error
 	}{
 		{"incident updates", w.unlinkUpdates},
+		{"incident acknowledgements", w.unlinkAcknowledgements},
 		{"api keys", w.deleteAPIKeys},
 		{"cloud connections", w.deleteCloudConnections},
 		{"sessions", w.deleteSessions},
@@ -218,6 +219,7 @@ type erasureWriter interface {
 	clearReportRecipient(ctx context.Context, now time.Time) error
 	anonymizeReportHistory(ctx context.Context, email string) error
 	unlinkUpdates(ctx context.Context, userID string) error
+	unlinkAcknowledgements(ctx context.Context, userID string) error
 	deleteAPIKeys(ctx context.Context, userID string) error
 	deleteCloudConnections(ctx context.Context, userID string) error
 	deleteSessions(ctx context.Context, userID string) error
@@ -255,6 +257,11 @@ func (w pgErasureWriter) anonymizeReportHistory(ctx context.Context, email strin
 
 func (w pgErasureWriter) unlinkUpdates(ctx context.Context, userID string) error {
 	_, err := w.q.UnlinkIncidentUpdatesAuthor(ctx, userID)
+	return err
+}
+
+func (w pgErasureWriter) unlinkAcknowledgements(ctx context.Context, userID string) error {
+	_, err := w.q.UnlinkIncidentAcknowledgementsUser(ctx, userID)
 	return err
 }
 
@@ -322,6 +329,11 @@ func (w sqliteErasureWriter) anonymizeReportHistory(ctx context.Context, email s
 
 func (w sqliteErasureWriter) unlinkUpdates(ctx context.Context, userID string) error {
 	_, err := w.q.UnlinkIncidentUpdatesAuthor(ctx, userID)
+	return err
+}
+
+func (w sqliteErasureWriter) unlinkAcknowledgements(ctx context.Context, userID string) error {
+	_, err := w.q.UnlinkIncidentAcknowledgementsUser(ctx, userID)
 	return err
 }
 

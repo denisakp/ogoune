@@ -32,6 +32,10 @@ func (r *schedulerMockRepo) List(_ context.Context, _ string, _, _ int) ([]*doma
 }
 func (r *schedulerMockRepo) Update(_ context.Context, _ *domain.Maintenance) error { return nil }
 func (r *schedulerMockRepo) Delete(_ context.Context, _ string) error              { return nil }
+func (*schedulerMockRepo) HasEndedForResource(context.Context, string, time.Time, time.Time) (bool, error) {
+	return false, nil
+}
+
 func (r *schedulerMockRepo) FindActiveForResource(_ context.Context, _ string, _ time.Time) ([]*domain.Maintenance, error) {
 	return nil, nil
 }

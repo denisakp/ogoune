@@ -51,6 +51,11 @@
             </div>
             <div class="content">
                 <p>A critical resource is currently unavailable:</p>
+                {{- if .Escalation }}
+                <p style="margin: 0 0 10px">
+                    <strong>{{ .Escalation }}</strong>
+                </p>
+                {{- end }}
                 {{- if .Explanation }}
                 <p style="margin: 0 0 10px">
                     <strong>What happened around it:</strong>

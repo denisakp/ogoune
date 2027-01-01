@@ -1,3 +1,4 @@
+import type { components } from '@ogoune/api-types'
 import type { HostCapabilities, HostEvent } from './host'
 
 /**
@@ -172,6 +173,25 @@ export type IncidentEventStepType =
   | 'alert_sent'
   | 'resource_down_alert'
   | 'resource_up_alert'
+  | 'flapping'
+  | 'flapping_stabilized'
+  | 'reminder'
+  | 'component_alert'
+  | 'escalation_step'
+  | 'escalation_held'
+  | 'escalation_ended'
+  | 'acknowledged'
+
+/** Who took charge of an incident, and when (spec 101). */
+export type IncidentAcknowledgement =
+  components['schemas']['github_com_denisakp_ogoune_internal_dto_v1.AcknowledgementResponse']
+
+/** What the escalation policy did for an incident (spec 101). */
+export type IncidentEscalation =
+  components['schemas']['github_com_denisakp_ogoune_internal_dto_v1.EscalationResponse']
+
+export type IncidentEscalationDelivery =
+  components['schemas']['github_com_denisakp_ogoune_internal_dto_v1.EscalationDeliveryResponse']
 
 /**
  * Incident event step represents a step in the lifecycle of an incident
@@ -347,6 +367,10 @@ export interface Incident {
    */
   host_capabilities?: HostCapabilities | null
   event_steps?: IncidentEventStep[]
+  /** Detail only. Absent until someone acknowledges. */
+  acknowledgement?: IncidentAcknowledgement
+  /** Detail only. Absent when no policy applied. */
+  escalation?: IncidentEscalation
   created_at: string
   updated_at: string
 }
@@ -1069,6 +1093,7 @@ export interface PrivacyCategory {
     | 'sessions'
     | 'api_keys'
     | 'incident_updates'
+    | 'incident_acknowledgements'
     | 'notification_channels'
     | 'reports'
     | 'cloud_connections'
@@ -1127,6 +1152,7 @@ export interface ErasurePreview {
   api_keys: number
   cloud_connections: number
   updates_unlinked: number
+  acknowledgements_unlinked: number
   manual_review: ErasureManualReview[]
   previously_erased_at: string | null
   transport_change: ErasureTransportChange | null

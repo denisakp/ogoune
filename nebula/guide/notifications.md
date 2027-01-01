@@ -17,14 +17,15 @@ clearly labelled test message through the same path real alerts use.
 
 ## Which channel is used
 
-For each monitor, Ogoune uses the first of these that has at least one channel:
+For each monitor, Ogoune uses:
 
-1. the channels assigned to the monitor;
-2. the channels of the component it belongs to;
-3. the default channels.
+1. the channels assigned to the monitor, if there is at least one;
+2. otherwise, the default channels.
 
 So a monitor with its own channel no longer alerts the default one. If nothing matches, the incident is
 recorded but nobody is told: keep at least one default channel.
+
+To alert other people when an incident lasts, add an [escalation policy](/guide/escalation).
 
 ## Email (SMTP)
 
@@ -62,6 +63,12 @@ incident:
 
 `status` is `UP` when the incident is resolved. An `explanation` object is added when the monitored host
 reported a related kernel event, and keyword monitors add `keyword`, `keyword_mode` and `failure_cause`.
+When the message comes from an [escalation](/guide/escalation) step, the body also has:
+
+```json
+"escalation": { "policy": "Payments", "step": 2, "total_steps": 3, "open_minutes": 15 }
+```
+
 Other notifications (flapping, reminders, expiry, components) have their own fields.
 
 If you set a secret, each request carries `X-Ogoune-Signature: sha256=<hex>`, the HMAC-SHA256 of the raw
@@ -89,6 +96,8 @@ How it behaves:
 - **What the alert says:** the monitor name and cause, its type and target, when the outage started,
   and a link back to the incident (the link needs `APP_BASE_URL` set to your public address). The
   outage duration is the time between the alert opening and resolving on PagerDuty's timeline.
+- **Escalation steps** re-send the open event with the same key and the step in the alert details, so they
+  update the alert instead of paging again.
 - **Reminders** for a still-open incident re-send the open event with the same key, which PagerDuty
   treats as already known.
 - **Only incidents page.** Flapping, certificate or domain expiry, component and report

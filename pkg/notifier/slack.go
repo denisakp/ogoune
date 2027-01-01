@@ -109,6 +109,10 @@ func slackText(p NotificationPayload) (string, error) {
 			return text, nil
 		}
 		text := fmt.Sprintf(":red_circle: *%s* is DOWN", name)
+		if e := p.Escalation; e != nil {
+			text = fmt.Sprintf("Escalation %d/%d (%s), down for %d min\n",
+				e.Step, e.TotalSteps, slackEscape(oneLine(e.PolicyName)), e.OpenMinutes) + text
+		}
 		if inc.Cause != "" {
 			text += "\nCause: " + slackEscape(inc.Cause)
 		}

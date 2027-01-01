@@ -57,6 +57,7 @@ func InitRouter(app *App) {
 	if obs, ok := app.MetricsRecorder.(port.HostContextMetrics); ok {
 		incidentAPIService = incidentAPIService.WithHostContextMetrics(obs)
 	}
+	incidentAPIService = incidentAPIService.WithEscalation(app.EscalationRunRepo, app.AcknowledgementRepo, app.UserRepo)
 	liveSnapshotService := service.NewLiveSnapshotService(app.ResourceService, activityService, incidentAPIService)
 	notificationService := service.NewNotificationService(app.ResourceRepo, app.NotificationChannelRepo)
 	notificationService.SetEventsRepo(app.NotificationRepo)
@@ -80,7 +81,8 @@ func InitRouter(app *App) {
 
 	// V1 handlers
 	monitorV1Handler := v1handler.NewMonitorHandler(app.ResourceService, liveSnapshotService, activityService).WithOrigins(app.ResourceOriginRepo)
-	incidentV1Handler := v1handler.NewIncidentHandler(incidentAPIService)
+	incidentV1Handler := v1handler.NewIncidentHandler(incidentAPIService).WithAcknowledger(
+		service.NewIncidentAcknowledgementService(app.IncidentRepo, app.AcknowledgementRepo, app.IncidentEventStepRepo, app.EscalationEngine))
 	searchV1Handler := v1handler.NewSearchHandler(service.NewSearchService(app.ResourceRepo, app.IncidentRepo))
 	channelV1Handler := v1handler.NewNotificationChannelHandler(notificationService)
 	componentV1Handler := v1handler.NewComponentHandler(app.ComponentService)
@@ -91,13 +93,14 @@ func InitRouter(app *App) {
 	// Personal data (spec 094). The version and an explicitly configured base
 	// URL are what the export states about the install that produced it.
 	privacyV1Handler := v1handler.NewPrivacyHandler(
-		service.NewPrivacyService(app.UserRepo, app.SessionRepo, app.APIKeyRepo, app.CloudConnectionRepo, app.IncidentUpdateRepo, app.NotificationChannelRepo, app.ReportSettingsRepo, app.ReportHistoryRepo),
+		service.NewPrivacyService(app.UserRepo, app.SessionRepo, app.APIKeyRepo, app.CloudConnectionRepo, app.IncidentUpdateRepo, app.AcknowledgementRepo, app.NotificationChannelRepo, app.ReportSettingsRepo, app.ReportHistoryRepo),
 		service.NewErasureService(service.ErasureRepositories{
 			Users:          app.UserRepo,
 			Sessions:       app.SessionRepo,
 			APIKeys:        app.APIKeyRepo,
 			Cloud:          app.CloudConnectionRepo,
 			Updates:        app.IncidentUpdateRepo,
+			Acks:           app.AcknowledgementRepo,
 			Channels:       app.NotificationChannelRepo,
 			ReportSettings: app.ReportSettingsRepo,
 			ReportHistory:  app.ReportHistoryRepo,
@@ -140,7 +143,11 @@ func InitRouter(app *App) {
 
 	apiHandler := api.NewRouter(pingHandler, activityHandler, statusPageHandler, publicStatusHandler, asCacheRecorder(app.PublicStatusCacheMetr), statusPageSettingsHandler, maintenanceHandler, statsHandler, systemHandler, runtimeConfigHandler, authHandler, accountHandler, app.AuthService, app.APIKeyService, app.SessionService, sessionHandler, twoFactorV1Handler, escalationV1Handler, monitorV1Handler, incidentV1Handler, incidentUpdateV1Handler, searchV1Handler, channelV1Handler, componentV1Handler, tagV1Handler, statusPageV1Handler, heartbeatV1Handler, credentialV1Handler, toolboxV1Handler, notificationFeedV1Handler, dashboardV1Handler, reportV1Handler, announcementV1Handler, integrationsV1Handler, resourceImportV1Handler, hostV1Handler, agentStreamV1Handler, privacyV1Handler, app.HostCredentialService, cfg.EnableSwagger, cfg,
 		api.WithLocations(app.LocationService, v1handler.NewLocationHandler(app.LocationService, app.LocationRepo), v1handler.NewProbeHandler(app.LocationRepo, app.ResourceRepo)),
-		api.WithCloud(cloudV1Handler))
+		api.WithCloud(cloudV1Handler),
+		api.WithEscalationOverview(v1handler.NewEscalationOverviewHandler(service.NewEscalationOverviewService(service.EscalationOverviewRepositories{
+			Policies: app.EscalationRepo, Resources: app.ResourceRepo, Components: app.ComponentRepo, Tags: app.TagsRepo,
+			Channels: app.NotificationChannelRepo, Runs: app.EscalationRunRepo,
+		}))))
 
 	// Root router
 	rootRouter := chi.NewRouter()

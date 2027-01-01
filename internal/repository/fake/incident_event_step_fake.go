@@ -161,3 +161,10 @@ func (f *IncidentEventStepFake) CountByIncidentAndStep(incidentID string, stepTy
 
 	return count
 }
+
+// ListByIncident returns the timeline of one incident, newest first.
+func (f *IncidentEventStepFake) ListByIncident(_ context.Context, incidentID string) ([]*domain.IncidentEventStep, error) {
+	out := f.FindByIncidentID(incidentID)
+	sort.SliceStable(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	return out, nil
+}

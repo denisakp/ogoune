@@ -163,7 +163,7 @@ SELECT * FROM resources WHERE id IN (sqlc.slice('ids'));
 -- name: FindMissedHeartbeatsSQLite :many
 SELECT * FROM resources
 WHERE type = 'heartbeat'
-  AND status = 'up'
+  AND status IN ('up', 'error') -- 'error' was set by mistake at start, before spec 101
   AND is_active = 1
   AND last_ping_at IS NOT NULL
   AND (CAST(strftime('%s', substr(last_ping_at, 1, 19)) AS INTEGER) + heartbeat_interval + heartbeat_grace) < CAST(sqlc.arg('now_unix') AS INTEGER)

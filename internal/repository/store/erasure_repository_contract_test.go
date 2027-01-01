@@ -121,6 +121,7 @@ func TestErasureRepository_ApplyAddress(t *testing.T) {
 		assert.Equal(t, "op-1", recs[0].OperatorID)
 		assert.Equal(t, 1, recs[0].Changes[domain.ErasureChangeChannelsDisabled])
 		assert.NotEmpty(t, recs[0].ID)
+		assert.Zero(t, recs[0].Changes[domain.ErasureChangeAcksUnlinked], "a record without the count reads fine")
 	})
 }
 
@@ -186,6 +187,21 @@ func TestErasureRepository_ApplyAccount(t *testing.T) {
 		upd, err := updates.Create(ctx, &domain.IncidentUpdate{IncidentID: "inc-1", Status: domain.IncidentUpdateStatus("resolved"), Message: "fixed by old", PostedBy: "u-old", PostedAt: time.Now().UTC()})
 		require.NoError(t, err)
 
+		resources := store.NewResourceRepositorySQLC(fx.Runtime)
+		incidents := store.NewIncidentRepositorySQLC(fx.Runtime)
+		acks := store.NewEscalationRunRepositorySQLC(fx.Runtime)
+		acknowledge := func(userID string) string {
+			r, err := resources.Create(ctx, &domain.Resource{Name: "m", Type: domain.ResourceHTTP, Target: "https://example.invalid/" + userID, IsActive: true, Interval: 60, Timeout: 10})
+			require.NoError(t, err)
+			inc, err := incidents.Create(ctx, &domain.Incident{ResourceID: r.ID, Cause: "connection_timeout", StartedAt: time.Now()})
+			require.NoError(t, err)
+			first, err := acks.Acknowledge(ctx, &domain.IncidentAcknowledgement{IncidentID: inc.ID, UserID: userID, Via: domain.AcknowledgedViaSession, At: time.Now()})
+			require.NoError(t, err)
+			require.True(t, first)
+			return inc.ID
+		}
+		oldInc, myInc := acknowledge("u-old"), acknowledge("u-me")
+
 		all, err := users.List(ctx)
 		require.NoError(t, err)
 		require.Len(t, all, 2)
@@ -219,6 +235,13 @@ func TestErasureRepository_ApplyAccount(t *testing.T) {
 		require.NoError(t, err, "authored update kept")
 		assert.Equal(t, "fixed by old", kept.Message)
 		assert.Empty(t, kept.PostedBy, "author removed")
+
+		ack, err := acks.GetAcknowledgement(ctx, oldInc)
+		require.NoError(t, err, "acknowledgement kept")
+		assert.Empty(t, ack.UserID, "author removed")
+		ack, err = acks.GetAcknowledgement(ctx, myInc)
+		require.NoError(t, err)
+		assert.Equal(t, "u-me", ack.UserID, "other author untouched")
 	})
 }
 

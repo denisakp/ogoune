@@ -54,6 +54,7 @@ function summary(over: Partial<PrivacySummary> = {}): PrivacySummary {
       { key: 'sessions', count: 3, manage_path: '/settings/sessions' },
       { key: 'api_keys', count: 2, manage_path: '/api-keys' },
       { key: 'incident_updates', count: 0, manage_path: '/incidents' },
+      { key: 'incident_acknowledgements', count: 2, manage_path: '/incidents' },
       { key: 'notification_channels', count: 1, manage_path: '/notifications' },
       { key: 'reports', count: 4, manage_path: '/reports' },
     ],
@@ -86,6 +87,8 @@ describe('PrivacyView (spec 094)', () => {
     expect(sessions.attributes('href')).toBe('/settings/sessions')
     expect(sessions.find('[data-test="privacy-count"]').text()).toBe('3')
     expect(w.find('[data-test="privacy-category-reports"] [data-test="privacy-count"]').text()).toBe('4')
+    const acks = w.find('[data-test="privacy-category-incident_acknowledgements"]')
+    expect(acks.text()).toContain('Incidents you acknowledged')
     expect(w.find('[data-test="privacy-not-personal"]').text()).toContain('host metrics')
   })
 

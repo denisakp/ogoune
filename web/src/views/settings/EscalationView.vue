@@ -4,7 +4,10 @@
  * Spec 059 US5 / FR-023..FR-026a / FR-039.
  */
 import { computed, onMounted, ref } from 'vue'
-import escalationService, { type EscalationPolicy } from '@/services/escalationService'
+import escalationService, {
+  type EscalationOverview,
+  type EscalationPolicy,
+} from '@/services/escalationService'
 import { fetchChannels } from '@/services/notificationChannelService'
 import type { NotificationChannel } from '@/types'
 import { useConfirm } from '@/composables/useConfirm'
@@ -18,12 +21,52 @@ const loading = ref(true)
 const modalOpen = ref(false)
 const editing = ref<EscalationPolicy | null>(null)
 
-const stats = computed(() => [
-  { label: 'Policies', value: String(policies.value.length), tip: '' },
-  { label: 'Resources covered', value: '—', tip: 'Backend metric pending' },
-  { label: 'Escalated (30d)', value: '—', tip: 'Backend metric pending' },
-  { label: 'Avg time to ack', value: '—', tip: 'Backend metric pending' },
-])
+// Null when it could not be read: the policies stay usable without it.
+const overview = ref<EscalationOverview | null>(null)
+const overviewFailed = ref(false)
+
+function duration(seconds: number): string {
+  if (seconds < 60) return `${seconds} s`
+  const min = Math.round(seconds / 60)
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  return h < 24 ? `${h} h ${min % 60} min` : `${Math.floor(h / 24)} d ${h % 24} h`
+}
+
+const stats = computed(() => {
+  const s = overview.value?.stats
+  const unread = overviewFailed.value ? 'Could not be read' : ''
+  const ack = s?.avg_ack_seconds
+  return [
+    { label: 'Policies', value: String(policies.value.length), tip: '' },
+    { label: 'Monitors covered', value: s ? String(s.covered_monitors ?? 0) : '—', tip: unread },
+    { label: 'Escalated (30d)', value: s ? String(s.escalated_30d ?? 0) : '—', tip: unread },
+    {
+      label: 'Avg time to ack (30d)',
+      value: ack == null ? '—' : duration(ack),
+      tip: s && ack == null ? 'Nothing acknowledged yet' : unread,
+    },
+  ]
+})
+
+const overviewByPolicy = computed(
+  () => new Map((overview.value?.policies ?? []).map((p) => [p.policy_id, p])),
+)
+
+let overviewRequest = 0
+async function loadOverview() {
+  const current = ++overviewRequest
+  try {
+    const o = await escalationService.overview()
+    if (current !== overviewRequest) return
+    overview.value = o
+    overviewFailed.value = false
+  } catch {
+    if (current !== overviewRequest) return
+    overview.value = null
+    overviewFailed.value = true
+  }
+}
 
 let reorderTimer: ReturnType<typeof setTimeout> | null = null
 const pendingReorder = ref(false)
@@ -36,6 +79,7 @@ function scheduleReorder() {
       const ids = policies.value.filter((p) => p.is_active).map((p) => p.id)
       const updated = await escalationService.reorder(ids)
       policies.value = updated
+      void loadOverview()
     } finally {
       pendingReorder.value = false
     }
@@ -44,6 +88,7 @@ function scheduleReorder() {
 
 async function reload() {
   loading.value = true
+  void loadOverview()
   try {
     const [pol, ch] = await Promise.all([escalationService.list(), fetchChannels()])
     policies.value = pol
@@ -83,6 +128,7 @@ async function onDelete(p: EscalationPolicy) {
   if (!ok) return
   await escalationService.delete(p.id)
   policies.value = policies.value.filter((x) => x.id !== p.id)
+  void loadOverview()
 }
 
 async function onToggle(p: EscalationPolicy) {
@@ -102,6 +148,7 @@ async function onToggle(p: EscalationPolicy) {
     steps: p.steps,
   })
   policies.value = policies.value.map((x) => (x.id === p.id ? next : x))
+  void loadOverview()
 }
 
 function moveUp(p: EscalationPolicy) {
@@ -157,20 +204,12 @@ defineExpose({
       <div>
         <h1 class="text-lg font-semibold text-default">Escalation policies</h1>
         <p class="text-sm text-muted">
-          Rules that decide who gets paged, when, and via which channels.
+          When an incident stays open, alert more channels step by step. The first policy in the
+          list that matches a monitor applies, alone.
         </p>
       </div>
       <UButton color="primary" icon="i-lucide-plus" @click="openCreate">New policy</UButton>
     </header>
-
-    <UAlert
-      data-testid="escalation-not-running"
-      color="warning"
-      variant="soft"
-      icon="i-lucide-triangle-alert"
-      title="Policies do not send anything yet"
-      description="You can prepare policies here, but Ogoune does not run them: no step is executed when an incident opens. To be alerted, use notification channels, reminders or PagerDuty."
-    />
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <div
@@ -206,6 +245,8 @@ defineExpose({
         v-for="(p, i) in policies"
         :key="p.id"
         :policy="p"
+        :overview="overviewByPolicy.get(p.id)"
+        :channels="channels"
         :can-move-up="i > 0"
         :can-move-down="i < policies.length - 1"
         @toggle="onToggle"

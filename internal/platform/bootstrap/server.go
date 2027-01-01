@@ -64,6 +64,12 @@ func RunServer(app *App) {
 		slog.Info("API server stopped gracefully")
 	}
 
+	if app.EscalationEngine != nil {
+		if err := app.EscalationEngine.Stop(shutdownCtx); err != nil {
+			slog.Warn("escalation messages still being sent, they are taken up again at the next start", "error", err)
+		}
+	}
+
 	slog.Info("shutting down background worker")
 	if app.Processor != nil {
 		app.Processor.Stop()

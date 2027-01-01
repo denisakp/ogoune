@@ -353,6 +353,37 @@ func (r *MaintenanceRepositorySQLC) Delete(ctx context.Context, id string) error
 	}
 }
 
+// HasEndedForResource compares the times in Go: SQLite stores them as text, in
+// the timezone they were written with.
+func (r *MaintenanceRepositorySQLC) HasEndedForResource(ctx context.Context, resourceID string, since, now time.Time) (bool, error) {
+	switch {
+	case r.pgQ != nil:
+		rows, err := r.pgQ.ListMaintenancesForResource(ctx, resourceID)
+		if err != nil {
+			return false, fmt.Errorf("sqlc: list maintenances of a resource: %w", err)
+		}
+		for _, row := range rows {
+			if maintenanceFromPG(row).EndedBetween(since, now) {
+				return true, nil
+			}
+		}
+		return false, nil
+	case r.sqliteQ != nil:
+		rows, err := r.sqliteQ.ListMaintenancesForResource(ctx, resourceID)
+		if err != nil {
+			return false, fmt.Errorf("sqlc: list maintenances of a resource: %w", err)
+		}
+		for _, row := range rows {
+			if maintenanceFromSQLite(row).EndedBetween(since, now) {
+				return true, nil
+			}
+		}
+		return false, nil
+	default:
+		return false, r.unconfigured()
+	}
+}
+
 func (r *MaintenanceRepositorySQLC) FindActiveForResource(ctx context.Context, resourceID string, now time.Time) ([]*domain.Maintenance, error) {
 	switch {
 	case r.pgQ != nil:

@@ -9,6 +9,7 @@ import (
 
 	"github.com/denisakp/ogoune/internal/correlation"
 	"github.com/denisakp/ogoune/internal/domain"
+	"github.com/denisakp/ogoune/internal/escalation"
 	"github.com/denisakp/ogoune/internal/maintenance"
 	"github.com/denisakp/ogoune/internal/monitoring"
 	"github.com/denisakp/ogoune/internal/scheduler"
@@ -28,7 +29,7 @@ func InitWorker(app *App) {
 		app.ComponentRepo,
 		"",
 		24*time.Hour,
-	).WithPublicBaseURL(app.Cfg.AppBaseURL)
+	).WithPublicBaseURL(app.Cfg.AppBaseURL).WithEscalationRuns(app.EscalationRunRepo)
 
 	if err := app.RuntimeScheduler.Start(context.Background(), NewResourceRepositoryAdapter(app.ResourceRepo)); err != nil {
 		slog.Error("failed to start scheduler runtime", "error", err)
@@ -37,7 +38,9 @@ func InitWorker(app *App) {
 
 	// Before anything that opens or closes incidents is built: the heartbeat
 	// detector below and the workers of both modes share it.
-	app.DetectorIncidentSvc = newMonitoringIncidentService(app)
+	incidents := newMonitoringIncidentService(app)
+	startEscalationEngine(app, incidents)
+	app.DetectorIncidentSvc = incidents
 
 	if app.SchedulerCfg.Mode == scheduler.ModeTimingWheel {
 		initTimingWheelWorker(app, enrichmentService)
@@ -122,6 +125,23 @@ func newMonitoringIncidentService(app *App) *monitoring.IncidentService {
 		svc.SetNotificationEmitter(app.NotificationFeedService)
 	}
 	return svc
+}
+
+// startEscalationEngine runs the escalation policies (spec 101), the same way in
+// both modes: the database is its only queue.
+func startEscalationEngine(app *App, incidents *monitoring.IncidentService) {
+	engine, err := escalation.New(escalation.Deps{
+		Runs: app.EscalationRunRepo, Acks: app.AcknowledgementRepo, Policies: app.EscalationRepo,
+		Resources: app.ResourceRepo, Incidents: app.IncidentRepo, EventSteps: app.IncidentEventStepRepo,
+		Channels: app.NotificationChannelRepo, Maintenances: app.MaintenanceRepo, Sender: incidents,
+	})
+	if err != nil {
+		slog.Error("failed to build the escalation engine", "error", err)
+		os.Exit(1)
+	}
+	incidents.WithEscalation(engine)
+	app.EscalationEngine = engine
+	engine.Start(escalation.ScanInterval)
 }
 
 // initTimingWheelWorker sets up the in-process dispatcher and daily expiry check for TimingWheel mode.

@@ -10,6 +10,9 @@ var (
 	// ErrResourceNotFound indicates the requested resource was not found
 	ErrResourceNotFound = errors.New("resource not found")
 
+	// ErrIncidentResolved is returned when an action needs an open incident.
+	ErrIncidentResolved = errors.New("incident is already resolved")
+
 	// ErrSchedulerSync indicates scheduler synchronization failed
 	ErrSchedulerSync = errors.New("scheduler synchronization failed")
 

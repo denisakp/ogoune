@@ -68,6 +68,10 @@ func (r *memoryRepo) Update(_ context.Context, m *domain.Maintenance) error {
 
 func (r *memoryRepo) Delete(context.Context, string) error { return nil }
 
+func (*memoryRepo) HasEndedForResource(context.Context, string, time.Time, time.Time) (bool, error) {
+	return false, nil
+}
+
 func (r *memoryRepo) FindActiveForResource(context.Context, string, time.Time) ([]*domain.Maintenance, error) {
 	return nil, nil
 }
