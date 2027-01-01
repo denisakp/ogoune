@@ -13,7 +13,8 @@ func InitServices(app *App) {
 
 	enrichmentService := service.NewEnrichmentService(30 * time.Second)
 	app.ResourceService = service.NewResourceService(app.ResourceRepo, app.IncidentRepo, app.TagsRepo, app.NotificationChannelRepo, app.SchedulerAdapter, app.MonitoringActivityRepo, enrichmentService, app.ComponentService).
-		WithResourceHealth(app.ResourceHealthRepo)
+		WithResourceHealth(app.ResourceHealthRepo).
+		WithHeartbeatIncidents(app.DetectorIncidentSvc) // set by InitWorker, which runs first
 
 	// NotificationFeedService is built in InitDatabase — InitWorker
 	// runs before InitServices and needs it as the incident emitter.

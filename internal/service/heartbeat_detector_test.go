@@ -7,17 +7,46 @@ import (
 	"time"
 
 	"github.com/denisakp/ogoune/internal/domain"
+	"github.com/denisakp/ogoune/internal/port"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-var _ missedHeartbeatQuerier = (*mockHeartbeatRepo)(nil)
+var _ heartbeatStore = (*mockHeartbeatRepo)(nil)
 
-// --- mock repository (implements only missedHeartbeatQuerier) ---
+// --- mock repository (implements only heartbeatStore) ---
 
 type mockHeartbeatRepo struct {
 	resources []*domain.Resource
 	err       error
+	down      []string // monitors marked down
+	stateErr  error
+}
+
+func (m *mockHeartbeatRepo) UpdateMonitoringState(_ context.Context, id string, req port.UpdateMonitoringStateRequest) error {
+	if m.stateErr != nil {
+		return m.stateErr
+	}
+	if req.Status != nil && *req.Status == domain.StatusDown {
+		m.down = append(m.down, id)
+	}
+	return nil
+}
+
+// mockWindows says which monitors are in maintenance.
+type mockWindows struct {
+	active map[string]bool
+	err    error
+}
+
+func (m mockWindows) FindActiveForResource(_ context.Context, id string, _ time.Time) ([]*domain.Maintenance, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	if m.active[id] {
+		return []*domain.Maintenance{{}}, nil
+	}
+	return nil, nil
 }
 
 func (m *mockHeartbeatRepo) FindMissedHeartbeats(_ context.Context, _ time.Time, _ int) ([]*domain.Resource, error) {
@@ -64,7 +93,7 @@ func makeHeartbeatResource(id string) *domain.Resource {
 func TestHeartbeatDetector_NoMissed(t *testing.T) {
 	repo := &mockHeartbeatRepo{resources: nil}
 	incidents := &mockHeartbeatIncidents{}
-	svc := NewHeartbeatDetectorService(repo, incidents)
+	svc := NewHeartbeatDetectorService(repo, mockWindows{}, incidents)
 
 	err := svc.Detect(context.Background())
 	require.NoError(t, err)
@@ -79,7 +108,7 @@ func TestHeartbeatDetector_ThreeMissed_AllSucceed(t *testing.T) {
 	}
 	repo := &mockHeartbeatRepo{resources: resources}
 	incidents := &mockHeartbeatIncidents{}
-	svc := NewHeartbeatDetectorService(repo, incidents)
+	svc := NewHeartbeatDetectorService(repo, mockWindows{}, incidents)
 
 	err := svc.Detect(context.Background())
 	require.NoError(t, err)
@@ -96,7 +125,7 @@ func TestHeartbeatDetector_ThreeMissed_AllSucceed(t *testing.T) {
 func TestHeartbeatDetector_QueryError_ReturnsError(t *testing.T) {
 	repo := &mockHeartbeatRepo{err: errors.New("db unavailable")}
 	incidents := &mockHeartbeatIncidents{}
-	svc := NewHeartbeatDetectorService(repo, incidents)
+	svc := NewHeartbeatDetectorService(repo, mockWindows{}, incidents)
 
 	err := svc.Detect(context.Background())
 	assert.Error(t, err)
@@ -114,7 +143,7 @@ func TestHeartbeatDetector_FireAndForget_OnIncidentFailure(t *testing.T) {
 	incidents := &mockHeartbeatIncidents{
 		errors: []error{nil, errors.New("incident svc down"), nil},
 	}
-	svc := NewHeartbeatDetectorService(repo, incidents)
+	svc := NewHeartbeatDetectorService(repo, mockWindows{}, incidents)
 
 	// Fire-and-forget: Detect should not return error even when one incident call fails
 	err := svc.Detect(context.Background())
@@ -136,7 +165,7 @@ func TestHeartbeatDetector_CheckResultHasMissedHeartbeatCause(t *testing.T) {
 		capturedResult = result
 	}
 
-	svc := NewHeartbeatDetectorService(repo, incidents)
+	svc := NewHeartbeatDetectorService(repo, mockWindows{}, incidents)
 	err := svc.Detect(context.Background())
 	require.NoError(t, err)
 
@@ -191,7 +220,7 @@ func TestHeartbeatDetector_BackoffCappedAt60Minutes(t *testing.T) {
 func TestHeartbeatDetectorService_Start_ReturnsImmediatelyOnCancelledContext(t *testing.T) {
 	repo := &mockHeartbeatRepo{}
 	incidents := &mockHeartbeatIncidents{}
-	svc := NewHeartbeatDetectorService(repo, incidents)
+	svc := NewHeartbeatDetectorService(repo, mockWindows{}, incidents)
 
 	// Cancelled context → Start should return an error immediately (fail-fast)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -205,7 +234,7 @@ func TestHeartbeatDetectorService_Start_LaunchesGoroutineAndRunsDetection(t *tes
 	detected := make(chan struct{}, 1)
 	repo := &mockHeartbeatRepo{}
 	incidents := &captureIncident{fn: nil}
-	svc := NewHeartbeatDetectorService(repo, incidents)
+	svc := NewHeartbeatDetectorService(repo, mockWindows{}, incidents)
 	// Intercept Detect by tracking the next mock call
 	repo.resources = []*domain.Resource{}
 
@@ -229,4 +258,44 @@ func TestHeartbeatDetectorService_Start_LaunchesGoroutineAndRunsDetection(t *tes
 	case <-time.After(1 * time.Second):
 		t.Fatal("detector goroutine did not start within timeout")
 	}
+}
+
+func TestHeartbeatDetector_MarksDownOnlyAfterTheIncidentExists(t *testing.T) {
+	repo := &mockHeartbeatRepo{resources: []*domain.Resource{makeHeartbeatResource("r1"), makeHeartbeatResource("r2")}}
+	incidents := &mockHeartbeatIncidents{errors: []error{errors.New("db unavailable"), nil}}
+
+	require.NoError(t, NewHeartbeatDetectorService(repo, mockWindows{}, incidents).Detect(context.Background()))
+
+	// r1 stays up, so the next cycle finds it again and retries the alert.
+	assert.Equal(t, []string{"r2"}, repo.down)
+}
+
+func TestHeartbeatDetector_SilentDuringMaintenance(t *testing.T) {
+	repo := &mockHeartbeatRepo{resources: []*domain.Resource{makeHeartbeatResource("r1"), makeHeartbeatResource("r2")}}
+	incidents := &mockHeartbeatIncidents{}
+
+	svc := NewHeartbeatDetectorService(repo, mockWindows{active: map[string]bool{"r1": true}}, incidents)
+	require.NoError(t, svc.Detect(context.Background()))
+
+	require.Len(t, incidents.calls, 1)
+	assert.Equal(t, "r2", incidents.calls[0].ID)
+	assert.Equal(t, []string{"r2"}, repo.down)
+}
+
+func TestHeartbeatDetector_AlertsWhenMaintenanceCannotBeRead(t *testing.T) {
+	repo := &mockHeartbeatRepo{resources: []*domain.Resource{makeHeartbeatResource("r1")}}
+	incidents := &mockHeartbeatIncidents{}
+
+	svc := NewHeartbeatDetectorService(repo, mockWindows{err: errors.New("db unavailable")}, incidents)
+	require.NoError(t, svc.Detect(context.Background()))
+
+	assert.Len(t, incidents.calls, 1)
+}
+
+// In PostgreSQL + Redis mode the detector used to be built before the incident
+// service existed: the first missed ping then stopped the whole server.
+func TestHeartbeatDetector_RefusesToStartWithoutIncidents(t *testing.T) {
+	var missing port.MonitoringIncidentProcessor
+	svc := NewHeartbeatDetectorService(&mockHeartbeatRepo{}, mockWindows{}, missing)
+	assert.Error(t, svc.Start(context.Background(), time.Hour))
 }

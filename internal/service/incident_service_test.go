@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -11,91 +12,70 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// buildRecoveryTestService creates a minimal ResourceService suitable for recovery tests.
-func buildRecoveryTestService(resources *fake.ResourceFake, incidents *fake.IncidentFake) *ResourceService {
-	return &ResourceService{
-		resources: resources,
-		incidents: incidents,
-	}
+// stubResolver counts the recoveries asked for. The full behaviour, alerts
+// included, is covered by heartbeat_lifecycle_test.go.
+type stubResolver struct {
+	calls chan string
+	err   error
 }
 
-func TestHandleHeartbeatRecovery_UpdatesStatusToUp(t *testing.T) {
-	resourceRepo := fake.NewResourceFake()
-	incidentRepo := fake.NewIncidentFake()
+func (s *stubResolver) ResolveIncident(_ context.Context, r *domain.Resource, _ domain.CheckResult) error {
+	s.calls <- r.ID
+	return s.err
+}
 
-	resource := &domain.Resource{
-		Base:     domain.Base{ID: "hb-r1"},
-		Name:     "Backup",
-		Type:     domain.ResourceHeartbeat,
-		IsActive: true,
-		Status:   domain.StatusDown,
-	}
-	_, err := resourceRepo.Create(context.Background(), resource)
+func recoveryFixture(t *testing.T, status domain.ResourceStatus, resolverErr error) (*ResourceService, *fake.ResourceFake, *stubResolver, *domain.Resource) {
+	t.Helper()
+	resources := fake.NewResourceFake()
+	r := &domain.Resource{Base: domain.Base{ID: "hb"}, Name: "Backup", Type: domain.ResourceHeartbeat, IsActive: true, Status: status}
+	_, err := resources.Create(context.Background(), r)
 	require.NoError(t, err)
+	resolver := &stubResolver{calls: make(chan string, 10), err: resolverErr}
+	return (&ResourceService{resources: resources}).WithHeartbeatIncidents(resolver), resources, resolver, r
+}
 
-	svc := buildRecoveryTestService(resourceRepo, incidentRepo)
-	err = svc.HandleHeartbeatRecovery(context.Background(), resource)
-	require.NoError(t, err)
+func waitRecoveryEnd(t *testing.T, s *ResourceService, id string) {
+	t.Helper()
+	require.Eventually(t, func() bool {
+		s.recoveries.mu.Lock()
+		defer s.recoveries.mu.Unlock()
+		return !s.recoveries.running[id]
+	}, 2*time.Second, time.Millisecond)
+}
 
-	updated, err := resourceRepo.FindByID(context.Background(), resource.ID)
+func TestHandleHeartbeatRecovery_DownBecomesUp(t *testing.T) {
+	svc, resources, resolver, r := recoveryFixture(t, domain.StatusDown, nil)
+	require.NoError(t, svc.HandleHeartbeatRecovery(context.Background(), r))
+	waitRecoveryEnd(t, svc, r.ID)
+
+	updated, err := resources.FindByID(context.Background(), r.ID)
 	require.NoError(t, err)
 	assert.Equal(t, domain.StatusUp, updated.Status)
+	assert.Len(t, resolver.calls, 1)
 }
 
-func TestHandleHeartbeatRecovery_ResolvesActiveIncident(t *testing.T) {
-	resourceRepo := fake.NewResourceFake()
-	incidentRepo := fake.NewIncidentFake()
-
-	resource := &domain.Resource{
-		Base:     domain.Base{ID: "hb-r2"},
-		Name:     "Cron",
-		Type:     domain.ResourceHeartbeat,
-		IsActive: true,
-		Status:   domain.StatusDown,
+func TestHandleHeartbeatRecovery_FailureKeepsTheMonitorDown(t *testing.T) {
+	svc, resources, resolver, r := recoveryFixture(t, domain.StatusDown, errors.New("db unavailable"))
+	for range 2 {
+		require.NoError(t, svc.HandleHeartbeatRecovery(context.Background(), r))
+		waitRecoveryEnd(t, svc, r.ID)
 	}
-	_, err := resourceRepo.Create(context.Background(), resource)
-	require.NoError(t, err)
 
-	started := time.Now().Add(-5 * time.Minute)
-	incident := &domain.Incident{
-		ResourceID: resource.ID,
-		Cause:      "missed_heartbeat",
-		StartedAt:  started,
-	}
-	_, err = incidentRepo.Create(context.Background(), incident)
+	updated, err := resources.FindByID(context.Background(), r.ID)
 	require.NoError(t, err)
-
-	svc := buildRecoveryTestService(resourceRepo, incidentRepo)
-	err = svc.HandleHeartbeatRecovery(context.Background(), resource)
-	require.NoError(t, err)
-
-	// The incident should now be resolved (ResolvedAt set)
-	incidents, err := incidentRepo.FindByResource(context.Background(), resource.ID, 10, 0)
-	require.NoError(t, err)
-	require.Len(t, incidents, 1)
-	assert.NotNil(t, incidents[0].ResolvedAt, "incident must be resolved after heartbeat recovery")
+	assert.Equal(t, domain.StatusDown, updated.Status, "the next ping must be able to retry")
+	assert.Len(t, resolver.calls, 2)
 }
 
-func TestHandleHeartbeatRecovery_NoActiveIncident_IsNoop(t *testing.T) {
-	resourceRepo := fake.NewResourceFake()
-	incidentRepo := fake.NewIncidentFake()
-
-	resource := &domain.Resource{
-		Base:     domain.Base{ID: "hb-r3"},
-		Name:     "NoIncident",
-		Type:     domain.ResourceHeartbeat,
-		IsActive: true,
-		Status:   domain.StatusDown,
+func TestHandleHeartbeatRecovery_UpIsCheckedOncePerStart(t *testing.T) {
+	svc, _, resolver, r := recoveryFixture(t, domain.StatusUp, nil)
+	for range 3 {
+		require.NoError(t, svc.HandleHeartbeatRecovery(context.Background(), r))
+		waitRecoveryEnd(t, svc, r.ID)
 	}
-	_, err := resourceRepo.Create(context.Background(), resource)
-	require.NoError(t, err)
+	assert.Len(t, resolver.calls, 1)
+}
 
-	svc := buildRecoveryTestService(resourceRepo, incidentRepo)
-	err = svc.HandleHeartbeatRecovery(context.Background(), resource)
-	// No active incident: recovery still succeeds (idempotent)
-	require.NoError(t, err)
-
-	updated, err := resourceRepo.FindByID(context.Background(), resource.ID)
-	require.NoError(t, err)
-	assert.Equal(t, domain.StatusUp, updated.Status)
+func TestHandleHeartbeatRecovery_WithoutIncidentServiceIsAnError(t *testing.T) {
+	assert.Error(t, (&ResourceService{}).HandleHeartbeatRecovery(context.Background(), &domain.Resource{}))
 }

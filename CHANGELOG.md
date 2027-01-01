@@ -7,6 +7,10 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A heartbeat monitor alerts every time, and says when the job is back.** When a ping was missed, the monitor stayed "up" and its incident was never closed: no recovery alert, and no alert at all for later misses. It now goes down, recovers at the next ping, and alerts again. It also stays silent during a maintenance window. **Heartbeat monitors can now appear as down on your status page.**
+- **With PostgreSQL + Redis, a missed heartbeat no longer stops the server.**
+- **An incident is closed when its monitor flaps and then comes back up.** It stayed open for ever, without a recovery alert.
+- **Incidents left open by these defects are closed after the upgrade,** at the next successful check or ping. Each one sends its recovery alert, even for an old outage.
 - **Recurring maintenance windows work on SQLite.** They were saved but never became active, so checks went on alerting during the slot. They now open and close on time, in the timezone you chose, and a restart in the middle of a slot changes nothing. **A recurring window you created earlier on SQLite starts applying after the upgrade:** check that you still want it.
 - **The "until" date of a recurring window includes that day** when set from the web interface.
 - **An uploaded status page logo is displayed and kept.** It was stored where the server did not serve it, outside the volume. Logos now go to `UPLOADS_DIR` (`/data/uploads` in the image) and also show on a custom domain. Upload your logo again after upgrading.

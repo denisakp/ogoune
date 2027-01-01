@@ -35,6 +35,10 @@ func InitWorker(app *App) {
 		os.Exit(1)
 	}
 
+	// Before anything that opens or closes incidents is built: the heartbeat
+	// detector below and the workers of both modes share it.
+	app.DetectorIncidentSvc = newMonitoringIncidentService(app)
+
 	if app.SchedulerCfg.Mode == scheduler.ModeTimingWheel {
 		initTimingWheelWorker(app, enrichmentService)
 	} else {
@@ -43,7 +47,8 @@ func InitWorker(app *App) {
 
 	runStartupPendingNotificationRetry(context.Background(), pendingRetryService)
 
-	heartbeatDetector := service.NewHeartbeatDetectorService(app.ResourceRepo, app.DetectorIncidentSvc)
+	heartbeatDetector := service.NewHeartbeatDetectorService(app.ResourceRepo, app.MaintenanceRepo, app.DetectorIncidentSvc).
+		WithComponents(app.ComponentService)
 	if err := startHeartbeatDetector(context.Background(), heartbeatDetector, 60*time.Second); err != nil {
 		slog.Error("failed to start heartbeat detector", "error", err)
 		os.Exit(1)
@@ -95,6 +100,30 @@ func InitWorker(app *App) {
 	}
 }
 
+// newMonitoringIncidentService builds the incident lifecycle service. There is
+// one per process, whatever the runtime mode, so both modes alert alike.
+// app.AsynqClient is nil in TimingWheel mode.
+func newMonitoringIncidentService(app *App) *monitoring.IncidentService {
+	svc := monitoring.NewIncidentService(
+		app.IncidentRepo,
+		app.IncidentEventStepRepo,
+		app.NotificationRepo,
+		app.NotificationChannelRepo,
+		app.IncidentDiagnosticsRepo,
+		app.AsynqClient,
+	).
+		WithCorrelator(correlation.New(app.HostEventRepo, app.HostRepo)). // causal narrative on down alerts (spec 091)
+		WithHosts(app.HostRepo).                                          // freeze the host declaration at creation (spec 093)
+		WithPublicBaseURL(app.Cfg.AppBaseURL)                             // PagerDuty links back to the incident (spec 096)
+	if app.IncidentUpdateService != nil {
+		svc.SetUpdateSeeder(app.IncidentUpdateService)
+	}
+	if app.NotificationFeedService != nil {
+		svc.SetNotificationEmitter(app.NotificationFeedService)
+	}
+	return svc
+}
+
 // initTimingWheelWorker sets up the in-process dispatcher and daily expiry check for TimingWheel mode.
 func initTimingWheelWorker(app *App, enrichmentService *service.EnrichmentService) {
 	slog.Info("TimingWheel scheduler started")
@@ -112,29 +141,7 @@ func initTimingWheelWorker(app *App, enrichmentService *service.EnrichmentServic
 	strategies := BuildStrategies(app.MetricsRecorder)
 	executor := domain.NewCheckExecutor(strategies, app.MetricsRecorder)
 
-	incidentService := monitoring.NewIncidentService(
-		app.IncidentRepo,
-		app.IncidentEventStepRepo,
-		app.NotificationRepo,
-		app.NotificationChannelRepo,
-		app.IncidentDiagnosticsRepo,
-		nil,
-	)
-	// The causal narrative on down alerts (spec 091). Wired at BOTH monitoring
-	// service construction sites in this file: wiring one would give the
-	// timing-wheel and Asynq runtimes different alert content.
-	incidentService = incidentService.WithCorrelator(correlation.New(app.HostEventRepo, app.HostRepo)).
-		WithHosts(app.HostRepo).              // spec 093: freeze the declaration at creation, same two-site rule
-		WithPublicBaseURL(app.Cfg.AppBaseURL) // spec 096: PagerDuty links back to the incident, same two-site rule
-	if app.IncidentUpdateService != nil {
-		incidentService.SetUpdateSeeder(app.IncidentUpdateService)
-	}
-	if app.NotificationFeedService != nil {
-		incidentService.SetNotificationEmitter(app.NotificationFeedService)
-	}
-	app.DetectorIncidentSvc = incidentService
-
-	monitoringHandler := worker.NewMonitoringTaskHandler(app.ResourceRepo, app.MonitoringActivityRepo, app.MaintenanceRepo, app.IncidentDiagnosticsRepo, executor, incidentService, app.ComponentService, app.ConfirmationScheduler).
+	monitoringHandler := worker.NewMonitoringTaskHandler(app.ResourceRepo, app.MonitoringActivityRepo, app.MaintenanceRepo, app.IncidentDiagnosticsRepo, executor, app.DetectorIncidentSvc, app.ComponentService, app.ConfirmationScheduler).
 		WithResourceHealth(app.ResourceHealthRepo).
 		WithRounds(newRoundRunner(app, executor))
 
@@ -327,29 +334,7 @@ func initAsynqProcessor(app *App, enrichmentService *service.EnrichmentService) 
 	strategies := BuildStrategies(app.MetricsRecorder)
 	executor := domain.NewCheckExecutor(strategies, app.MetricsRecorder)
 
-	incidentService := monitoring.NewIncidentService(
-		app.IncidentRepo,
-		app.IncidentEventStepRepo,
-		app.NotificationRepo,
-		app.NotificationChannelRepo,
-		app.IncidentDiagnosticsRepo,
-		app.AsynqClient,
-	)
-	// The causal narrative on down alerts (spec 091). Wired at BOTH monitoring
-	// service construction sites in this file: wiring one would give the
-	// timing-wheel and Asynq runtimes different alert content.
-	incidentService = incidentService.WithCorrelator(correlation.New(app.HostEventRepo, app.HostRepo)).
-		WithHosts(app.HostRepo).              // spec 093: freeze the declaration at creation, same two-site rule
-		WithPublicBaseURL(app.Cfg.AppBaseURL) // spec 096: PagerDuty links back to the incident, same two-site rule
-	if app.IncidentUpdateService != nil {
-		incidentService.SetUpdateSeeder(app.IncidentUpdateService)
-	}
-	if app.NotificationFeedService != nil {
-		incidentService.SetNotificationEmitter(app.NotificationFeedService)
-	}
-	app.DetectorIncidentSvc = incidentService
-
-	monitoringHandler := worker.NewMonitoringTaskHandler(app.ResourceRepo, app.MonitoringActivityRepo, app.MaintenanceRepo, app.IncidentDiagnosticsRepo, executor, incidentService, app.ComponentService, app.ConfirmationScheduler).
+	monitoringHandler := worker.NewMonitoringTaskHandler(app.ResourceRepo, app.MonitoringActivityRepo, app.MaintenanceRepo, app.IncidentDiagnosticsRepo, executor, app.DetectorIncidentSvc, app.ComponentService, app.ConfirmationScheduler).
 		WithResourceHealth(app.ResourceHealthRepo).
 		WithRounds(newRoundRunner(app, executor))
 	maintenanceTaskHandler := maintenance.NewTaskHandler(app.MaintenanceRepo, &maintenance.AsynqClientAdapter{Client: app.AsynqClient})

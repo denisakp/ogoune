@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -73,12 +74,10 @@ func (h *PingHandler) Ping(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// If the monitor was down, resolve any active incident (recovery path).
-	if resource.Status == domain.StatusDown {
-		if err := h.resourceService.HandleHeartbeatRecovery(r.Context(), resource); err != nil {
-			// Non-fatal: log and continue; ping was recorded successfully.
-			_ = err
-		}
+	// The service decides whether there is something to recover. Non-fatal: the
+	// ping itself is recorded.
+	if err := h.resourceService.HandleHeartbeatRecovery(r.Context(), resource); err != nil {
+		slog.Error("heartbeat recovery not started", "resource_id", resource.ID, "error", err)
 	}
 
 	respondJSON(w, http.StatusOK, map[string]string{

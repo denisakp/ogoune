@@ -39,6 +39,9 @@ type ResourceService struct {
 	// (spec 088). Optional: nil simply means no health is attached, so no existing
 	// constructor call site changes.
 	resourceHealth port.ResourceHealthRepository
+	// heartbeatIncidents closes incidents when a heartbeat monitor is pinged again.
+	heartbeatIncidents heartbeatIncidentResolver
+	recoveries         heartbeatRecoveries
 }
 
 // WithResourceHealth attaches the database-health store. Separate from the

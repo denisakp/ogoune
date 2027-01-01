@@ -6,12 +6,13 @@ import (
 	"time"
 
 	"github.com/denisakp/ogoune/internal/domain"
+	"github.com/denisakp/ogoune/internal/port"
 	"github.com/denisakp/ogoune/internal/service"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// stubDetectorRepo satisfies missedHeartbeatQuerier (unexported interface in service pkg).
+// stubDetectorRepo satisfies heartbeatStore and heartbeatMaintenance (unexported interface in service pkg).
 type stubDetectorRepo struct {
 	runCh chan struct{}
 }
@@ -26,6 +27,14 @@ func (s *stubDetectorRepo) FindMissedHeartbeats(_ context.Context, _ time.Time, 
 	return nil, nil
 }
 
+func (s *stubDetectorRepo) UpdateMonitoringState(context.Context, string, port.UpdateMonitoringStateRequest) error {
+	return nil
+}
+
+func (s *stubDetectorRepo) FindActiveForResource(context.Context, string, time.Time) ([]*domain.Maintenance, error) {
+	return nil, nil
+}
+
 // stubDetectorIncidents satisfies heartbeatIncidentManager (unexported interface in service pkg).
 type stubDetectorIncidents struct{}
 
@@ -34,7 +43,7 @@ func (s *stubDetectorIncidents) CreateIncident(_ context.Context, _ *domain.Reso
 }
 
 func newTestDetector() *service.HeartbeatDetectorService {
-	return service.NewHeartbeatDetectorService(&stubDetectorRepo{}, &stubDetectorIncidents{})
+	return service.NewHeartbeatDetectorService(&stubDetectorRepo{}, &stubDetectorRepo{}, &stubDetectorIncidents{})
 }
 
 // TestStartupHeartbeatDetector_RegistrationSucceeds verifies startHeartbeatDetector
@@ -73,7 +82,7 @@ func TestStartupHeartbeatDetector_NilDetector_ReturnsError(t *testing.T) {
 func TestHeartbeatDetector_CadenceReliability(t *testing.T) {
 	runCh := make(chan struct{}, 10)
 	repo := &stubDetectorRepo{runCh: runCh}
-	detector := service.NewHeartbeatDetectorService(repo, &stubDetectorIncidents{})
+	detector := service.NewHeartbeatDetectorService(repo, repo, &stubDetectorIncidents{})
 
 	ctx, cancel := context.WithCancel(context.Background())
 
