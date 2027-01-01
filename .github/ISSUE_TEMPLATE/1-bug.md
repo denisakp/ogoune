@@ -20,7 +20,6 @@ assignees: []
 | Deployment          | <!-- Docker Compose / Kubernetes / bare metal --> |
 | Database            | <!-- SQLite / PostgreSQL -->                      |
 | Browser (if UI bug) | <!-- e.g. Chrome 124 / Firefox 126 -->            |
-| Edition             | <!-- CE / EE -->                                  |
 
 ## Steps to Reproduce
 

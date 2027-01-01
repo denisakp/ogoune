@@ -75,7 +75,7 @@ func initTimingWheelScheduler(app *App, schedulerCfg *scheduler.Config) {
 }
 
 func initAsynqScheduler(app *App, schedulerCfg *scheduler.Config) {
-	slog.Info("using Asynq scheduler (SaaS Edition with Redis)")
+	slog.Info("using Asynq scheduler (Redis)")
 
 	redisOpt := asynq.RedisClientOpt{
 		Addr: config.GetEnv("REDIS_URL", "localhost:6379"),

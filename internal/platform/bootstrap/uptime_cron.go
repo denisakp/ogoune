@@ -8,7 +8,7 @@ import (
 )
 
 // StartUptimeAggregator launches a background loop that recomputes daily
-// uptime aggregates every `interval`. Edition-agnostic: a goroutine ticker
+// uptime aggregates every `interval`. Runs in every mode: a goroutine ticker
 // works identically under TimingWheel (CE) and Asynq (EE) since the work
 // is purely DB-bound and idempotent. Returns a cancel function the caller
 // must invoke on shutdown.

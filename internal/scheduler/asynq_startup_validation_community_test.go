@@ -110,7 +110,7 @@ func TestAsynqStartupExplicitModeWithoutRedis(t *testing.T) {
 func TestAsynqVsTimingWheelChoice(t *testing.T) {
 	// Community operator has two choices:
 	// 1. Use timingwheel (default, no Redis needed)
-	// 2. Explicitly use asynq and provide Redis (SaaS choice)
+	// 2. Explicitly use asynq and provide Redis (Redis choice)
 
 	// Choice 1: Default Community path (no Redis needed)
 	timingwheelMode := DetectMode("", "sqlite")
