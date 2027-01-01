@@ -23,7 +23,7 @@ The reverse order also works — a newer agent streams to an older server — bu
 
 ## What is guaranteed
 
-Every build is tested by restoring a database **written by an earlier released version** (both SQLite and PostgreSQL), running the new migrations against it, and checking that every table survives with the same rows, byte-for-byte on the columns that existed before. The releases covered are v1.0.0-beta.4 and every release from v1.0.0-beta.7 to v1.0.0-beta.12. A migration that rewrote or dropped existing data would not pass CI.
+Every build is tested by restoring a database **written by an earlier released version** (both SQLite and PostgreSQL), running the new migrations against it, and checking that every table survives with the same rows, byte-for-byte on the columns that existed before. The releases covered are v1.0.0-beta.4 and every release from v1.0.0-beta.7 to v1.0.0-beta.13. A migration that rewrote or dropped existing data would not pass CI.
 
 Migrations are forward-only and additive. A migration file is never edited after release; a correction is a new migration.
 
