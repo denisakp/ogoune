@@ -1342,6 +1342,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/escalation/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the escalation policies cover, and their figures over 30 days */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_EscalationOverviewResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/heartbeat/ping/{slug}": {
         parameters: {
             query?: never;
@@ -6695,6 +6749,23 @@ export interface components {
             status?: string;
             step?: number;
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.EscalationOverviewResponse": {
+            policies?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.EscalationPolicyOverviewResponse"][];
+            stats?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.EscalationStatsResponse"];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.EscalationPolicyOverviewResponse": {
+            /** @description CoveredMonitors leaves out the monitors taken by a policy above this one. */
+            covered_monitors?: number;
+            policy_id?: string;
+            problems?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.EscalationProblemResponse"][];
+            scope_label?: string;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.EscalationProblemResponse": {
+            /** @description Kind is "scope_missing", "no_monitor" or "step_unreachable". */
+            kind?: string;
+            /** @description Step is set for "step_unreachable" only. */
+            step?: number;
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.EscalationResponse": {
             deliveries?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.EscalationDeliveryResponse"][];
             /**
@@ -6713,6 +6784,20 @@ export interface components {
             /** @description State is "waiting", "held" or "ended". */
             state?: string;
             total_steps?: number;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.EscalationStatsResponse": {
+            /**
+             * @description AvgAckSeconds is the average time between opening and acknowledgement over
+             *     the same period; null when nothing was acknowledged.
+             */
+            avg_ack_seconds?: number;
+            covered_monitors?: number;
+            /**
+             * @description Escalated30d counts the incidents opened in the last 30 days that sent at
+             *     least one step.
+             */
+            escalated_30d?: number;
+            policies?: number;
         };
         "github_com_denisakp_ogoune_internal_dto_v1.FieldError": {
             field?: string;
@@ -7331,6 +7416,10 @@ export interface components {
         };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_ErasureResultResponse": {
             data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErasureResultResponse"];
+            meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_EscalationOverviewResponse": {
+            data?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.EscalationOverviewResponse"];
             meta?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.MetaResponse"];
         };
         "github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_HeartbeatPingResponse": {

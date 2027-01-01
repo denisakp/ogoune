@@ -8,6 +8,7 @@ const createMock = vi.fn()
 const updateMock = vi.fn()
 const deleteMock = vi.fn()
 const reorderMock = vi.fn()
+const overviewMock = vi.fn()
 vi.mock('@/services/escalationService', () => ({
   default: {
     list: (...a: unknown[]) => listMock(...a),
@@ -15,6 +16,7 @@ vi.mock('@/services/escalationService', () => ({
     update: (...a: unknown[]) => updateMock(...a),
     delete: (...a: unknown[]) => deleteMock(...a),
     reorder: (...a: unknown[]) => reorderMock(...a),
+    overview: (...a: unknown[]) => overviewMock(...a),
   },
 }))
 
@@ -32,7 +34,7 @@ vi.mock('@/components/settings/escalation/PolicyCard.vue', () => ({
   default: {
     name: 'PolicyCard',
     template: '<div :data-testid="`card-${policy.id}`">{{ policy.name }}</div>',
-    props: ['policy', 'canMoveUp', 'canMoveDown'],
+    props: ['policy', 'overview', 'channels', 'canMoveUp', 'canMoveDown'],
   },
 }))
 
@@ -90,6 +92,11 @@ beforeEach(() => {
   updateMock.mockReset()
   deleteMock.mockReset()
   reorderMock.mockReset()
+  overviewMock.mockReset()
+  overviewMock.mockResolvedValue({
+    stats: { policies: 0, covered_monitors: 0, escalated_30d: 0, avg_ack_seconds: null },
+    policies: [],
+  })
   fetchChannelsMock.mockReset()
   confirmMock.mockReset()
   vi.useFakeTimers()
@@ -108,26 +115,42 @@ describe('EscalationView', () => {
     expect(vm.policies.map((p) => p.id)).toEqual(['a', 'b'])
   })
 
-  it('stats render 4 KPIs with placeholders for backend-pending metrics', async () => {
+  it('shows the real figures, and no notice that policies do nothing', async () => {
+    listMock.mockResolvedValue([mkPolicy({ id: 'a' })])
+    fetchChannelsMock.mockResolvedValue([])
+    overviewMock.mockResolvedValue({
+      stats: { policies: 1, covered_monitors: 7, escalated_30d: 3, avg_ack_seconds: 412 },
+      policies: [{ policy_id: 'a', scope_label: 'Payments', covered_monitors: 7, problems: [] }],
+    })
+    const w = mount(EscalationView)
+    await flushPromises()
+    expect((w.vm as unknown as Vm).stats.map((s) => s.value)).toEqual(['1', '7', '3', '7 min'])
+    expect(w.text()).not.toContain('do not send anything')
+    expect(w.findComponent({ name: 'PolicyCard' }).props('overview').scope_label).toBe('Payments')
+  })
+
+  it('leaves the average empty when nothing was acknowledged', async () => {
     listMock.mockResolvedValue([])
     fetchChannelsMock.mockResolvedValue([])
     const w = mount(EscalationView)
     await flushPromises()
-    const vm = w.vm as unknown as Vm
-    expect(vm.stats.length).toBe(4)
-    expect(vm.stats[0]).toEqual({ label: 'Policies', value: '0', tip: '' })
-    expect(vm.stats[1].value).toBe('—')
-    expect(vm.stats[1].tip).toContain('Backend metric pending')
+    const ack = (w.vm as unknown as Vm).stats[3]
+    expect(ack).toEqual({
+      label: 'Avg time to ack (30d)',
+      value: '—',
+      tip: 'Nothing acknowledged yet',
+    })
   })
 
-  it('warns that policies are not run, with and without policies', async () => {
+  it('keeps the policies usable when the figures cannot be read', async () => {
+    listMock.mockResolvedValue([mkPolicy({ id: 'a' })])
     fetchChannelsMock.mockResolvedValue([])
-    for (const list of [[], [mkPolicy({ id: 'a' })]]) {
-      listMock.mockResolvedValue(list)
-      const w = mount(EscalationView)
-      await flushPromises()
-      expect(w.find('[data-testid="escalation-not-running"]').exists()).toBe(true)
-    }
+    overviewMock.mockRejectedValue(new Error('down'))
+    const w = mount(EscalationView)
+    await flushPromises()
+    const vm = w.vm as unknown as Vm
+    expect(vm.policies).toHaveLength(1)
+    expect(vm.stats[1]).toMatchObject({ value: '—', tip: 'Could not be read' })
   })
 
   it('moveUp swaps two cards and debounces reorder service call', async () => {

@@ -55,4 +55,29 @@ describe('IncidentTimeline', () => {
     const w = mount(IncidentTimeline, { global: { stubs }, props: { events: [] } })
     expect(w.text()).toContain('No events yet')
   })
+
+  it.each([
+    ['escalation_step', 'Escalation step'],
+    ['escalation_held', 'Escalation on hold'],
+    ['escalation_ended', 'Escalation ended'],
+    ['acknowledged', 'Acknowledged'],
+    ['reminder', 'Reminder sent'],
+    ['flapping', 'Monitor is flapping'],
+    ['flapping_stabilized', 'Monitor stopped flapping'],
+  ])('labels the %s entry', (step, label) => {
+    const w = mount(IncidentTimeline, { global: { stubs }, props: { events: [mkEvent(step, 60)] } })
+    expect(w.text()).toContain(label)
+    expect(w.text()).not.toContain(step.includes('_') ? step : `${step}_`)
+  })
+
+  it.each([
+    [{ by: { name: 'Ada' }, via: 'session' }, 'Acknowledged by Ada'],
+    [{ via: 'api_key' }, 'Acknowledged with an API key'],
+  ])('takes who acknowledged from the acknowledgement field', (acknowledgement, text) => {
+    const w = mount(IncidentTimeline, {
+      global: { stubs },
+      props: { events: [mkEvent('acknowledged', 60)], acknowledgement },
+    })
+    expect(w.text()).toContain(text)
+  })
 })

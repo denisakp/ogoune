@@ -47,8 +47,23 @@ export const fetchIncidents = async (
  */
 export const fetchIncidentById = async (id: string): Promise<Incident> => {
   const res = await request<{ data: Incident }>(getAuthenticatedClient(), `v1/incidents/${id}`)
-  const incident = res.data
+  return mapIncidentDetail(res.data)
+}
 
+/** Acknowledge an open incident. Returns the incident detail. The page says what happened. */
+export const acknowledge = async (id: string): Promise<Incident> => {
+  const res = await request<{ data: Incident }>(
+    getAuthenticatedClient(),
+    `v1/incidents/${id}/acknowledge`,
+    {
+      method: 'post',
+      headers: { 'x-skip-success-toast': '1', 'x-skip-error-toast': '1' },
+    },
+  )
+  return mapIncidentDetail(res.data)
+}
+
+function mapIncidentDetail(incident: Incident): Incident {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const raw = incident as any
   if (raw.host_events) {

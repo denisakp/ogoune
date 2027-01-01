@@ -34,6 +34,8 @@ type routerOptions struct {
 	locationHandler *v1handler.LocationHandler
 	probeHandler    *v1handler.ProbeHandler
 	cloudHandler    *v1handler.CloudHandler
+
+	escalationOverview *v1handler.EscalationOverviewHandler
 }
 
 // RouterOption configures optional routes.
@@ -62,6 +64,11 @@ func mountCloudRoutes(r chi.Router, h *v1handler.CloudHandler) {
 			r.With(middleware.RequireReadWrite).Post("/{id}/import", h.Import)
 		})
 	})
+}
+
+// WithEscalationOverview mounts GET /api/v1/escalation/overview (spec 101).
+func WithEscalationOverview(h *v1handler.EscalationOverviewHandler) RouterOption {
+	return func(o *routerOptions) { o.escalationOverview = h }
 }
 
 // WithCloud mounts the cloud integration routes (spec 100).
@@ -330,6 +337,9 @@ func NewRouter(
 					r.Post("/erasure/preview", privacyV1Handler.PreviewErasure)
 					r.With(httprate.LimitByIP(cfg.RateLimitAuth, cfg.RateLimitAuthWindow)).Post("/erasure", privacyV1Handler.Erase)
 				})
+			}
+			if ro.escalationOverview != nil {
+				r.Get("/escalation/overview", ro.escalationOverview.Get)
 			}
 			// Cloud integrations (spec 100).
 			if ro.cloudHandler != nil {

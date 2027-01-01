@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useToast } from '@nuxt/ui/composables/useToast'
 import { useIncidentStore } from '@/stores/incidentStore'
+import { acknowledge } from '@/services/incidentService'
+import { ConflictError } from '@/core/errors'
+import EscalationPanel from '@/components/incidents/EscalationPanel.vue'
 import IncidentHeader from '@/components/incidents/IncidentHeader.vue'
 import IncidentTimeline from '@/components/incidents/IncidentTimeline.vue'
 import DiagnosticsPanel from '@/components/incidents/DiagnosticsPanel.vue'
@@ -16,9 +20,11 @@ import type { Incident } from '@/types'
 const route = useRoute()
 const router = useRouter()
 const incidentStore = useIncidentStore()
+const toast = useToast()
 
 const incident = ref<Incident | null>(null)
 const loading = ref(true)
+const acknowledging = ref(false)
 
 async function loadIncident() {
   const id = String(route.params.id)
@@ -31,9 +37,35 @@ async function loadIncident() {
   }
 }
 
-function onAction(p: { kind: 'back' }) {
+async function onAcknowledge() {
+  const id = incident.value?.id
+  if (!id || acknowledging.value) return
+  acknowledging.value = true
+  try {
+    incident.value = await acknowledge(id)
+  } catch (e) {
+    if (e instanceof ConflictError) {
+      toast.add({ title: 'This incident is already resolved.', color: 'warning' })
+      // Reload in place, without the full page loading state.
+      const fresh = await incidentStore.getIncidentById(id)
+      if (fresh) incident.value = fresh as Incident
+    } else {
+      toast.add({
+        title: 'Could not acknowledge the incident.',
+        description: e instanceof Error ? e.message : undefined,
+        color: 'error',
+      })
+    }
+  } finally {
+    acknowledging.value = false
+  }
+}
+
+function onAction(p: { kind: 'back' | 'acknowledge' }) {
   if (p.kind === 'back') {
     router.push('/incidents')
+  } else {
+    void onAcknowledge()
   }
 }
 
@@ -53,7 +85,8 @@ const hostEvents = computed(() => incident.value?.host_events ?? [])
 // explains an absence, never annotates a presence.
 const hostCapabilities = computed(() => incident.value?.host_capabilities ?? null)
 const showCapabilityNotice = computed(
-  () => hostContext.value != null && hostEvents.value.length === 0 && hostCapabilities.value != null,
+  () =>
+    hostContext.value != null && hostEvents.value.length === 0 && hostCapabilities.value != null,
 )
 
 onMounted(() => {
@@ -81,7 +114,7 @@ defineExpose({ incident, loadIncident, onAction })
       ]"
     />
     <template v-else>
-      <IncidentHeader :incident="incident" @action="onAction" />
+      <IncidentHeader :incident="incident" :acknowledging="acknowledging" @action="onAction" />
 
       <!-- Above the grid on purpose: the explanation summarises the evidence
            below it, so it has to be read first (spec 091, FR-014). -->
@@ -91,8 +124,9 @@ defineExpose({ incident, loadIncident, onAction })
         <div class="flex flex-col gap-5">
           <div class="bg-default rounded-lg border border-default p-5">
             <h3 class="text-base font-semibold text-highlighted mb-4">Timeline</h3>
-            <IncidentTimeline :events="events" />
+            <IncidentTimeline :events="events" :acknowledgement="incident.acknowledgement" />
           </div>
+          <EscalationPanel v-if="incident.escalation" :escalation="incident.escalation" />
           <IncidentStatusUpdates v-if="incident" :incident-id="incident.id" />
         </div>
 

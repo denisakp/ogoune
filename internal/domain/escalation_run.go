@@ -153,6 +153,39 @@ type EscalationFigures struct {
 	AvgAckSeconds *int64
 }
 
+// EscalationProblem is a reason why a policy, or one of its steps, reaches nobody.
+type EscalationProblem struct {
+	Kind EscalationProblemKind
+	Step int // 1-based; 0 when the problem is not about one step
+}
+
+type EscalationProblemKind string
+
+const (
+	// EscalationProblemScopeMissing: the component or the tag no longer exists.
+	EscalationProblemScopeMissing EscalationProblemKind = "scope_missing"
+	// EscalationProblemNoMonitor: no active monitor, or a policy above takes them.
+	EscalationProblemNoMonitor EscalationProblemKind = "no_monitor"
+	// EscalationProblemStepUnreachable: every channel is disabled, deleted or unreadable.
+	EscalationProblemStepUnreachable EscalationProblemKind = "step_unreachable"
+)
+
+// EscalationPolicyOverview is what one policy covers today. A monitor counts for
+// the first active policy that matches it, and for no other.
+type EscalationPolicyOverview struct {
+	PolicyID        string
+	ScopeLabel      string
+	CoveredMonitors int
+	Problems        []EscalationProblem
+}
+
+// EscalationOverview is the content of the Escalation page.
+type EscalationOverview struct {
+	EscalationFigures
+	CoveredMonitors int
+	Policies        []EscalationPolicyOverview
+}
+
 // EscalationPolicyMatches reports whether the scope of a policy covers the
 // monitor. A tag is matched by identifier or by name: policies saved by older
 // versions hold the name.

@@ -1,15 +1,17 @@
 <script setup lang="ts">
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-// @ts-nocheck — spec 059 polish debt: NuxtUI v4 template-emit types
 /**
- * Escalation policy card — header + on/off + horizontal ladder body.
- * Spec 059 US5 / FR-024.
+ * Escalation policy card: what it covers, its steps, and what stops it from
+ * reaching someone. Specs 059 and 101.
  */
 import { computed } from 'vue'
-import type { EscalationPolicy } from '@/services/escalationService'
+import type { EscalationPolicy, EscalationPolicyOverview } from '@/services/escalationService'
+import type { NotificationChannel } from '@/types'
 
 interface Props {
   policy: EscalationPolicy
+  /** Absent when the overview could not be read. */
+  overview?: EscalationPolicyOverview
+  channels: Pick<NotificationChannel, 'id' | 'name' | 'disabled_at'>[]
   canMoveUp: boolean
   canMoveDown: boolean
 }
@@ -22,10 +24,46 @@ defineEmits<{
   (e: 'move-down', v: EscalationPolicy): void
 }>()
 
-const scopeLabel = computed(() =>
-  props.policy.scope.kind === 'component'
-    ? `Component · ${props.policy.scope.value}`
-    : `Tag · ${props.policy.scope.value}`,
+const noun = computed(() => (props.policy.scope.kind === 'component' ? 'component' : 'tag'))
+
+const scopeLabel = computed(() => {
+  const kind = noun.value === 'component' ? 'Component' : 'Tag'
+  return `${kind} · ${props.overview?.scope_label || props.policy.scope.value}`
+})
+
+const coverage = computed(() => {
+  if (!props.overview || !props.policy.is_active) return ''
+  const n = props.overview.covered_monitors ?? 0
+  return `${n} monitor${n === 1 ? '' : 's'} covered`
+})
+
+const problems = computed(() =>
+  (props.overview?.problems ?? []).map((p) => {
+    switch (p.kind) {
+      case 'scope_missing':
+        return `The ${noun.value} of this policy no longer exists: it covers nothing.`
+      case 'no_monitor':
+        return `No monitor is covered: the ${noun.value} has no active monitor, or a policy above takes them all.`
+      case 'step_unreachable':
+        return `Step ${p.step} reaches nobody: its channels are disabled or deleted.`
+      default:
+        return 'This policy has a problem. Edit it to check its settings.'
+    }
+  }),
+)
+
+const steps = computed(() =>
+  props.policy.steps.map((s, i) => ({
+    number: i + 1,
+    delay: i === 0 ? `${s.delay_minutes} min after opening` : `+${s.delay_minutes} min`,
+    channels: s.channel_ids
+      .map((id) => {
+        const c = props.channels.find((x) => x.id === id)
+        if (!c) return 'Deleted channel'
+        return c.disabled_at ? `${c.name} (disabled)` : c.name
+      })
+      .join(', '),
+  })),
 )
 </script>
 
@@ -40,6 +78,7 @@ const scopeLabel = computed(() =>
           size="xs"
           variant="ghost"
           icon="i-lucide-chevron-up"
+          :aria-label="`Move ${policy.name} up`"
           :disabled="!canMoveUp"
           @click="$emit('move-up', policy)"
         />
@@ -47,6 +86,7 @@ const scopeLabel = computed(() =>
           size="xs"
           variant="ghost"
           icon="i-lucide-chevron-down"
+          :aria-label="`Move ${policy.name} down`"
           :disabled="!canMoveDown"
           @click="$emit('move-down', policy)"
         />
@@ -60,7 +100,10 @@ const scopeLabel = computed(() =>
             Inactive
           </UBadge>
         </div>
-        <p class="text-xs text-muted">{{ scopeLabel }}</p>
+        <p class="text-xs text-muted">
+          {{ scopeLabel }}
+          <span v-if="coverage" data-testid="policy-coverage">· {{ coverage }}</span>
+        </p>
       </div>
 
       <USwitch
@@ -75,27 +118,41 @@ const scopeLabel = computed(() =>
           { label: 'Delete', icon: 'i-lucide-trash-2', onSelect: () => $emit('delete', policy) },
         ]"
       >
-        <UButton size="xs" variant="ghost" icon="i-lucide-more-vertical" />
+        <UButton
+          size="xs"
+          variant="ghost"
+          icon="i-lucide-more-vertical"
+          :aria-label="`Actions for ${policy.name}`"
+        />
       </UDropdownMenu>
     </header>
 
-    <div class="flex items-center gap-1 overflow-x-auto pb-1">
-      <template v-for="(s, i) in policy.steps" :key="i">
-        <div
-          class="shrink-0 rounded-md border border-default/40 bg-elevated px-3 py-2 text-xs space-y-0.5"
+    <UAlert
+      v-for="p in problems"
+      :key="p"
+      data-testid="policy-problem"
+      color="warning"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :title="p"
+    />
+
+    <ol class="flex items-center gap-1 overflow-x-auto pb-1">
+      <li v-for="s in steps" :key="s.number" class="flex items-center gap-1 shrink-0">
+        <span
+          class="rounded-full bg-primary/10 text-primary px-2 py-1 text-[10px] font-medium"
+          data-testid="step-delay"
+          >{{ s.delay }}</span
         >
-          <p class="font-semibold text-default">Step {{ i + 1 }}</p>
-          <p class="text-muted">
-            {{ s.channel_ids.length }} channel{{ s.channel_ids.length === 1 ? '' : 's' }}
+        <div
+          class="max-w-56 rounded-md border border-default/40 bg-elevated px-3 py-2 text-xs space-y-0.5"
+        >
+          <p class="font-semibold text-default">Step {{ s.number }}</p>
+          <p class="text-muted truncate" :title="s.channels" data-testid="step-channels">
+            {{ s.channels }}
           </p>
         </div>
-        <div
-          v-if="i < policy.steps.length - 1"
-          class="shrink-0 rounded-full bg-primary/10 text-primary px-2 py-1 text-[10px] font-medium"
-        >
-          +{{ policy.steps[i + 1].delay_minutes }} min
-        </div>
-      </template>
-    </div>
+      </li>
+    </ol>
   </article>
 </template>
