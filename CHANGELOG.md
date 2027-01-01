@@ -5,6 +5,8 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.0-beta.13] - 2027-01-01
+
 ### Changed
 
 - **Ogoune is now fully open source.** Everything is under Apache 2.0; the planned Enterprise Edition and managed Cloud are dropped (ADR 0014). No Enterprise feature had ever shipped, so no feature is lost. If you redistribute Ogoune, keep `LICENSE` and `NOTICE`.

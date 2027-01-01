@@ -23,7 +23,7 @@ The reverse order also works — a newer agent streams to an older server — bu
 
 ## What is guaranteed
 
-Every build is tested by restoring a database **written by an earlier released version** (both SQLite and PostgreSQL), running the new migrations against it, and checking that every table survives with the same rows, byte-for-byte on the columns that existed before. The releases covered are v1.0.0-beta.4, v1.0.0-beta.7 and v1.0.0-beta.8. A migration that rewrote or dropped existing data would not pass CI.
+Every build is tested by restoring a database **written by an earlier released version** (both SQLite and PostgreSQL), running the new migrations against it, and checking that every table survives with the same rows, byte-for-byte on the columns that existed before. The releases covered are v1.0.0-beta.4 and every release from v1.0.0-beta.7 to v1.0.0-beta.12. A migration that rewrote or dropped existing data would not pass CI.
 
 Migrations are forward-only and additive. A migration file is never edited after release; a correction is a new migration.
 
@@ -34,6 +34,11 @@ Stop the new version, restore the backup, start the previous version. The previo
 ## Per-version notes
 
 Only what changes for an operator. Full detail is in the [release notes](https://github.com/denisakp/ogoune/releases).
+
+### v1.0.0-beta.13
+- No migration. Nothing to configure.
+- **Check where your SQLite database is before recreating the container.** Without `SQLITE_PATH=/data/ogoune.db` it is inside the container (`/app/ogoune.db`), not in the volume. Stop the container and copy it out with `docker cp` first.
+- `ENTERPRISE_LICENSE_KEY` is ignored and can be removed. "Powered by Ogoune" is always shown on the public status page.
 
 ### v1.0.0-beta.12
 - No migration. Nothing to configure.
