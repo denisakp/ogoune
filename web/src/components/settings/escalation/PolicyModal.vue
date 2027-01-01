@@ -30,13 +30,11 @@ const policy = ref<EscalationPolicyInput>(props.initial ? { ...props.initial } :
 const fieldError = ref<Record<string, string>>({})
 const submitting = ref(false)
 
-watch(
-  () => props.initial,
-  (v) => {
-    policy.value = v ? { ...v } : emptyPolicy()
-    fieldError.value = {}
-  },
-)
+// Also on opening: edits dropped with Cancel must not come back.
+watch([() => props.initial, () => props.open], ([v]) => {
+  policy.value = v ? { ...v } : emptyPolicy()
+  fieldError.value = {}
+})
 
 // null until loaded: a saved value is only called deleted once the list is known.
 const components = ref<Component[] | null>(null)

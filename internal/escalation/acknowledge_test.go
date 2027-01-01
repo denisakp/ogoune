@@ -2,6 +2,7 @@ package escalation
 
 import (
 	"context"
+	"net/http"
 	"testing"
 	"time"
 
@@ -31,6 +32,14 @@ func TestAcknowledge_StopsTheReminders(t *testing.T) {
 		return r.received()
 	}
 	assert.Len(t, remind(), 1)
+	assert.Equal(t, []string{"Reminder notification sent via webhook (usual)"}, r.timeline(id, domain.IncidentEventStepReminder))
+
+	r.whenSending("usual", func(w http.ResponseWriter) { w.WriteHeader(http.StatusBadGateway) })
+	remind()
+	entries := r.timeline(id, domain.IncidentEventStepReminder)
+	require.Len(t, entries, 2)
+	assert.Contains(t, entries[1], "Reminder notification failed: ", "a failed reminder is not shown as sent")
+
 	r.acknowledge(id)
 	assert.Empty(t, remind())
 }

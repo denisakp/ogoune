@@ -31,7 +31,8 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 - **The "until" date of a recurring window includes that day** when set from the web interface.
 - **An uploaded status page logo is displayed and kept.** It was stored where the server did not serve it, outside the volume. Logos now go to `UPLOADS_DIR` (`/data/uploads` in the image) and also show on a custom domain. Upload your logo again after upgrading.
 - **A policy can be created from the Escalation page.** The form sent the wrong value for channels and every save was refused. Components, tags and channels are now picked by name.
-- **The incident page no longer shows a failed notification as sent.**
+- **The incident page no longer shows a failed notification as sent.** Reminders are listed too, one entry per channel with its result.
+- **Cancelling the escalation policy form drops the changes.** They came back the next time the form was opened.
 - **Links to a page of the documentation site work.** `docs.ogoune.com/guide/quickstart` and every other direct link answered 404; only navigation from the home page worked.
 - **The documented heartbeat address is the right one.** The old guide gave `/ping/<slug>`; the server answers `200` there and records nothing, so the job looked dead. Use `/api/ping/<slug>`, as shown on the monitor's page.
 - **The import example and its JSON Schema match the server.** They used keyword modes that do not exist (`present`, `absent`) instead of `contains` and `not_contains`.

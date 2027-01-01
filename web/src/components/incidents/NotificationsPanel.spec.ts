@@ -63,12 +63,16 @@ describe('NotificationsPanel', () => {
           mkEvent('resource_down_alert', 'Down notification sent via slack (Ops): HTTP 500'),
           mkEvent('escalation_step', 'Escalation step 2/3 (Payments) failed via smtp (Lead): no'),
           mkEvent('resource_up_alert', 'Up notification failed: timeout via slack (Ops): HTTP 500'),
+          mkEvent('reminder', 'Reminder notification sent via slack (Ops)'),
+          mkEvent('reminder', 'Reminder notification failed: timeout via webhook (Hook)'),
         ],
       },
     })
     expect(w.findAll('[data-testid="badge"]').map((b) => b.text())).toEqual([
       'Sent',
       'Failed',
+      'Failed',
+      'Sent',
       'Failed',
     ])
   })

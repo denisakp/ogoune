@@ -512,6 +512,20 @@ func (s *IncidentService) NotifyStabilized(ctx context.Context, r *domain.Resour
 	return nil
 }
 
+// noteReminder writes what really happened on one channel to the timeline.
+func (s *IncidentService) noteReminder(ctx context.Context, incidentID string, ch *domain.NotificationChannel, sendErr error) {
+	status := "sent"
+	if sendErr != nil {
+		status = "failed: " + notifier.SafeError(sendErr)
+	}
+	if _, err := s.eventSteps.Create(ctx, &domain.IncidentEventStep{
+		IncidentID: incidentID, Step: domain.IncidentEventStepReminder,
+		Message: stringPtr(fmt.Sprintf("Reminder notification %s via %s (%s)", status, ch.Type, ch.Name)),
+	}); err != nil {
+		slog.Warn("failed to create reminder event step", "incident_id", incidentID, "error", err)
+	}
+}
+
 func (s *IncidentService) SendReminderIfDue(ctx context.Context, r *domain.Resource) error {
 	if r == nil || r.ReminderIntervalMinutes <= 0 {
 		return nil
@@ -551,12 +565,14 @@ func (s *IncidentService) SendReminderIfDue(ctx context.Context, r *domain.Resou
 			eventCreated = true
 		}
 
-		if err := s.dispatchNotification(ctx, notifier.NotificationPayload{Reminder: &notifier.ReminderNotification{
+		err := s.dispatchNotification(ctx, notifier.NotificationPayload{Reminder: &notifier.ReminderNotification{
 			Resource:       *r,
 			Incident:       *activeIncident,
 			ElapsedMinutes: elapsed,
 			TriggeredAt:    time.Now(),
-		}}, channel); err != nil {
+		}}, channel)
+		s.noteReminder(ctx, activeIncident.ID, channel, err)
+		if err != nil {
 			slog.Warn("failed to dispatch reminder notification", "channel_id", channel.ID, "channel_type", channel.Type, "incident_id", activeIncident.ID, "error", notifier.SafeError(err))
 			if eventCreated {
 				now := time.Now()
@@ -576,10 +592,6 @@ func (s *IncidentService) SendReminderIfDue(ctx context.Context, r *domain.Resou
 				slog.Warn("failed to bump channel last_sent_at", "channel_id", channel.ID, "error", markErr)
 			}
 		}
-	}
-	reminderMessage := "Reminder notification sent"
-	if _, err := s.eventSteps.Create(ctx, &domain.IncidentEventStep{IncidentID: activeIncident.ID, Step: domain.IncidentEventStepReminder, Message: &reminderMessage}); err != nil {
-		slog.Warn("failed to create reminder event step", "incident_id", activeIncident.ID, "error", err)
 	}
 	anchorMessage := "Reminder anchor written"
 	if _, err := s.eventSteps.Create(ctx, &domain.IncidentEventStep{IncidentID: activeIncident.ID, Step: domain.IncidentEventStepDownAlert, Message: &anchorMessage}); err != nil {

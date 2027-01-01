@@ -28,6 +28,15 @@ describe('IncidentTimeline', () => {
     },
   )
 
+  it('hides the reminder anchor, which is not an alert', () => {
+    const events = [
+      mkEvent('detected', 600),
+      mkEvent('resource_down_alert', 300, 'Reminder anchor written'),
+    ]
+    const w = mount(IncidentTimeline, { global: { stubs }, props: { events } })
+    expect(w.findAll('[data-step]').map((el) => el.attributes('data-step'))).toEqual(['detected'])
+  })
+
   it('renders events oldest first regardless of input order', () => {
     const events = [mkEvent('resolved', 0), mkEvent('detected', 600), mkEvent('alert_sent', 300)]
     const w = mount(IncidentTimeline, { global: { stubs }, props: { events } })
@@ -61,7 +70,7 @@ describe('IncidentTimeline', () => {
     ['escalation_held', 'Escalation on hold'],
     ['escalation_ended', 'Escalation ended'],
     ['acknowledged', 'Acknowledged'],
-    ['reminder', 'Reminder sent'],
+    ['reminder', 'Reminder'],
     ['flapping', 'Monitor is flapping'],
     ['flapping_stabilized', 'Monitor stopped flapping'],
   ])('labels the %s entry', (step, label) => {

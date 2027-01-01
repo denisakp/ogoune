@@ -123,6 +123,14 @@ describe('PolicyModal', () => {
     expect((await save(w))?.scope).toEqual({ kind: 'component', value: 'comp-1' })
   })
 
+  it('forgets cancelled edits when it opens again', async () => {
+    const w = await mountModal(policy())
+    await w.find('input').setValue('Changed')
+    await w.setProps({ open: false })
+    await w.setProps({ open: true })
+    expect((w.find('input').element as HTMLInputElement).value).toBe('Payments')
+  })
+
   it('names the pickers', async () => {
     const w = await mountModal()
 

@@ -30,7 +30,7 @@ const stepStyles: Record<string, StepStyle> = {
     label: 'Resource recovered',
   },
   resolved: { icon: 'i-lucide-check-circle', color: '#10B981', label: 'Resolved' },
-  reminder: { icon: 'i-lucide-bell-ring', color: '#3B82F6', label: 'Reminder sent' },
+  reminder: { icon: 'i-lucide-bell-ring', color: '#3B82F6', label: 'Reminder' },
   flapping: { icon: 'i-lucide-activity', color: '#F59E0B', label: 'Monitor is flapping' },
   flapping_stabilized: {
     icon: 'i-lucide-activity',
@@ -65,9 +65,10 @@ function fullDate(iso: string): string {
 }
 
 const ordered = computed(() =>
-  [...props.events].sort(
-    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
-  ),
+  // The anchor is the server's own marker for the next reminder, not an alert.
+  props.events
+    .filter((e) => e.message !== 'Reminder anchor written')
+    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()),
 )
 </script>
 

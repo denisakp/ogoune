@@ -8,8 +8,8 @@ interface Props {
 const props = defineProps<Props>()
 
 // The result of a send is only recorded in the message of the entry.
-const FAILED = /^((Down|Up) notification|Escalation step \d+\/\d+( \(.*\))?) failed\b/
-const SENT = /^((Down|Up) notification|Escalation step \d+\/\d+( \(.*\))?) sent via /
+const FAILED = /^((Down|Up|Reminder) notification|Escalation step \d+\/\d+( \(.*\))?) failed\b/
+const SENT = /^((Down|Up|Reminder) notification|Escalation step \d+\/\d+( \(.*\))?) sent via /
 
 // Entries that are not a real send (skipped channel, reminder anchor) are left out.
 function outcomeOf(e: IncidentEventStep): 'sent' | 'failed' | null {
@@ -19,7 +19,7 @@ function outcomeOf(e: IncidentEventStep): 'sent' | 'failed' | null {
   return null
 }
 
-const LISTED = ['alert_sent', 'resource_down_alert', 'resource_up_alert', 'escalation_step']
+const LISTED = ['alert_sent', 'resource_down_alert', 'resource_up_alert', 'reminder', 'escalation_step']
 
 const notifications = computed(() =>
   props.events
