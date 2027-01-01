@@ -8,6 +8,7 @@ import (
 
 	"github.com/denisakp/ogoune/internal/config"
 	"github.com/denisakp/ogoune/internal/domain"
+	"github.com/denisakp/ogoune/internal/escalation"
 	"github.com/denisakp/ogoune/internal/metrics"
 	"github.com/denisakp/ogoune/internal/port"
 	"github.com/denisakp/ogoune/internal/scheduler"
@@ -46,6 +47,8 @@ type App struct {
 	SessionRepo               port.SessionRepository
 	TwoFactorResetTokenRepo   port.TwoFactorResetTokenRepository
 	EscalationRepo            port.EscalationRepository
+	EscalationRunRepo         port.EscalationRunRepository // spec 101
+	AcknowledgementRepo       port.AcknowledgementRepository
 	UptimeDailyAggRepo        port.UptimeDailyAggRepository
 	IncidentUpdateRepo        port.IncidentUpdateRepository
 	NotificationFeedRepo      port.NotificationFeedRepository
@@ -96,6 +99,7 @@ type App struct {
 	APIKeyService           *service.APIKeyService
 	SessionService          *service.SessionService
 	TwoFactorService        *service.TwoFactorService
+	EscalationEngine        *escalation.Engine // spec 101, set by InitWorker
 	EscalationService       *service.EscalationService
 	NotificationFeedService *service.NotificationFeedService
 	DashboardService        *service.DashboardService

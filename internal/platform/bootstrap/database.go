@@ -63,6 +63,8 @@ func InitDatabase(app *App) {
 	app.SessionRepo = store.NewSessionRepositorySQLC(rt)
 	app.TwoFactorResetTokenRepo = store.NewTwoFactorResetTokenRepositorySQLC(rt)
 	app.EscalationRepo = store.NewEscalationRepositorySQLC(rt)
+	escalationRuns := store.NewEscalationRunRepositorySQLC(rt)
+	app.EscalationRunRepo, app.AcknowledgementRepo = escalationRuns, escalationRuns
 	app.UptimeDailyAggRepo = store.NewUptimeDailyAggRepositorySQLC(rt)
 	app.IncidentUpdateRepo = store.NewIncidentUpdateRepositorySQLC(rt)
 	app.NotificationFeedRepo = store.NewNotificationFeedRepositorySQLC(rt)

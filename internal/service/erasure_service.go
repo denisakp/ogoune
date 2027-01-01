@@ -44,6 +44,7 @@ type ErasureService struct {
 	apiKeys        port.APIKeyRepository
 	cloud          port.CloudConnectionRepository
 	updates        port.IncidentUpdateRepository
+	acks           port.AcknowledgementRepository
 	channels       port.NotificationChannelRepository
 	reportSettings port.ReportSettingsRepository
 	reportHistory  port.ReportHistoryRepository
@@ -58,6 +59,7 @@ type ErasureRepositories struct {
 	APIKeys        port.APIKeyRepository
 	Cloud          port.CloudConnectionRepository
 	Updates        port.IncidentUpdateRepository
+	Acks           port.AcknowledgementRepository
 	Channels       port.NotificationChannelRepository
 	ReportSettings port.ReportSettingsRepository
 	ReportHistory  port.ReportHistoryRepository
@@ -66,7 +68,7 @@ type ErasureRepositories struct {
 
 func NewErasureService(r ErasureRepositories) *ErasureService {
 	return &ErasureService{
-		users: r.Users, sessions: r.Sessions, apiKeys: r.APIKeys, cloud: r.Cloud, updates: r.Updates, channels: r.Channels,
+		users: r.Users, sessions: r.Sessions, apiKeys: r.APIKeys, cloud: r.Cloud, updates: r.Updates, acks: r.Acks, channels: r.Channels,
 		reportSettings: r.ReportSettings, reportHistory: r.ReportHistory, erasures: r.Erasures,
 	}
 }
@@ -247,6 +249,13 @@ func (s *ErasureService) countAccountItems(ctx context.Context, userID string, p
 	if err != nil {
 		return fmt.Errorf("erasure: incident updates: %w", err)
 	}
+	if s.acks != nil {
+		acks, err := s.acks.ListAcknowledgementsByUser(ctx, userID)
+		if err != nil {
+			return fmt.Errorf("erasure: incident acknowledgements: %w", err)
+		}
+		p.AcksUnlinked = len(acks)
+	}
 	p.Sessions, p.APIKeys, p.UpdatesUnlinked = len(sessions), len(keys), len(updates)
 	return nil
 }
@@ -368,6 +377,7 @@ func (c *computation) plan(callerID string) (domain.ErasurePlan, *domain.Erasure
 		changes[domain.ErasureChangeAPIKeys] = p.APIKeys
 		changes[domain.ErasureChangeCloud] = p.CloudConnections
 		changes[domain.ErasureChangeUpdatesUnlinked] = p.UpdatesUnlinked
+		changes[domain.ErasureChangeAcksUnlinked] = p.AcksUnlinked
 	}
 	plan.Record = domain.ErasureRecord{
 		Base:               domain.Base{CreatedAt: time.Now().UTC()},

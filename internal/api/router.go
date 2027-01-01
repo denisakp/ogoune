@@ -390,6 +390,7 @@ func NewRouter(
 				r.Get("/", incidentV1Handler.List)
 				r.Get("/{id}", incidentV1Handler.Get)
 				r.Get("/{id}/event-steps", incidentV1Handler.GetEventSteps)
+				r.With(middleware.RequireReadWrite).Post("/{id}/acknowledge", incidentV1Handler.Acknowledge)
 
 				// Incident timeline updates (migrated from root, spec 086 US2)
 				r.Get("/{id}/updates", incidentUpdateV1Handler.List)

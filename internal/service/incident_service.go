@@ -39,6 +39,17 @@ type IncidentService struct {
 	// sentence (spec 091). Optional, like the recorder above: nil means the
 	// detail response carries no explanation and costs no extra query.
 	correlator *correlation.Correlator
+	// Optional (spec 101): nil means the detail says nothing about escalation.
+	runs  port.EscalationRunRepository
+	acks  port.AcknowledgementRepository
+	users port.UserRepository
+}
+
+// WithEscalation adds the acknowledgement and the escalation to the detail of an
+// incident.
+func (s *IncidentService) WithEscalation(runs port.EscalationRunRepository, acks port.AcknowledgementRepository, users port.UserRepository) *IncidentService {
+	s.runs, s.acks, s.users = runs, acks, users
+	return s
 }
 
 // WithCorrelator attaches the causal-narrative correlator. Separate from the
@@ -136,23 +147,14 @@ func (s *IncidentService) GetIncidentByID(ctx context.Context, id string) (*doma
 		return nil, fmt.Errorf("failed to get incident: %w", err)
 	}
 
-	// Fetch all event steps for this incident
-	eventSteps, err := s.eventSteps.List(ctx, 1000, 0) // Get all steps (no pagination for now)
+	s.attachEscalation(ctx, incident)
+
+	// The detail is still useful without its timeline.
+	steps, err := s.GetEventStepsForIncident(ctx, incident.ID)
 	if err != nil {
-		// Don't fail the entire request if we can't get event steps
-		// Just log and return incident without steps
 		return incident, nil
 	}
-
-	// Filter event steps for this incident
-	var incidentSteps []domain.IncidentEventStep
-	for _, step := range eventSteps {
-		if step.IncidentID == incident.ID {
-			incidentSteps = append(incidentSteps, *step)
-		}
-	}
-
-	incident.EventStep = incidentSteps
+	incident.EventStep = steps
 
 	// One host lookup for the whole read (spec 092): it decides whether the
 	// recorded machine still exists, and it is handed to the context builder so
@@ -231,21 +233,51 @@ func (s *IncidentService) GetIncidentsByResource(ctx context.Context, resourceID
 
 // GetEventStepsForIncident retrieves all event steps for a specific incident.
 func (s *IncidentService) GetEventStepsForIncident(ctx context.Context, incidentID string) ([]domain.IncidentEventStep, error) {
-	// Get all event steps (considering a small limit for now, can be optimized)
-	steps, err := s.eventSteps.List(ctx, 1000, 0)
+	steps, err := s.eventSteps.ListByIncident(ctx, incidentID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get event steps: %w", err)
 	}
-
-	// Filter steps for this incident
 	var result []domain.IncidentEventStep
 	for _, step := range steps {
-		if step.IncidentID == incidentID {
-			result = append(result, *step)
+		result = append(result, *step)
+	}
+	return result, nil
+}
+
+// attachEscalation reads who took charge of the incident and what its escalation
+// did. A part that cannot be read is left out: the rest of the page matters more.
+func (s *IncidentService) attachEscalation(ctx context.Context, incident *domain.Incident) {
+	if s.runs == nil || s.acks == nil {
+		return
+	}
+	if ack, err := s.acks.GetAcknowledgement(ctx, incident.ID); err == nil {
+		detail := &domain.AcknowledgementDetail{IncidentAcknowledgement: *ack}
+		if ack.UserID != "" && s.users != nil {
+			if user, err := s.users.FindByID(ctx, ack.UserID); err == nil {
+				detail.UserName = user.Name
+			}
 		}
+		incident.Acknowledgement = detail
+	} else if !errors.Is(err, repository.ErrNotFound) {
+		slog.WarnContext(ctx, "incident detail: acknowledgement not read", "incident_id", incident.ID, "error", err)
 	}
 
-	return result, nil
+	run, err := s.runs.GetRun(ctx, incident.ID)
+	if err != nil {
+		if !errors.Is(err, repository.ErrNotFound) {
+			slog.WarnContext(ctx, "incident detail: escalation not read", "incident_id", incident.ID, "error", err)
+		}
+		return
+	}
+	if !run.Ran() {
+		return
+	}
+	deliveries, err := s.runs.ListDeliveries(ctx, incident.ID)
+	if err != nil {
+		slog.WarnContext(ctx, "incident detail: escalation messages not read", "incident_id", incident.ID, "error", err)
+		return
+	}
+	incident.Escalation = &domain.EscalationDetail{Run: *run, Deliveries: deliveries}
 }
 
 // GetActiveIncident returns the most recent unresolved incident for a resource.

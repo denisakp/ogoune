@@ -2,6 +2,7 @@ package v1
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	dtoV1 "github.com/denisakp/ogoune/internal/dto/v1"
 	"github.com/denisakp/ogoune/internal/narrative"
 	"github.com/denisakp/ogoune/internal/repository/sqlc/dynquery"
+	"github.com/denisakp/ogoune/internal/service"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -23,6 +25,18 @@ type IncidentV1ServiceInterface interface {
 // IncidentHandler handles v1 read endpoints for incidents.
 type IncidentHandler struct {
 	service IncidentV1ServiceInterface
+	acks    IncidentAcknowledger
+}
+
+// IncidentAcknowledger takes charge of an incident.
+type IncidentAcknowledger interface {
+	Acknowledge(ctx context.Context, incidentID, userID string, via domain.AcknowledgementVia) error
+}
+
+// WithAcknowledger attaches the service behind POST /incidents/{id}/acknowledge.
+func (h *IncidentHandler) WithAcknowledger(a IncidentAcknowledger) *IncidentHandler {
+	h.acks = a
+	return h
 }
 
 // NewIncidentHandler creates a new IncidentHandler.
@@ -68,7 +82,49 @@ func mapIncidentResponse(inc *domain.Incident) dtoV1.IncidentResponse {
 	}
 	resp.HostLink = mapHostLink(inc.HostLink)
 	resp.HostCapabilities = mapFrozenCapabilities(inc)
+	resp.Acknowledgement = mapAcknowledgement(inc.Acknowledgement)
+	resp.Escalation = mapEscalation(inc.Escalation)
 	return resp
+}
+
+func mapAcknowledgement(a *domain.AcknowledgementDetail) *dtoV1.AcknowledgementResponse {
+	if a == nil {
+		return nil
+	}
+	out := &dtoV1.AcknowledgementResponse{At: a.At.UTC().Format(time.RFC3339), Via: string(a.Via)}
+	if a.UserID != "" {
+		out.By = &dtoV1.AcknowledgedByPerson{ID: a.UserID, Name: a.UserName}
+	}
+	return out
+}
+
+func mapEscalation(e *domain.EscalationDetail) *dtoV1.EscalationResponse {
+	if e == nil {
+		return nil
+	}
+	out := &dtoV1.EscalationResponse{
+		PolicyID:   e.Run.PolicyID,
+		PolicyName: e.Run.PolicyName,
+		State:      string(e.Run.State),
+		EndReason:  string(e.Run.EndReason),
+		HoldReason: string(e.Run.HoldReason),
+		TotalSteps: len(e.Run.Steps),
+		Deliveries: make([]dtoV1.EscalationDeliveryResponse, 0, len(e.Deliveries)),
+	}
+	if e.Run.IsLive() {
+		out.NextStep = e.Run.NextStep
+	}
+	if e.Run.State == domain.EscalationWaiting && !e.Run.NextDueAt.IsZero() {
+		due := e.Run.NextDueAt.UTC().Format(time.RFC3339)
+		out.NextDueAt = &due
+	}
+	for _, d := range e.Deliveries {
+		out.Deliveries = append(out.Deliveries, dtoV1.EscalationDeliveryResponse{
+			Step: d.Step, ChannelID: d.ChannelID, ChannelName: d.ChannelName, ChannelType: string(d.ChannelType),
+			Status: string(d.Status), Detail: d.Detail, At: d.UpdatedAt.UTC().Format(time.RFC3339),
+		})
+	}
+	return out
 }
 
 // mapFrozenCapabilities renders the declaration frozen on the incident (spec
@@ -233,6 +289,38 @@ func (h *IncidentHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	respond(w, http.StatusOK, mapIncidentResponse(inc))
+}
+
+// Acknowledge handles POST /api/v1/incidents/{id}/acknowledge
+//
+// @Summary     Take charge of an open incident
+// @Description Stops the escalation and the reminders. The first acknowledgement is kept: a second call changes nothing. The recovery message is still sent.
+// @Tags        incidents
+// @Security    BearerAuth
+// @Produce     json
+// @Param       id path string true "Incident ID"
+// @Success     200 {object} dtoV1.SingleResponse[dtoV1.IncidentResponse]
+// @Failure     403 {object} dtoV1.ErrorResponse
+// @Failure     404 {object} dtoV1.ErrorResponse
+// @Failure     409 {object} dtoV1.ErrorResponse
+// @Failure     500 {object} dtoV1.ErrorResponse
+// @Router      /incidents/{id}/acknowledge [post]
+func (h *IncidentHandler) Acknowledge(w http.ResponseWriter, r *http.Request) {
+	via := domain.AcknowledgedViaSession
+	if method, _ := r.Context().Value("auth_method").(string); method == "api_key" {
+		via = domain.AcknowledgedViaAPIKey
+	}
+	err := h.acks.Acknowledge(r.Context(), chi.URLParam(r, "id"), userIDFromContext(r), via)
+	switch {
+	case errors.Is(err, service.ErrResourceNotFound):
+		respondError(w, r, http.StatusNotFound, "RESOURCE_NOT_FOUND", "incident not found")
+	case errors.Is(err, service.ErrIncidentResolved):
+		respondError(w, r, http.StatusConflict, "INCIDENT_RESOLVED", "the incident is already resolved")
+	case err != nil:
+		respondError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to acknowledge the incident")
+	default:
+		h.Get(w, r)
+	}
 }
 
 // GetEventSteps handles GET /api/v1/incidents/{id}/event-steps

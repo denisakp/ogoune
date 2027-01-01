@@ -155,12 +155,12 @@ func (s *PendingNotificationRetryService) RetryPendingNotifications(ctx context.
 		}
 
 		if err := s.dispatchNotification(ctx, notifier.NotificationPayload{Incident: incident}, channels); err != nil {
-			reason := fmt.Sprintf("retry dispatch failed: %v", err)
+			reason := "retry dispatch failed: " + notifier.SafeError(err)
 			if markErr := s.notifications.MarkAsFailed(ctx, event.ID, reason, s.now()); markErr != nil {
 				slog.Warn("failed to mark notification as failed after retry error", "notification_id", event.ID, "error", markErr)
 				continue
 			}
-			slog.Warn("failed to retry notification dispatch", "notification_id", event.ID, "error", err)
+			slog.Warn("failed to retry notification dispatch", "notification_id", event.ID, "error", notifier.SafeError(err))
 			summary.FailedCount++
 			continue
 		}

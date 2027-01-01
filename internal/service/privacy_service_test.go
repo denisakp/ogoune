@@ -22,6 +22,7 @@ type privacyFixture struct {
 	keys     *fake.APIKeyRepository
 	cloud    *fake.CloudFake
 	updates  *fake.IncidentUpdateRepository
+	acks     *fake.EscalationRunFake
 	channels *fake.NotificationChannelFake
 	settings *fake.ReportSettingsFake
 	history  *fake.ReportHistoryFake
@@ -36,14 +37,14 @@ func newPrivacyFixture(t *testing.T) *privacyFixture {
 		users: fake.NewUserRepository(), sessions: fake.NewSessionRepository(),
 		keys: fake.NewAPIKeyRepository(), cloud: fake.NewCloudFake(), updates: fake.NewIncidentUpdateRepository(),
 		channels: fake.NewNotificationChannelFake(), settings: fake.NewReportSettingsFake(),
-		history: fake.NewReportHistoryFake(),
+		history: fake.NewReportHistoryFake(), acks: fake.NewEscalationRunFake(),
 	}
 	me, err := f.users.Create(ctx, &domain.User{Base: domain.Base{ID: "user-jane"}, Email: "Jane@Example.com", Name: "Jane", TwoFactorEnabled: true, TwoFactorSecret: "SECRETSECRET", HashedPassword: "$2a$10$hash"})
 	require.NoError(t, err)
 	other, err := f.users.Create(ctx, &domain.User{Base: domain.Base{ID: "user-bob"}, Email: "bob@example.com", Name: "Bob"})
 	require.NoError(t, err)
 	f.me, f.other = me.ID, other.ID
-	f.svc = service.NewPrivacyService(f.users, f.sessions, f.keys, f.cloud, f.updates, f.channels, f.settings, f.history)
+	f.svc = service.NewPrivacyService(f.users, f.sessions, f.keys, f.cloud, f.updates, f.acks, f.channels, f.settings, f.history)
 	return f
 }
 
@@ -64,6 +65,14 @@ func TestPrivacyInventory_EveryCategory(t *testing.T) {
 	require.NoError(t, err)
 	_, err = f.updates.Create(ctx, &domain.IncidentUpdate{IncidentID: "inc-1", Status: "investigating", Message: "auto", PostedBy: "", PostedAt: now})
 	require.NoError(t, err)
+
+	for _, a := range []*domain.IncidentAcknowledgement{
+		{IncidentID: "inc-1", UserID: f.me, Via: domain.AcknowledgedViaAPIKey, At: now},
+		{IncidentID: "inc-2", UserID: f.other, Via: domain.AcknowledgedViaSession, At: now},
+	} {
+		_, err = f.acks.Acknowledge(ctx, a)
+		require.NoError(t, err)
+	}
 
 	require.NoError(t, f.channels.Create(ctx, &domain.NotificationChannel{Base: domain.Base{ID: "ch-mail"}, Name: "On-call", Type: "smtp", Config: []byte(`{"to":"ops@example.com,  JANE@example.com","password":"smtp-secret"}`)}))
 	require.NoError(t, f.channels.Create(ctx, &domain.NotificationChannel{Base: domain.Base{ID: "ch-slack"}, Name: "Slack", Type: "slack", Config: []byte(`{"webhook_url":"https://hooks.slack.com/services/T/B/tok"}`)}))
@@ -88,6 +97,8 @@ func TestPrivacyInventory_EveryCategory(t *testing.T) {
 	require.Len(t, inv.Updates, 1, "seeded updates have no author")
 	assert.True(t, inv.Updates[0].Public)
 
+	assert.Equal(t, []domain.AuthoredAcknowledgement{{IncidentID: "inc-1", Via: domain.AcknowledgedViaAPIKey, AcknowledgedAt: now}}, inv.Acks)
+
 	require.Len(t, inv.Channels, 1)
 	assert.Equal(t, "ch-mail", inv.Channels[0].ChannelID)
 	assert.Equal(t, []string{"to"}, inv.Channels[0].Fields, "field path only, never the value or the other recipient")
@@ -99,7 +110,7 @@ func TestPrivacyInventory_EveryCategory(t *testing.T) {
 	require.Len(t, inv.Reports.Sent, 1)
 	assert.Equal(t, "2026-09", inv.Reports.Sent[0].Period)
 
-	assert.Equal(t, 7, len(inv.Counts()))
+	assert.Equal(t, 8, len(inv.Counts()))
 	assert.Equal(t, 2, inv.Counts()["reports"])
 }
 
@@ -111,6 +122,7 @@ func TestPrivacyInventory_ProfileOnlyIsEmptyNotNil(t *testing.T) {
 	assert.NotNil(t, inv.APIKeys)
 	assert.NotNil(t, inv.Cloud)
 	assert.NotNil(t, inv.Updates)
+	assert.NotNil(t, inv.Acks)
 	assert.NotNil(t, inv.Channels)
 	assert.NotNil(t, inv.Unchecked)
 	assert.NotNil(t, inv.Reports.Sent)

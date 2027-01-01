@@ -1883,6 +1883,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/incidents/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take charge of an open incident
+         * @description Stops the escalation and the reminders. The first acknowledgement is kept: a second call changes nothing. The recovery message is still sent.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Incident ID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.SingleResponse-github_com_denisakp_ogoune_internal_dto_v1_IncidentResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/incidents/{id}/event-steps": {
         parameters: {
             query?: never;
@@ -5867,7 +5945,7 @@ export interface components {
             updated_at?: string;
         };
         /** @enum {string} */
-        "github_com_denisakp_ogoune_internal_domain.IncidentEventStepType": "detected" | "resolved" | "alert_sent" | "resource_down_alert" | "resource_up_alert" | "flapping" | "flapping_stabilized" | "reminder" | "component_alert";
+        "github_com_denisakp_ogoune_internal_domain.IncidentEventStepType": "detected" | "resolved" | "alert_sent" | "resource_down_alert" | "resource_up_alert" | "flapping" | "flapping_stabilized" | "reminder" | "component_alert" | "escalation_step" | "escalation_held" | "escalation_ended" | "acknowledged";
         "github_com_denisakp_ogoune_internal_domain.MonitoringActivity": {
             created_at?: string;
             id?: string;
@@ -6327,6 +6405,20 @@ export interface components {
             timeout?: number;
             type?: components["schemas"]["github_com_denisakp_ogoune_internal_domain.ResourceType"];
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.AcknowledgedByPerson": {
+            id?: string;
+            name?: string;
+        };
+        /**
+         * @description Acknowledgement and Escalation are on the detail path only (spec 101).
+         *     Escalation is absent when no policy applied to the incident.
+         */
+        "github_com_denisakp_ogoune_internal_dto_v1.AcknowledgementResponse": {
+            at?: string;
+            by?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.AcknowledgedByPerson"];
+            /** @description Via is "session" or "api_key". */
+            via?: string;
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.AddTagsRequest": {
             tag_ids?: string[];
         };
@@ -6549,6 +6641,7 @@ export interface components {
         };
         "github_com_denisakp_ogoune_internal_dto_v1.ErasurePreviewResponse": {
             account?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErasureAccountResponse"];
+            acknowledgements_unlinked?: number;
             api_keys?: number;
             channels?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErasureChannelHitResponse"][];
             cloud_connections?: number;
@@ -6590,6 +6683,36 @@ export interface components {
         };
         "github_com_denisakp_ogoune_internal_dto_v1.ErrorResponse": {
             error?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.ErrorDetail"];
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.EscalationDeliveryResponse": {
+            at?: string;
+            channel_id?: string;
+            channel_name?: string;
+            channel_type?: string;
+            /** @description Detail says why a message failed or was skipped. */
+            detail?: string;
+            /** @description Status is "pending", "sending", "sent", "failed" or "skipped". */
+            status?: string;
+            step?: number;
+        };
+        "github_com_denisakp_ogoune_internal_dto_v1.EscalationResponse": {
+            deliveries?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.EscalationDeliveryResponse"][];
+            /**
+             * @description EndReason is "resolved", "acknowledged", "completed" or "monitor_paused";
+             *     empty while the escalation is running.
+             */
+            end_reason?: string;
+            /** @description HoldReason is "maintenance" or "flapping"; empty unless State is "held". */
+            hold_reason?: string;
+            /** @description NextDueAt is null unless State is "waiting". */
+            next_due_at?: string;
+            /** @description NextStep is 0 when no step is left to send. */
+            next_step?: number;
+            policy_id?: string;
+            policy_name?: string;
+            /** @description State is "waiting", "held" or "ended". */
+            state?: string;
+            total_steps?: number;
         };
         "github_com_denisakp_ogoune_internal_dto_v1.FieldError": {
             field?: string;
@@ -6779,10 +6902,12 @@ export interface components {
             window_to?: string;
         };
         "github_com_denisakp_ogoune_internal_dto_v1.IncidentResponse": {
+            acknowledgement?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.AcknowledgementResponse"];
             cause?: string;
             created_at?: string;
             details?: string;
             diagnostics?: components["schemas"]["github_com_denisakp_ogoune_internal_domain.IncidentDiagnostics"];
+            escalation?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.EscalationResponse"];
             event_steps?: components["schemas"]["github_com_denisakp_ogoune_internal_domain.IncidentEventStep"][];
             explanation?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.IncidentExplanationResponse"];
             host_capabilities?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.HostCapabilitiesResponse"];
@@ -6922,6 +7047,12 @@ export interface components {
             name?: string;
             two_factor_enabled?: boolean;
         };
+        "github_com_denisakp_ogoune_internal_dto_v1.PersonalDataAcknowledgement": {
+            acknowledged_at?: string;
+            incident_id?: string;
+            /** @enum {string} */
+            via?: "session" | "api_key";
+        };
         "github_com_denisakp_ogoune_internal_dto_v1.PersonalDataChannelMatch": {
             fields?: string[];
             id?: string;
@@ -6942,6 +7073,7 @@ export interface components {
             covers?: string[];
             format?: string;
             generated_at?: string;
+            incident_acknowledgements?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.PersonalDataAcknowledgement"][];
             incident_updates?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.PersonalDataIncidentUpdate"][];
             install?: components["schemas"]["github_com_denisakp_ogoune_internal_dto_v1.PersonalDataInstall"];
             not_personal_data?: string[];
@@ -7003,7 +7135,7 @@ export interface components {
         "github_com_denisakp_ogoune_internal_dto_v1.PrivacyCategoryResponse": {
             count?: number;
             /** @enum {string} */
-            key?: "account" | "sessions" | "api_keys" | "incident_updates" | "notification_channels" | "reports";
+            key?: "account" | "sessions" | "api_keys" | "incident_updates" | "incident_acknowledgements" | "notification_channels" | "reports";
             manage_path?: string;
         };
         "github_com_denisakp_ogoune_internal_dto_v1.PrivacyExportRequest": {
