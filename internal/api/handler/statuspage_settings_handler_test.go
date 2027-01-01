@@ -23,7 +23,7 @@ func newSettingsHandler(t *testing.T) (*StatusPageSettingsHandler, *fake.StatusP
 	repo := fake.NewStatusPageSettingsFake()
 	svc := service.NewStatusPageSettingsService(repo)
 	dir := t.TempDir()
-	t.Setenv("STATIC_DIR", dir)
+	t.Setenv("UPLOADS_DIR", dir)
 	return NewStatusPageSettingsHandler(svc), repo, func() { _ = os.RemoveAll(dir) }
 }
 
@@ -121,9 +121,57 @@ func TestDeleteLogo_ClearsColumnAnd204(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, delRec2.Code)
 
 	// The directory should be empty (or only contain other slots).
-	uploadDirPath := filepath.Join(os.Getenv("STATIC_DIR"), "uploads", "statuspage")
+	uploadDirPath := filepath.Join(os.Getenv("UPLOADS_DIR"), "statuspage")
 	entries, _ := os.ReadDir(uploadDirPath)
 	for _, e := range entries {
 		assert.False(t, strings.HasPrefix(e.Name(), "light-"), "stray file %s", e.Name())
+	}
+}
+
+func TestWithUploadedLogos(t *testing.T) {
+	h, repo, cleanup := newSettingsHandler(t)
+	defer cleanup()
+	body, ct := multipartBody(t, "image/svg+xml", []byte("<svg xmlns='http://www.w3.org/2000/svg'/>"))
+	up := httptest.NewRequest(http.MethodPost, "/?slot=light", body)
+	up.Header.Set("Content-Type", ct)
+	upRec := httptest.NewRecorder()
+	h.UploadLogo(upRec, up)
+	require.Equal(t, http.StatusOK, upRec.Code)
+	settings, err := repo.Get(up.Context())
+	require.NoError(t, err)
+
+	// A file that is not a logo must stay out of reach.
+	require.NoError(t, os.WriteFile(filepath.Join(os.Getenv("UPLOADS_DIR"), "statuspage", "notes.txt"), []byte("private"), 0o600))
+
+	srv := WithUploadedLogos(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusTeapot)
+	}))
+	missing := logoURLPrefix + "light-01ARZ3NDEKTSV4RRFFQ69G5FAV.png"
+	tests := []struct {
+		name, method, path string
+		want               int
+	}{
+		{"uploaded logo", http.MethodGet, settings.LogoURLLight, http.StatusOK},
+		{"head", http.MethodHead, settings.LogoURLLight, http.StatusOK},
+		{"write", http.MethodPost, settings.LogoURLLight, http.StatusMethodNotAllowed},
+		{"missing logo", http.MethodGet, missing, http.StatusNotFound},
+		{"directory", http.MethodGet, logoURLPrefix, http.StatusNotFound},
+		{"other file", http.MethodGet, logoURLPrefix + "notes.txt", http.StatusNotFound},
+		{"traversal", http.MethodGet, logoURLPrefix + "../statuspage/notes.txt", http.StatusNotFound},
+		{"anything else", http.MethodGet, "/monitors", http.StatusTeapot},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(tt.method, "/", nil)
+			req.URL.Path = tt.path
+			rec := httptest.NewRecorder()
+			srv.ServeHTTP(rec, req)
+			require.Equal(t, tt.want, rec.Code)
+			if tt.want == http.StatusOK {
+				assert.Equal(t, "image/svg+xml", rec.Header().Get("Content-Type"))
+				assert.Contains(t, rec.Header().Get("Content-Security-Policy"), "sandbox")
+				assert.Equal(t, "nosniff", rec.Header().Get("X-Content-Type-Options"))
+			}
+		})
 	}
 }

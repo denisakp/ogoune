@@ -153,6 +153,7 @@ Key environment variables:
 - `CONFIRMATION_CHECKS`
 - `CONFIRMATION_INTERVAL`
 - `STATIC_DIR`
+- `UPLOADS_DIR`
 
 Notification channels are database-configured (not environment-default SMTP).
 

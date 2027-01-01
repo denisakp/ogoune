@@ -26,10 +26,18 @@ There are two strategies:
   `timezone`. You can bound the recurrence with `effective_from` /
   `effective_until`.
 
-::: danger Recurring windows need PostgreSQL + Redis mode
-On a default install (SQLite, in-process scheduler) a recurring window is saved but
-**never becomes active**: checks go on alerting during the slot. Use one-time windows
-there. One-time windows work in both modes.
+The cron expression is read in the window's `timezone`, or in UTC when it has none.
+An occurrence may start from `effective_from` until `effective_until`; the last one
+runs to its end.
+
+::: warning With PostgreSQL + Redis
+In that mode a recurring window starts at the time of the cron expression **in UTC**:
+`timezone`, `effective_from` and `effective_until` are saved but not applied. After you
+change the schedule of a recurring window, restart Ogoune so that the old one is dropped.
+:::
+
+::: info Before v1.0.0-beta.14
+On SQLite, recurring windows were saved but never became active.
 :::
 
 Create one via the API (a read-write API key is required for writes):
@@ -53,9 +61,15 @@ For a recurring window, swap in `"strategy": "cron"`, e.g.
 one-hour slot.
 
 ::: tip
-A window's `status` moves through `scheduled → active → finished`. A one-time window can
-still read `scheduled` while it applies: always on SQLite, and with Redis when its start was
-already past when you created it. What counts is its two dates. Need to end a window early? Call `POST /api/maintenances/{id}/finish`.
+A one-time window moves through `scheduled → active → finished`. It can still read
+`scheduled` while it applies: always on SQLite, and with Redis when its start was already
+past when you created it. What counts is its two dates.
+
+A recurring window is `active` during each occurrence. Between two occurrences it reads
+`scheduled` on SQLite and `finished` with Redis; both open again at the next one.
+
+Need to end a window early? Call `POST /api/maintenances/{id}/finish`. A recurring window
+opens again at its next occurrence.
 :::
 
 ::: warning

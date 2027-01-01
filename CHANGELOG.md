@@ -7,6 +7,10 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Recurring maintenance windows work on SQLite.** They were saved but never became active, so checks went on alerting during the slot. They now open and close on time, in the timezone you chose, and a restart in the middle of a slot changes nothing. **A recurring window you created earlier on SQLite starts applying after the upgrade:** check that you still want it.
+- **The "until" date of a recurring window includes that day** when set from the web interface.
+- **An uploaded status page logo is displayed and kept.** It was stored where the server did not serve it, outside the volume. Logos now go to `UPLOADS_DIR` (`/data/uploads` in the image) and also show on a custom domain. Upload your logo again after upgrading.
+- **The Escalation page says that policies are not run yet.**
 - **Links to a page of the documentation site work.** `docs.ogoune.com/guide/quickstart` and every other direct link answered 404; only navigation from the home page worked.
 - **The documented heartbeat address is the right one.** The old guide gave `/ping/<slug>`; the server answers `200` there and records nothing, so the job looked dead. Use `/api/ping/<slug>`, as shown on the monitor's page.
 - **The import example and its JSON Schema match the server.** They used keyword modes that do not exist (`present`, `absent`) instead of `contains` and `not_contains`.
@@ -21,9 +25,9 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ### Known issues
 
-- **Recurring maintenance windows never start on SQLite.** They are saved, but need PostgreSQL + Redis mode to become active. One-time windows work in both modes.
 - **Escalation policies are saved but never run.** Use notification channels, reminders or PagerDuty.
-- **An uploaded status page logo is not displayed**, and is lost when the container is recreated.
+- **With PostgreSQL + Redis, a recurring maintenance window ignores its timezone and effective dates.** It starts at the time of the cron expression in UTC.
+- **The dark logo and the favicon of the status page are stored but not shown.**
 
 ## [1.0.0-beta.13] - 2027-01-01
 

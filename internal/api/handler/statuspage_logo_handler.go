@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/oklog/ulid/v2"
@@ -17,6 +18,13 @@ import (
 )
 
 const maxLogoBytes = 500 * 1024 // 500 KB per spec 060 contract
+
+// logoURLPrefix is the public address of uploaded logos. It is stored in the
+// database with each logo, so it must not change.
+const logoURLPrefix = "/static/uploads/statuspage/"
+
+// logoFileName matches the names UploadLogo generates, and nothing else.
+var logoFileName = regexp.MustCompile(`^(light|dark|favicon)-[0-9A-Z]{26}\.(png|jpg|svg|webp)$`)
 
 // allowedLogoMimes is the closed set of accepted MIME types for logo uploads.
 var allowedLogoMimes = map[string]string{
@@ -78,7 +86,7 @@ func (h *StatusPageSettingsHandler) UploadLogo(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	url := "/static/uploads/statuspage/" + filename
+	url := logoURLPrefix + filename
 	updated, err := h.service.SetLogoURL(r.Context(), slot, url)
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "failed to persist logo URL")
@@ -134,16 +142,58 @@ func readLogoSlot(s *domain.StatusPageSettings, slot string) string {
 }
 
 func localPathFromURL(url string) string {
-	prefix := "/static/uploads/statuspage/"
-	if !strings.HasPrefix(url, prefix) {
+	name, ok := strings.CutPrefix(url, logoURLPrefix)
+	if !ok || !logoFileName.MatchString(name) {
 		return ""
 	}
-	return filepath.Join(uploadDir(), strings.TrimPrefix(url, prefix))
+	return filepath.Join(uploadDir(), name)
 }
 
+// uploadDir is where logos are stored. It is separate from STATIC_DIR, which
+// is part of the image (or of the frontend build) and replaced on upgrade.
 func uploadDir() string {
-	if d := os.Getenv("STATIC_DIR"); d != "" {
-		return filepath.Join(d, "uploads", "statuspage")
+	root := os.Getenv("UPLOADS_DIR")
+	if root == "" {
+		root = "uploads"
 	}
-	return filepath.Join("static", "uploads", "statuspage")
+	return filepath.Join(root, "statuspage")
+}
+
+// WithUploadedLogos serves uploaded logos and passes every other request to
+// next. It wraps the whole server so that a custom status page domain, which
+// has its own routing, serves them too.
+func WithUploadedLogos(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, logoURLPrefix) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		path := localPathFromURL(r.URL.Path)
+		if path == "" {
+			http.NotFound(w, r)
+			return
+		}
+		file, err := os.Open(path)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer file.Close()
+		info, err := file.Stat()
+		if err != nil || !info.Mode().IsRegular() {
+			http.NotFound(w, r)
+			return
+		}
+		// An SVG opened directly is a document on this origin: forbid scripts.
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		// Every upload gets a new name.
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		http.ServeContent(w, r, info.Name(), info.ModTime(), file)
+	})
 }

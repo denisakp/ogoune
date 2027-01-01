@@ -163,6 +163,15 @@ defineExpose({
       <UButton color="primary" icon="i-lucide-plus" @click="openCreate">New policy</UButton>
     </header>
 
+    <UAlert
+      data-testid="escalation-not-running"
+      color="warning"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      title="Policies do not send anything yet"
+      description="You can prepare policies here, but Ogoune does not run them: no step is executed when an incident opens. To be alerted, use notification channels, reminders or PagerDuty."
+    />
+
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <div
         v-for="s in stats"

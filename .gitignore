@@ -39,6 +39,7 @@ ogoune
 *.o
 *.a
 *.db
+/uploads/
 *.db-shm
 *.db-wal
 vendor/
