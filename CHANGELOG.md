@@ -21,7 +21,7 @@ follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- **The quick start works again.** The documented `docker run` command used the wrong port, omitted the mandatory `APP_SECRET_KEY`, gave a default login that no longer exists, and would have written the database outside the volume. If you run the container without `SQLITE_PATH=/data/ogoune.db`, copy `/app/ogoune.db*` out of it before recreating it.
+- **The quick start works again.** The documented `docker run` command used the wrong port, omitted the mandatory `APP_SECRET_KEY`, gave a default login that no longer exists, and would have written the database outside the volume. If you run the container without `SQLITE_PATH=/data/ogoune.db`, move `/app/ogoune.db*` to the volume before recreating it; the release notes give the commands.
 - **Docker Compose starts on SQLite as documented.** `.env.example` selected PostgreSQL and Redis; it now selects SQLite and the in-process scheduler, and no longer ships a sample password or JWT secret. `docker-compose.yml` passes `AUTH_EMAIL` and `AUTH_PASSWORD` to the server.
 - **Full-stack instructions use a Redis address the server accepts.** `REDIS_URL` is a plain `host:port`; with the documented `redis://` prefix no check ever ran.
 

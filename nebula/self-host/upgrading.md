@@ -37,7 +37,18 @@ Only what changes for an operator. Full detail is in the [release notes](https:/
 
 ### v1.0.0-beta.13
 - No migration. Nothing to configure.
-- **Check where your SQLite database is before recreating the container.** Without `SQLITE_PATH=/data/ogoune.db` it is inside the container (`/app/ogoune.db`), not in the volume. Stop the container and copy it out with `docker cp` first.
+- **If you run Docker without `SQLITE_PATH`, move your database before recreating the container.** It is inside the container (`/app`), not in the volume, and is lost with it. Copy all three files, because most of the data can be in `ogoune.db-wal`:
+
+  ```bash
+  docker stop ogoune
+  mkdir ogoune-db
+  for f in ogoune.db ogoune.db-wal ogoune.db-shm; do docker cp ogoune:/app/$f ogoune-db/; done
+
+  docker run --rm -u root -v ogoune_data:/data -v "$PWD/ogoune-db:/from" --entrypoint sh \
+    ghcr.io/denisakp/ogoune:v1.0.0-beta.13 -c 'cp /from/* /data/ && chown ogoune:ogoune /data/*'
+  ```
+
+  Then recreate the container with the same `APP_SECRET_KEY` and `SQLITE_PATH=/data/ogoune.db`. Keep the old one (`docker rename ogoune ogoune-old`) until you have logged in and seen your monitors.
 - `ENTERPRISE_LICENSE_KEY` is ignored and can be removed. "Powered by Ogoune" is always shown on the public status page.
 
 ### v1.0.0-beta.12
