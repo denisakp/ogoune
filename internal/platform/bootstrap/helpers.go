@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/denisakp/ogoune/internal/domain"
 	icmppkg "github.com/denisakp/ogoune/internal/icmp"
 	"github.com/denisakp/ogoune/internal/port"
 	"github.com/denisakp/ogoune/internal/scheduler"
@@ -30,7 +31,8 @@ func (a *resourceRepositoryAdapter) FindScheduledResources(ctx context.Context) 
 
 	items := make([]scheduler.ScheduleItem, 0, len(resources))
 	for _, r := range resources {
-		if r.Interval > 0 {
+		// A heartbeat monitor is never checked: it waits for pings.
+		if r.Interval > 0 && r.Type != domain.ResourceHeartbeat {
 			items = append(items, scheduler.ScheduleItem{
 				ResourceID: r.ID,
 				Interval:   time.Duration(r.Interval) * time.Second,

@@ -196,7 +196,7 @@ func (r *ResourceFake) FindMissedHeartbeats(ctx context.Context, now time.Time, 
 
 	missed := make([]*domain.Resource, 0)
 	for _, res := range r.resources {
-		if !res.IsActive || res.Type != domain.ResourceHeartbeat || res.Status != domain.StatusUp || res.LastPingAt == nil {
+		if !res.IsActive || res.Type != domain.ResourceHeartbeat || (res.Status != domain.StatusUp && res.Status != domain.StatusError) || res.LastPingAt == nil {
 			continue
 		}
 		if res.HeartbeatInterval == nil || res.HeartbeatGrace == nil {

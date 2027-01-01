@@ -163,7 +163,7 @@ LIMIT $2 OFFSET $3;
 -- name: FindMissedHeartbeatsPG :many
 SELECT * FROM resources
 WHERE type = 'heartbeat'
-  AND status = 'up'
+  AND status IN ('up', 'error') -- 'error' was set by mistake at start, before spec 101
   AND is_active = TRUE
   AND last_ping_at IS NOT NULL
   AND EXTRACT(EPOCH FROM last_ping_at) + heartbeat_interval + heartbeat_grace < sqlc.arg('now_unix')::double precision

@@ -206,18 +206,25 @@ func runResourceContract(t *testing.T, repo port.ResourceRepository) {
 		}
 		_, err := repo.Create(ctx, missed)
 		require.NoError(t, err)
+		slugStuck := "550e8400-e29b-41d4-a716-446655440004"
+		stuck := *missed
+		stuck.ID, stuck.Name, stuck.HeartbeatSlug, stuck.Status = "heartbeat-stuck-1", "Stuck", &slugStuck, domain.StatusError
+		_, err = repo.Create(ctx, &stuck)
+		require.NoError(t, err)
 		_, err = repo.Create(ctx, fresh)
 		require.NoError(t, err)
 
 		items, err := repo.FindMissedHeartbeats(ctx, now, 50)
 		require.NoError(t, err)
-		var missedFound bool
+		var missedFound, stuckFound bool
 		for _, it := range items {
+			stuckFound = stuckFound || it.ID == "heartbeat-stuck-1"
 			if it.ID == "heartbeat-missed-1" {
 				missedFound = true
 			}
 		}
 		assert.True(t, missedFound)
+		assert.True(t, stuckFound, "left in error by an older version")
 
 		newPing := now
 		require.NoError(t, repo.UpdateLastPingAt(ctx, "heartbeat-missed-1", newPing))
